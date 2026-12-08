@@ -15,7 +15,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -49,10 +48,6 @@ private fun Panes(model: ScreenModel) {
 /** A tablet in landscape: the sidebar, the list and the page in three columns. */
 @Composable
 private fun SideBySide(model: ScreenModel) {
-    val browse = model.browse
-    LaunchedEffect(browse.category, browse.categories) {
-        if (browse.category == null) browse.categories.firstOrNull()?.let { model.browser.chooseCategory(it) }
-    }
     BackHandler(enabled = model.pages.size > 1, onBack = model.browser::back)
     Row(Modifier.fillMaxSize()) {
         Sidebar(model, Modifier.width(230.dp).fillMaxHeight())
@@ -66,7 +61,8 @@ private fun SideBySide(model: ScreenModel) {
 /** A phone, or a tablet held upright: the sidebar, then the list, then the page, each on the whole screen. */
 @Composable
 private fun OneAtATime(model: ScreenModel) {
-    val showsList = model.search.isOpen || model.browse.category != null
+    // A category is always chosen, so the browser says whether its list or the sidebar shows.
+    val showsList = model.search.isOpen || model.browse.isListOpen
     BackHandler(enabled = model.pages.isNotEmpty() || showsList) { leave(model) }
     when {
         model.pages.isNotEmpty() -> PagePane(model, Modifier.fillMaxSize(), canLeaveFirstPage = true)
@@ -80,7 +76,7 @@ private fun leave(model: ScreenModel) {
     when {
         model.pages.isNotEmpty() -> model.browser.back()
         model.search.isOpen -> model.browser.closeSearch()
-        else -> model.browser.chooseCategory(null)
+        else -> model.browser.leaveList()
     }
 }
 

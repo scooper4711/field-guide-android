@@ -27,17 +27,27 @@ class BrowserDispatchers(
 )
 
 /**
+ * What a browser is given: where the user's choices are kept, its threads, and `install`, which puts the catalog in
+ * a file and gives its path. `install` runs once, off the caller's thread.
+ */
+class BrowserEnvironment(
+    val choices: ChoiceStore = MemoryChoiceStore(),
+    val dispatchers: BrowserDispatchers = BrowserDispatchers(),
+    val install: () -> String,
+)
+
+/**
  * What the screens show and what the user does to it: the lists, the open pages and the search.
  *
- * `install` puts the catalog in a file and gives its path; it runs once, off the caller's thread.
- * Everything else runs on `scope`'s own thread, which is the only one that changes what the screens show.
+ * Everything but reading the catalog runs on `scope`'s own thread, which is the only one that changes what the
+ * screens show.
  */
-class Browser(
-    private val scope: CoroutineScope,
-    private val dispatchers: BrowserDispatchers = BrowserDispatchers(),
-    private val install: () -> String,
-) : AutoCloseable {
-    private val mutableBrowse = MutableStateFlow(BrowseState())
+class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment) : AutoCloseable {
+    private val choices = Choices(environment.choices)
+    private val dispatchers = environment.dispatchers
+    private val install = environment.install
+
+    private val mutableBrowse = MutableStateFlow(BrowseState(system = choices.system))
     val browse = mutableBrowse.asStateFlow()
 
     /** The pages opened one from another; the last one shows. */
@@ -58,35 +68,72 @@ class Browser(
     private var catalogs: OpenCatalogs? = null
     private var everything: Pair<GameSystem, GlobalSearch>? = null
     private var textMatches: Pair<TextSearch, Set<String>>? = null
+    /** The system asked for last, which may not show yet. */
+    private var wantedSystem = choices.system
     private var systemJob: Job? = null
     private var loadJob: Job? = null
     private var resultsJob: Job? = null
     private var searchJob: Job? = null
 
-    /** Installs and opens the catalog, then shows the first system. */
+    /** Installs and opens the catalog, then shows the system and the category the user chose last. */
     fun start() {
+        // Not kept as `systemJob`: a system chosen while the catalog opens mustn't stop the opening.
         scope.launch {
             catalogs = withContext(dispatchers.reading) { open() }
-            if (catalogs != null) chooseSystem(browse.value.system)
+            if (catalogs != null) systemJob = scope.launch { show(wantedSystem, EntryQuery()) }
         }
     }
 
+    /**
+     * Shows the other system. The filters are the system left's, whose traits, sources and levels may not exist
+     * here, so they go; the search text still applies. Search Everything looks again, in the new system.
+     */
     fun chooseSystem(system: GameSystem) {
+        if (system == wantedSystem) return
+        wantedSystem = system
+        choices.system = system
+        // While the catalog opens, the choice is only noted: the opening shows the system wanted when it is done.
+        if (catalogs == null) return
+        val query = browse.value.query.let { EntryQuery(text = it.text, searchesText = it.searchesText) }
         // Two quick choices finish in the order they were made: the later one stops the earlier.
         systemJob?.cancel()
         systemJob = scope.launch {
-            val categories = read(emptyList()) { it.categories(system) }
-            val category = browse.value.category?.takeIf(categories::contains)
-            mutableBrowse.value = BrowseState(isLoading = false, system = system, categories = categories)
-            mutablePages.value = emptyList()
-            mutableSearch.value = SearchState()
-            chooseCategory(category)
+            show(system, query)
+            // Only a search there is: with no text it would read every entry of the system for nothing.
+            if (search.value.text.isNotBlank()) searchEverything(search.value.text, search.value.searchesText)
         }
     }
 
-    /** Shows `category`'s list, searched as `query` says; null shows no list. */
-    fun chooseCategory(category: EntryCategory?, query: EntryQuery = EntryQuery()) {
+    /** Shows `category`'s list, searched as `query` says, and closes Search Everything. */
+    fun chooseCategory(category: EntryCategory, query: EntryQuery = EntryQuery()) {
+        choices.category = category
         mutableSearch.value = search.value.copy(isOpen = false)
+        showCategory(category, query)
+        mutableBrowse.value = browse.value.copy(isListOpen = true)
+    }
+
+    /** Goes from the category's list back to the sidebar, on a phone. The category stays chosen. */
+    fun leaveList() {
+        mutableBrowse.value = browse.value.copy(isListOpen = false)
+    }
+
+    /**
+     * Lists `system`'s categories and shows the one chosen last, or the system's first when it has no such
+     * category. That one is then the one chosen last, as on the iPad.
+     */
+    private suspend fun show(system: GameSystem, query: EntryQuery) {
+        val categories = read(emptyList()) { it.categories(system) }
+        val category = choices.category.takeIf(categories::contains) ?: categories.firstOrNull()
+        category?.let { choices.category = it }
+        mutableBrowse.value = BrowseState(isLoading = false, system = system, categories = categories,
+                                          isListOpen = browse.value.isListOpen)
+        mutablePages.value = emptyList()
+        mutableSearch.value = search.value.copy(groups = emptyList())
+        showCategory(category, query)
+    }
+
+    /** Loads `category`'s entries and applies `query`; null, in a system without categories, shows no list. */
+    private fun showCategory(category: EntryCategory?, query: EntryQuery) {
         mutableBrowse.value = browse.value.copy(category = category, entries = emptyList(), results = emptyList(),
                                                 query = query)
         // A search still running for the category left mustn't show its results under this one.

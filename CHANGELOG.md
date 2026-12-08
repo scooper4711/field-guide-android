@@ -13,3 +13,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and each category's own
 - Links between entries, trait descriptions, and Search Everything across a system's categories
 - Light and dark, three columns on a tablet in landscape, and one screen at a time on a phone
+- The system and the category you chose last are remembered; a first launch shows Pathfinder's Spells

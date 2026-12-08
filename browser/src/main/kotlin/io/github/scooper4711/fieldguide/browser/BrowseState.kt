@@ -13,6 +13,11 @@ data class BrowseState(
     val system: GameSystem = GameSystem.PATHFINDER,
     val categories: List<EntryCategory> = emptyList(),
     val category: EntryCategory? = null,
+    /**
+     * Whether the category's list is what a phone shows, in place of the sidebar. A wide screen shows both and
+     * doesn't ask.
+     */
+    val isListOpen: Boolean = false,
     /** Every entry of the category. */
     val entries: List<EntrySummary> = emptyList(),
     val query: EntryQuery = EntryQuery(),
