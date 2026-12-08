@@ -23,7 +23,8 @@ install: app ## Install it on the running emulator or the connected device
 	$(ADB) install -r app/build/outputs/apk/debug/app-debug.apk
 
 run: install ## Install and start it
-	$(ADB) shell am start -n $(PACKAGE)/.MainActivity
+	$(ADB) shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER \
+		-n $(PACKAGE)/.MainActivity
 
 avd: ## Create the tablet emulator once
 	$(ANDROID_HOME)/cmdline-tools/latest/bin/avdmanager create avd --name $(AVD) --device pixel_tablet \
