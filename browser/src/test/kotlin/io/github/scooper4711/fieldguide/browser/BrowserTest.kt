@@ -179,23 +179,25 @@ class BrowserTest {
 
     @Test
     fun aTraitShowsInThePagesSystemAndAFollowedEntryClosesIt() = browserTest {
-        browser.follow("trait:fire")
+        browser.peek("trait:fire", PeekPlacement.Point(40, 60))
         settle()
-        assertEquals("Fire", browser.trait.value?.name)
+        assertEquals(PeekPlacement.Point(40, 60), browser.peek.value?.place)
+        assertEquals("Fire", browser.peek.value?.page?.name)
+        assertEquals(false, browser.peek.value?.opens)
 
         browser.follow("entry:${SampleEntries.LASER}")
         settle()
-        assertNull(browser.trait.value)
+        assertNull(browser.peek.value?.page)
 
         browser.follow("trait:tech")
         settle()
-        assertEquals("Tech", browser.trait.value?.name)
-        browser.closeTrait()
-        assertNull(browser.trait.value)
+        assertEquals("Tech", browser.peek.value?.page?.name)
+        browser.closePeek()
+        assertNull(browser.peek.value?.page)
 
         browser.follow("trait:fire")
         settle()
-        assertNull(browser.trait.value, "Starfinder's page has no Fire trait")
+        assertNull(browser.peek.value?.page, "Starfinder's page has no Fire trait")
     }
 
     @Test
@@ -204,7 +206,7 @@ class BrowserTest {
         assertEquals(LinkDestination.Ignored, browser.follow("javascript:alert(1)"))
         settle()
         assertNull(pageName)
-        assertNull(browser.trait.value)
+        assertNull(browser.peek.value?.page)
     }
 
     @Test

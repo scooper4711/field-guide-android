@@ -42,14 +42,14 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     /** One change of the page at a time, in the order asked for, though each reads the catalog first. */
     private val pageChanges = Mutex()
 
-    /** The trait whose description shows over the page. */
-    private val mutableTrait = MutableStateFlow<EntryPage?>(null)
-    val trait = mutableTrait.asStateFlow()
 
     private val mutableSearch = MutableStateFlow(SearchState())
     val search = mutableSearch.asStateFlow()
 
     private val reader = CatalogReader(dispatchers.reading)
+    private val peeks = Peeks(scope, reader)
+    /** The linked page that shows over the page: an entry's before it is opened, or a trait's description. */
+    val peek = peeks.shown
 
     /** Why the catalog can't be read, for the user; null while it can. */
     val failure = reader.failure
@@ -159,15 +159,43 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         }
     }
 
-    /** Follows a link a page's reader tapped, when it leads somewhere in the app. The caller opens one that leaves. */
+    /**
+     * Shows what a link tapped on the open page leads to over that page: an entry's page, to read there or to open,
+     * or a trait's description, for a tap at `place` in the window. The caller opens a link that leaves the app.
+     */
+    fun peek(link: String, place: PeekPlacement.Point = PeekPlacement.Point(0, 0)): LinkDestination {
+        val destination = LinkDestination.of(link)
+        when (destination) {
+            is LinkDestination.Entry -> peeks.show(destination.target, link, place)
+            is LinkDestination.Trait -> showTrait(destination.slug, place)
+            is LinkDestination.Outside, LinkDestination.Ignored -> Unit
+        }
+        return destination
+    }
+
+    /**
+     * Follows a link tapped on a page that shows over the open one: an entry opens in full, a trait's description
+     * takes the place of what shows. The caller opens a link that leaves the app.
+     */
     fun follow(link: String): LinkDestination {
         val destination = LinkDestination.of(link)
         when (destination) {
             is LinkDestination.Entry -> changePage { openLinked(destination.target) }
-            is LinkDestination.Trait -> showTrait(destination.slug)
+            // The trait shows where the page it is named on shows.
+            is LinkDestination.Trait -> showTrait(destination.slug, peek.value?.place ?: PeekPlacement.Point(0, 0))
             is LinkDestination.Outside, LinkDestination.Ignored -> Unit
         }
         return destination
+    }
+
+    /**
+     * Opens the entry that shows over the page in full, as its link asked for it. What shows over the page goes
+     * at once, so a second tap on Open while the entry is read can't open it twice.
+     */
+    fun openPeek() {
+        val link = peek.value?.link?.takeIf(String::isNotEmpty) ?: return
+        closePeek()
+        follow(link)
     }
 
     /**
@@ -191,9 +219,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         mutablePage.value = open.copy(tab = tab, anchor = "")
     }
 
-    fun closeTrait() {
-        mutableTrait.value = null
-    }
+    fun closePeek() = peeks.close()
 
     fun openSearch() {
         mutableSearch.value = search.value.copy(isOpen = true)
@@ -242,7 +268,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         reveal(linked)
         val tab = EntryTab.DETAILS.takeIf { target.isDetails && it in PageTabs(linked).tabs }
         navigator.open(EntryNavigator.Visit(target.id, tab, target.anchor))
-        mutableTrait.value = null
+        closePeek()
         show(opened(linked, tab, target.anchor))
     }
 
@@ -278,9 +304,10 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         if (page != null) mutableBrowse.value = browse.value.copy(inView = page.page.id)
     }
 
-    private fun showTrait(slug: String) {
-        val system = page.value?.page?.system ?: browse.value.system
-        scope.launch { mutableTrait.value = reader.lists(null) { it.trait(slug, system) } }
+    /** Shows a trait's description as its system has it: the system of the page the link is on. */
+    private fun showTrait(slug: String, place: PeekPlacement.Point) {
+        val system = (peek.value?.page ?: page.value?.page)?.system ?: browse.value.system
+        peeks.show(slug, system, place)
     }
 
     /** Shows the query's results; a newer query's replace an older one's that is still being worked out. */

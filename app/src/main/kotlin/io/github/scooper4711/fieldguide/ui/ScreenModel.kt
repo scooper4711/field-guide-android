@@ -10,8 +10,8 @@ import androidx.compose.runtime.remember
 import io.github.scooper4711.fieldguide.browser.BrowseState
 import io.github.scooper4711.fieldguide.browser.Browser
 import io.github.scooper4711.fieldguide.browser.OpenPage
+import io.github.scooper4711.fieldguide.browser.Peek
 import io.github.scooper4711.fieldguide.browser.SearchState
-import io.github.scooper4711.fieldguide.catalog.EntryPage
 
 /** The browser as the screens read it: its state as Compose state, so a screen redraws when what it reads changes. */
 @Stable
@@ -19,7 +19,7 @@ class ScreenModel(val browser: Browser, states: States) {
     val browse by states.browse
     val page by states.page
     val canGoBack by states.canGoBack
-    val trait by states.trait
+    val peek by states.peek
     val search by states.search
     val failure by states.failure
 
@@ -41,7 +41,7 @@ class ScreenModel(val browser: Browser, states: States) {
         val browse: State<BrowseState>,
         val page: State<OpenPage?>,
         val canGoBack: State<Boolean>,
-        val trait: State<EntryPage?>,
+        val peek: State<Peek?>,
         val search: State<SearchState>,
         val failure: State<String?>,
     )
@@ -53,7 +53,7 @@ fun rememberScreenModel(browser: Browser): ScreenModel {
         browse = browser.browse.collectAsState(),
         page = browser.page.collectAsState(),
         canGoBack = browser.canGoBack.collectAsState(),
-        trait = browser.trait.collectAsState(),
+        peek = browser.peek.collectAsState(),
         search = browser.search.collectAsState(),
         failure = browser.failure.collectAsState(),
     )

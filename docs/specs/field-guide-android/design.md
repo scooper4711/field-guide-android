@@ -27,18 +27,21 @@ flowchart LR
     use them (requirement A3.4).
 - `browser/` is plain Kotlin too: `Browser` holds what the screens show (the system, the list and its query, the
   open page, the search across categories) as `StateFlow`s and does what the user asks of it; `EntryNavigator` keeps
-  the entries left, for Back; `PageTabs` says which tabs a page has and what each shows (requirement A1.4);
-  `CatalogReader` reads the catalog and says why when it can't; `SearchMemory` keeps the last text search's matches
-  and a system's entries for Search Everything; and `LinkDestination` says where a tapped link goes. It reads the
-  catalog on dispatchers it is given, so its tests run on a test clock against the sample catalog. A search of the
-  entries' text waits 250 ms for the next letter, since a query SQLite has started can't be stopped.
+  the entries left, for Back; `PageTabs` says which tabs a page has and what each shows (requirement A1.4); `Peeks`
+  reads the page a link leads to, which shows over the open one as a `Peek`, and `PeekPlacement` says where its
+  popover goes in the window (requirement A2.9); `CatalogReader` reads the catalog and says why when it can't;
+  `SearchMemory` keeps the last text search's matches and a system's entries for Search Everything; and
+  `LinkDestination` says where a tapped link goes. It reads the catalog on dispatchers it is given, so its tests run
+  on a test clock against the sample catalog. A search of the entries' text waits 250 ms for the next letter, since
+  a query SQLite has started can't be stopped.
   - What ships from `catalog/` and `browser/` is compiled against Java 8's library only (`-Xjdk-release=1.8`).
     They run on Android back to version 10, which lacks most of what the JDK gained later, and neither their
     tests, which run on the JDK, nor the app's Lint would notice such a method.
   - `Choices` keeps the system, the category and a creature's side chosen last in a `ChoiceStore`: the app's
     settings on a device (`DeviceChoiceStore`), a map in a test. The keys are Field Guide's own.
 - `app/` is the Android app: `CatalogViewModel` keeps the `Browser` across the activity's restarts, `ScreenModel`
-  gives its state to the Compose screens (Material 3), and the web view shows the pages.
+  gives its state to the Compose screens (Material 3), and the web view shows the pages. The web view notes where
+  it was touched last, which is where a tapped link is: no script on the page reports it, as the iPad's does.
 
 ## The catalog's files
 
