@@ -25,13 +25,13 @@ class EntryNavigatorTest {
     @Test
     fun anOpenedLinkLeavesTheEntryAsItWasEvenForTheSameEntry() {
         navigator.choose("fighter")
-        navigator.showDetails(true)
+        navigator.showTab(EntryTab.DETAILS)
         navigator.open(Visit("fighter", anchor = "key-attribute"))
         navigator.open(Visit("ogre", anchor = "tactics"))
         assertEquals(Visit("ogre", anchor = "tactics"), navigator.current)
 
         assertEquals(Visit("fighter", anchor = "key-attribute"), navigator.goBack())
-        assertEquals(Visit("fighter", showsDetails = true), navigator.goBack())
+        assertEquals(Visit("fighter", EntryTab.DETAILS), navigator.goBack())
         assertFalse(navigator.canGoBack)
     }
 
@@ -45,12 +45,12 @@ class EntryNavigatorTest {
 
     @Test
     fun turningATabDropsTheHeadingAndWithoutAnEntryDoesNothing() {
-        navigator.showDetails(true)
+        navigator.showTab(EntryTab.DETAILS)
         assertNull(navigator.current)
 
         navigator.open(Visit("fighter", anchor = "key-attribute"))
-        navigator.showDetails(true)
-        assertEquals(Visit("fighter", showsDetails = true), navigator.current)
+        navigator.showTab(EntryTab.DETAILS)
+        assertEquals(Visit("fighter", EntryTab.DETAILS), navigator.current)
     }
 
     @Test

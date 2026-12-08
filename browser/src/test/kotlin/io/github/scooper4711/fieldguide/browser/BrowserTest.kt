@@ -121,11 +121,11 @@ class BrowserTest {
     fun aLinkOpensDetailsOnlyWhereThereAreSomeAndKeepsItsHeading() = browserTest {
         browser.follow("entry:${SampleEntries.FIGHTER}#details")
         settle()
-        assertEquals(OpenPage(browser.page.value!!.page, showsDetails = true), browser.page.value)
+        assertEquals(OpenPage(browser.page.value!!.page, EntryTab.DETAILS), browser.page.value)
 
         browser.follow("entry:${SampleEntries.FIREBALL}#details")
         settle()
-        assertEquals(false, browser.page.value?.showsDetails)
+        assertEquals(EntryTab.OVERVIEW, browser.page.value?.tab)
 
         browser.follow("entry:${SampleEntries.FIGHTER}#key-attribute")
         settle()
@@ -133,14 +133,48 @@ class BrowserTest {
     }
 
     @Test
+    fun aCreaturesSideIsKeptForEveryCreatureAndTheNextLaunch() = browserTest {
+        browser.open(SampleEntries.WYVERN)
+        settle()
+        assertEquals(EntryTab.STATS, browser.page.value?.tab)
+
+        browser.showTab(EntryTab.LORE)
+        assertEquals(EntryTab.LORE, browser.page.value?.tab)
+        assertEquals("lore", choices[Choices.CREATURE_TAB])
+
+        browser.open(SampleEntries.EMBER)
+        settle()
+        assertEquals(EntryTab.OVERVIEW, browser.page.value?.tab, "a deity opens on its overview")
+        browser.showTab(EntryTab.LORE)
+        browser.showTab(EntryTab.STATS)
+        assertEquals(EntryTab.LORE, browser.page.value?.tab, "a tab the page lacks changes nothing")
+
+        browser.back()
+        settle()
+        assertEquals(EntryTab.LORE, browser.page.value?.tab)
+        browser.showTab(EntryTab.STATS)
+        assertEquals("card", choices[Choices.CREATURE_TAB])
+    }
+
+    @Test
+    fun aCreatureOpensOnTheSideKeptFromAnEarlierLaunch() =
+        browserTest(BrowserSetup(kept = mapOf(Choices.CREATURE_TAB to "lore"))) {
+            browser.open(SampleEntries.WYVERN)
+            settle()
+            assertEquals(EntryTab.LORE, browser.page.value?.tab)
+            assertEquals("<section class=\"description\"><p>Wyverns hunt from high crags.</p></section>",
+                         browser.page.value?.html)
+        }
+
+    @Test
     fun theDetailsTabIsChosenOnThePageThatShows() = browserTest {
-        browser.showDetails(true)
+        browser.showTab(EntryTab.DETAILS)
         assertNull(pageName)
 
         browser.follow("entry:${SampleEntries.FIGHTER}#key-attribute")
         settle()
-        browser.showDetails(true)
-        assertEquals(OpenPage(browser.page.value!!.page, showsDetails = true, anchor = ""), browser.page.value)
+        browser.showTab(EntryTab.DETAILS)
+        assertEquals(OpenPage(browser.page.value!!.page, EntryTab.DETAILS, anchor = ""), browser.page.value)
     }
 
     @Test

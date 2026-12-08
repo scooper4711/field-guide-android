@@ -31,8 +31,14 @@ data class BrowseState(
     val results: List<EntrySummary> = emptyList(),
 )
 
-/** A page the user opened, with what it shows: its overview or its Details, and the heading it opened at. */
-data class OpenPage(val page: EntryPage, val showsDetails: Boolean = false, val anchor: String = "")
+/** A page the user opened, with what it shows: which of its tabs, and the heading it opened at. */
+data class OpenPage(val page: EntryPage, val tab: EntryTab = EntryTab.OVERVIEW, val anchor: String = "") {
+    /** The page's tabs; none when it has one side only. */
+    val tabs: List<EntryTab> get() = PageTabs(page).tabs
+
+    /** What the tab that shows holds, as HTML. */
+    val html: String get() = PageTabs(page).html(tab)
+}
 
 /** The search across every category of the system. */
 data class SearchState(

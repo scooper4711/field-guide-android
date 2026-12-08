@@ -8,6 +8,8 @@ data class EntryPage(
     val html: String,
     /** An ancestry's or class's page from the rules journals, shown beside its overview; empty for others. */
     val details: String = "",
+    /** The category the entry is listed in; null for a trait's description, which no list holds. */
+    val category: EntryCategory? = null,
 ) {
     /**
      * The Details as shown without the user's books: the import leaves a marker where the setting's lore was,
@@ -15,8 +17,30 @@ data class EntryPage(
      */
     val detailsWithoutLore: String get() = details.replace(LORE_MARKER, "")
 
+    /** The page's description section: a deity's or a creature's lore; empty when it has none. */
+    val lore: String get() = PageDescription.section(html)
+
     companion object {
         const val LORE_MARKER = "<!--details-lore-->"
+    }
+}
+
+/** The description section the import writes after an entry's details or stat block. */
+object PageDescription {
+    const val OPENING = "<section class=\"description\">"
+    const val CLOSING = "</section>"
+
+    /** The description section of `page`, which comes last before the source line; empty when it has none. */
+    fun section(page: String): String {
+        val start = page.indexOf(OPENING)
+        val end = page.lastIndexOf(CLOSING)
+        return if (start < 0 || end < start) "" else page.substring(start, end + CLOSING.length)
+    }
+
+    /** `page` without its description section, for a page whose lore shows in a tab of its own. */
+    fun removingSection(page: String): String {
+        val section = section(page)
+        return if (section.isEmpty()) page else page.replace(section, "")
     }
 }
 

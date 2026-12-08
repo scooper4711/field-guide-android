@@ -5,8 +5,10 @@ package io.github.scooper4711.fieldguide.browser
  * left for another, however it was left (a link, the list, Search Everything).
  */
 class EntryNavigator {
-    /** An entry as it shows or as it was left: which, on its Details or its overview, at which heading. */
-    data class Visit(val id: String, val showsDetails: Boolean = false, val anchor: String = "")
+    /**
+     * An entry as it shows or as it was left: which, on which tab, at which heading. No tab is the page's first.
+     */
+    data class Visit(val id: String, val tab: EntryTab? = null, val anchor: String = "")
 
     var current: Visit? = null
         private set
@@ -27,8 +29,8 @@ class EntryNavigator {
     fun open(visit: Visit) = leave(to = visit)
 
     /** Notes the tab the entry that shows was turned to, so Back returns to it there. */
-    fun showDetails(showsDetails: Boolean) {
-        current = current?.copy(showsDetails = showsDetails, anchor = "")
+    fun showTab(tab: EntryTab) {
+        current = current?.copy(tab = tab, anchor = "")
     }
 
     /** Back to the entry left last, as it was left; null, with no entry showing, when none was. */

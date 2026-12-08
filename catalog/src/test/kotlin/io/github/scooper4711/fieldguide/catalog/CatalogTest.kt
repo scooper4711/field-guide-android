@@ -79,8 +79,9 @@ class CatalogTest {
     @Test
     fun aPageHasItsBodyAndDetails() {
         val page = catalog.page("class-fighter")
-        assertEquals(EntryPage("class-fighter", "Fighter", GameSystem.PATHFINDER, "<p>Fights.</p>", "<h2>Key</h2>"),
-                     page)
+        val fighter = EntryPage("class-fighter", "Fighter", GameSystem.PATHFINDER, "<p>Fights.</p>", "<h2>Key</h2>",
+                                EntryCategory.CLASSES)
+        assertEquals(fighter, page)
         assertNull(catalog.page("missing"))
         assertEquals(EntryCategory.CLASSES, catalog.category("class-fighter"))
         assertNull(catalog.category("missing"))

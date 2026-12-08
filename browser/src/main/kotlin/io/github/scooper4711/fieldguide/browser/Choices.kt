@@ -31,8 +31,18 @@ class Choices(private val store: ChoiceStore) {
         get() = store.read(CATEGORY)?.let(EntryCategory::of) ?: EntryCategory.SPELLS
         set(value) = store.write(CATEGORY, value.id)
 
+    /** The side of a creature's page last chosen, for every creature; its stats on a first launch. */
+    var creatureTab: EntryTab
+        get() = if (store.read(CREATURE_TAB) == LORE) EntryTab.LORE else EntryTab.STATS
+        set(value) = store.write(CREATURE_TAB, if (value == EntryTab.LORE) LORE else STATS)
+
     companion object {
         const val SYSTEM = "system"
         const val CATEGORY = "category"
+        const val CREATURE_TAB = "creatureView"
+
+        /** The iPad's names for a creature's two sides. */
+        private const val STATS = "card"
+        private const val LORE = "lore"
     }
 }
