@@ -44,9 +44,6 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     /** One change of the page at a time, in the order asked for, though each reads the catalog first. */
     private val pageChanges = Mutex()
 
-    private val mutableSearch = MutableStateFlow(SearchState())
-    val search = mutableSearch.asStateFlow()
-
     private val reader = CatalogReader(dispatchers.reading)
     private val peeks = Peeks(scope, reader)
     /** The linked page that shows over the page: an entry's before it is opened, or a trait's description. */
@@ -56,12 +53,15 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     val failure = reader.failure
 
     private val searches = SearchMemory(reader)
+    private val everything =
+        EverythingSearch(scope, SearchSources(reader, searches, dispatchers)) { browse.value.system }
+    /** Search Everything: whether it shows, what it looks for and what it found. */
+    val search = everything.state
     /** The system asked for last, which may not show yet. */
     private var wantedSystem = choices.system
     private var systemJob: Job? = null
     private var loadJob: Job? = null
     private var resultsJob: Job? = null
-    private var searchJob: Job? = null
 
     /**
      * Installs and opens the catalog, then shows the system and the category the user chose last, with what was on
@@ -101,15 +101,14 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         systemJob?.cancel()
         systemJob = scope.launch {
             show(system) { query }
-            // Only a search there is: with no text it would read every entry of the system for nothing.
-            if (search.value.text.isNotBlank()) searchEverything(search.value.text, search.value.searchesText)
+            everything.again()
         }
     }
 
     /** Shows `category`'s list, searched as `query` says, and closes Search Everything. */
     fun chooseCategory(category: EntryCategory, query: EntryQuery = EntryQuery()) {
         choices.category = category
-        mutableSearch.value = search.value.copy(isOpen = false)
+        everything.close()
         showCategory(category, query)
         // The list starts at its top, unless an entry shows beside it, whose row it then brings into view.
         val shown = page.value?.page?.id
@@ -131,8 +130,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
 
     private suspend fun restore(saved: Snapshot) {
         mutableBrowse.value = browse.value.copy(isListOpen = saved.isListOpen)
-        mutableSearch.value = saved.search
-        if (saved.search.text.isNotBlank()) searchEverything(saved.search.text, saved.search.searchesText)
+        everything.restore(saved.search)
         pageChanges.withLock {
             val visit = saved.visits.lastOrNull() ?: return
             // The catalog may be a newer one, without the entry.
@@ -155,7 +153,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         // The other system's lists don't hold the entries left.
         navigator.forget()
         show(page = null)
-        mutableSearch.value = search.value.copy(groups = emptyList())
+        everything.clearMatches()
         showCategory(category, query(category))
     }
 
@@ -191,7 +189,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     fun openMatch(id: String) {
         changePage {
             if (!choose(id)) return@changePage
-            mutableSearch.value = search.value.copy(isOpen = false)
+            everything.close()
             mutableBrowse.value = browse.value.copy(isListOpen = true)
         }
     }
@@ -261,29 +259,11 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
 
     fun closePeek() = peeks.close()
 
-    fun openSearch() {
-        mutableSearch.value = search.value.copy(isOpen = true)
-    }
+    fun openSearch() = everything.open()
 
-    fun closeSearch() {
-        mutableSearch.value = search.value.copy(isOpen = false)
-    }
+    fun closeSearch() = everything.close()
 
-    fun searchEverything(text: String, searchesText: Boolean) {
-        mutableSearch.value = search.value.copy(text = text, searchesText = searchesText)
-        searchJob?.cancel()
-        searchJob = scope.launch {
-            if (searchesText && text.isNotBlank()) delay(TEXT_SEARCH_DELAY)
-            val system = browse.value.system
-            val all = searches.everything(system)
-            val groups = if (searchesText) {
-                all.byIDs(reader.search(emptyList()) { it.rankedSearch(text, system) })
-            } else {
-                withContext(dispatchers.computing) { all.byName(text) }
-            }
-            mutableSearch.value = search.value.copy(groups = groups)
-        }
-    }
+    fun searchEverything(text: String, searchesText: Boolean) = everything.look(text, searchesText)
 
     override fun close() = reader.close()
 
@@ -332,7 +312,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     private suspend fun reveal(entry: EntryPage) {
         if (entry.system != browse.value.system) return
         val category = reader.lists(null) { it.category(entry.id) } ?: return
-        mutableSearch.value = search.value.copy(isOpen = false)
+        everything.close()
         if (category != browse.value.category) {
             choices.category = category
             showCategory(category, EntryQuery())
