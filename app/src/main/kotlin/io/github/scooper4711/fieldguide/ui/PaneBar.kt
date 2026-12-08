@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.R
@@ -72,8 +74,8 @@ private fun LeadingButtons(onBack: (() -> Unit)?, onCategories: (() -> Unit)?) {
 private fun PaneTitle(title: String, subtitle: String, modifier: Modifier) {
     val hasSubtitle = subtitle.isNotEmpty()
     Column(modifier.padding(horizontal = if (hasSubtitle) 4.dp else 12.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = if (hasSubtitle) 2 else 1,
-             overflow = TextOverflow.Ellipsis)
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+             maxLines = if (hasSubtitle) 2 else 1, overflow = TextOverflow.Ellipsis)
         if (hasSubtitle) Count(subtitle)
     }
 }

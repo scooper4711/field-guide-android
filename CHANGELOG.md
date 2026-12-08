@@ -30,5 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   policy
 - A tablet held upright shows the list and the page side by side, with the categories a tap away
 - When Android closes the app in the background, your search, filters and open entry are there when you return
+- Large text, screen readers and Android's higher contrast setting are catered for, and a small tablet held
+  upright gives the page most of its width
 - Keyboard shortcuts: Ctrl+F searches everything, Ctrl+[ goes back, Ctrl+1 and Ctrl+2 switch between Pathfinder
   and Starfinder

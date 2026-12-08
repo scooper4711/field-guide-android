@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -80,9 +82,15 @@ fun FacetPills(choice: FacetChoice) {
 @Composable
 fun FacetMenu(choice: FacetChoice) {
     var isOpen by remember { mutableStateOf(false) }
+    val label = menuLabel(choice.chosen)
+    // A screen reader hears which filter the button is: "Size: Any".
+    val description = stringResource(R.string.filter_menu, choice.facet.title, label)
     Box {
-        OutlinedButton(onClick = { isOpen = true }, modifier = Modifier.widthIn(max = 220.dp)) {
-            Text(menuLabel(choice.chosen), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        OutlinedButton(
+            onClick = { isOpen = true },
+            modifier = Modifier.widthIn(max = 220.dp).semantics { contentDescription = description },
+        ) {
+            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             choice.values.forEach { value ->

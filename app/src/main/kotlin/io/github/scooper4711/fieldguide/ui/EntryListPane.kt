@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.R
@@ -189,7 +191,8 @@ private fun CheckedItem(title: String, isChecked: Boolean, onClick: () -> Unit) 
 
 @Composable
 fun SectionTitle(title: String, modifier: Modifier = Modifier) {
-    Text(title, modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+    val place = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+    Text(title, place.semantics { heading() },
          style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
 }
 

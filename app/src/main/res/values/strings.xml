@@ -45,6 +45,8 @@
     <!-- A filter's field, with what it takes: "Type a trait". -->
     <string name="type_a">Type a %1$s</string>
     <string name="menu_any">Any</string>
+    <!-- A filter's menu for a screen reader, with what it says: "Size: Any". -->
+    <string name="filter_menu">%1$s: %2$s</string>
     <plurals name="menu_chosen">
         <item quantity="one">%1$d Chosen</item>
         <item quantity="other">%1$d Chosen</item>

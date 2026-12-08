@@ -83,7 +83,10 @@ private fun SearchTextToo(isOn: Boolean, onChange: (Boolean) -> Unit) {
 /** A category's name and how many matches it has; a tap shows them all in the category's own list. */
 @Composable
 private fun GroupTitle(group: GlobalSearch.Group, onShowAll: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onShowAll), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onShowAll),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         SectionTitle(group.category.title, Modifier.weight(1f))
         if (group.total > group.entries.size) {
             Text(stringResource(R.string.show_all, group.total), Modifier.padding(end = 16.dp, top = 12.dp),
