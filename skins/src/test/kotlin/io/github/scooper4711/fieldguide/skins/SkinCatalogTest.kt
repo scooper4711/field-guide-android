@@ -47,11 +47,6 @@ class SkinCatalogTest {
     }
 
     @Test
-    fun namesTheStyles() {
-        assertEquals(listOf("Painted", "Flat"), SkinStyle.entries.map { it.title })
-    }
-
-    @Test
     fun showsANarrowViewTheThinFrame() {
         val frame = checkNotNull(catalog.tables.getValue(SkinId.PARCHMENT).faces.getValue(SkinSlot("row")).frame)
         assertEquals(frame, frame.form(SkinFrame.NARROW_WIDTH))

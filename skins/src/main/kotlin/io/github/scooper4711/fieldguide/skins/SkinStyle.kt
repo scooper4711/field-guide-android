@@ -1,12 +1,9 @@
 package io.github.scooper4711.fieldguide.skins
 
 /** The user's choice of look. */
-enum class SkinStyle(
-    /** What a menu or a setting calls it. The setting itself is called "Style". */
-    val title: String,
-) {
-    PAINTED("Painted"),
-    FLAT("Flat"),
+enum class SkinStyle {
+    PAINTED,
+    FLAT,
 }
 
 /** A look the app can wear. */
