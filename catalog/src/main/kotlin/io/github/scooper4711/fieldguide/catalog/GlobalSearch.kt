@@ -14,6 +14,9 @@ class GlobalSearch(entries: List<EntrySummary>) {
     private class Named(val entry: EntrySummary) {
         /** The name folded for matching, as `EntryQuery` folds it. */
         val name = TextOrder.folded(entry.name)
+
+        /** The folded name without its quotation marks, so `'Zombie' Flesh Golem` ranks as a name starting "zombie". */
+        val ranked = TextOrder.unquoted(name)
     }
 
     private val named = entries.map(::Named)
@@ -28,7 +31,7 @@ class GlobalSearch(entries: List<EntrySummary>) {
         val words = query.split(" ").filter { it.isNotEmpty() }
         if (words.isEmpty()) return emptyList()
         val ranked = named.filter { words.all(it.name::contains) }
-            .sortedBy { rank(it.name, query, words) }
+            .sortedBy { rank(it.ranked, TextOrder.unquoted(query), words.map(TextOrder::unquoted)) }
             .map { it.entry }
         return grouped(ranked, limit)
     }
