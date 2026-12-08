@@ -20,11 +20,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.catalog.GameSystem
+import kotlinx.coroutines.flow.first
 
 /** Pathfinder or Starfinder, the search across everything, the categories and About. */
 @Composable
@@ -42,8 +44,11 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier) {
         val place = rememberLazyListState()
         // A link can show an entry of a category that is further down than the sidebar shows: bring it into view.
         LaunchedEffect(browse.category, browse.categories) {
-            val chosen = browse.categories.indexOf(browse.category)
-            if (chosen >= 0 && !place.showsWhole(chosen)) place.animateScrollToItem(chosen)
+            val chosen = browse.categories.indexOf(browse.category).takeIf { it >= 0 } ?: return@LaunchedEffect
+            // A sidebar that has just come back has laid out nothing yet: it waits, and stays where it was when
+            // the category shows there.
+            snapshotFlow { place.layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
+            if (!place.showsWhole(chosen)) place.animateScrollToItem(chosen)
         }
         LazyColumn(Modifier.weight(1f), state = place) {
             items(browse.categories, key = { it.id }) { category ->
