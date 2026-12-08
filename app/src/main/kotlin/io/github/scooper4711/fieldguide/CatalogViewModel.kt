@@ -1,10 +1,13 @@
 package io.github.scooper4711.fieldguide
 
 import android.app.Application
+import android.os.Bundle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.os.bundleOf
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.scooper4711.fieldguide.browser.Browser
 import io.github.scooper4711.fieldguide.browser.BrowserEnvironment
@@ -12,13 +15,21 @@ import io.github.scooper4711.fieldguide.skins.SkinStyle
 import io.github.scooper4711.fieldguide.ui.skin.AppSkins
 import io.github.scooper4711.fieldguide.ui.skin.StyleChoice
 
-/** Keeps the browser, with the catalog it holds open, and the painted skins across the activity's restarts. */
-class CatalogViewModel(application: Application) : AndroidViewModel(application) {
+private const val SCREEN = "screen"
+private const val SNAPSHOT = "snapshot"
+
+/**
+ * Keeps the browser, with the catalog it holds open, and the painted skins across the activity's restarts. What is
+ * on screen goes to the system when it asks, so it survives the app's process too.
+ */
+class CatalogViewModel(application: Application, saved: SavedStateHandle) : AndroidViewModel(application) {
     private val store = DeviceChoiceStore(application)
 
     val browser = Browser(
         viewModelScope,
-        BrowserEnvironment(choices = store) { CatalogInstaller(application).install() },
+        BrowserEnvironment(choices = store, saved = saved.get<Bundle>(SCREEN)?.getString(SNAPSHOT)) {
+            CatalogInstaller(application).install()
+        },
     )
 
     /** The painted skins the build ships, read when first drawn. */
@@ -36,6 +47,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     }
 
     init {
+        saved.setSavedStateProvider(SCREEN) { bundleOf(SNAPSHOT to browser.snapshot()) }
         browser.start()
     }
 

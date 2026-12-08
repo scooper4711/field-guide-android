@@ -43,5 +43,6 @@ wait_for_boot() {
 is_booted || start_emulator
 wait_for_boot
 "$ADB" install -r "$APK"
-"$ADB" shell am start -n "$PACKAGE/.MainActivity"
+# As the launcher starts it, so a later tap on its icon returns to this screen instead of opening a second one.
+"$ADB" shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$PACKAGE/.MainActivity"
 echo "Field Guide is running on the emulator. 'make stop' shuts the emulator down."

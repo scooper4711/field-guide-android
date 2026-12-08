@@ -38,6 +38,7 @@ java {
 dependencies {
     api(project(":catalog"))
     api(libs.coroutines.core)
+    implementation(libs.serialization.json)
     testImplementation(kotlin("test"))
     testImplementation(libs.coroutines.test)
     testImplementation(testFixtures(project(":catalog")))

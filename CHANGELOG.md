@@ -29,3 +29,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About shows Paizo's notices and has links to the Community Use Policy, paizo.com, the author and the privacy
   policy
 - A tablet held upright shows the list and the page side by side, with the categories a tap away
+- When Android closes the app in the background, your search, filters and open entry are there when you return
