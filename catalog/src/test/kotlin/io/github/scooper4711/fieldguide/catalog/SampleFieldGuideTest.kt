@@ -18,9 +18,7 @@ class SampleFieldGuideTest {
             SampleFieldGuide.write(folder)
             SampleFieldGuide.write(folder)
             listOf("Generated/catalog.sqlite", "Generated/Images/rexard/sample.png", "Generated/Licenses/Sample.txt",
-                   "Sources/FieldGuideUI/Resources/entry.css",
-                   "Sources/FieldGuideUI/Resources/organized-play-pf2e@3x.png",
-                   "Sources/FieldGuideUI/Resources/organized-play-sf2e@3x.png")
+                   "Sources/FieldGuideUI/Resources/entry.css")
                 .forEach { assertTrue(folder.resolve(it).isRegularFile(), it) }
             Catalog(folder.resolve("Generated/catalog.sqlite").absolutePathString()).use(::assertReadable)
         } finally {

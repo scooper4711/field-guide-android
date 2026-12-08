@@ -1,57 +1,40 @@
 package io.github.scooper4711.fieldguide.ui
 
-import android.content.res.AssetManager
-import android.graphics.ImageDecoder
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.R
-import io.github.scooper4711.fieldguide.browser.CategoryEmblem
 import io.github.scooper4711.fieldguide.catalog.EntryCategory
 import io.github.scooper4711.fieldguide.catalog.GameSystem
-import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
- * A category's icon: a symbol, except Organized Play, which shows the Society emblem of the system shown, in the
- * row's color. It is decoration: the row's title names the category.
+ * A category's icon: a symbol, except Organized Play, which shows the Society emblem of the system shown. Either
+ * is drawn in the row's color. It is decoration: the row's title names the category.
  */
 @Composable
 fun CategoryIcon(category: EntryCategory, system: GameSystem) {
-    val assets = LocalContext.current.assets
-    val file = CategoryEmblem.file(category, system)
-    val emblem by produceState(initialValue = file?.let(Emblems::remembered), file) {
-        // Set whatever it was before: the row stays when the system changes, and must not keep the other emblem.
-        value = file?.let { Emblems.remembered(it) ?: withContext(Dispatchers.IO) { Emblems.picture(assets, it) } }
-    }
-    val shown = emblem
-    if (shown != null) {
-        // A picture has a size of its own, which an icon would take: the symbols' size is given instead.
-        Icon(shown, contentDescription = null, modifier = Modifier.size(SIDE))
-    } else {
-        Icon(painterResource(symbol(category)), contentDescription = null)
-    }
+    // The size is given: an emblem is a picture with a size of its own, which an icon would take.
+    Icon(painterResource(picture(category, system)), contentDescription = null, modifier = Modifier.size(SIDE))
 }
 
 /** How large Material draws an icon. */
 private val SIDE = 24.dp
 
-/** The Material Symbol nearest the SF Symbol the category has on the iPad. */
+/**
+ * The Material Symbol nearest the SF Symbol the category has on the iPad. Organized Play's is a Society emblem,
+ * a copy of Field Guide's largest rendering of it (240 pixels high).
+ */
 @DrawableRes
-private fun symbol(category: EntryCategory): Int = when (category) {
+private fun picture(category: EntryCategory, system: GameSystem): Int = when (category) {
     EntryCategory.GM_SCREEN -> R.drawable.ic_category_gm_screen
-    EntryCategory.ORGANIZED_PLAY -> R.drawable.ic_category_organized_play
+    EntryCategory.ORGANIZED_PLAY -> when (system) {
+        GameSystem.PATHFINDER -> R.drawable.organized_play_pf2e
+        GameSystem.STARFINDER -> R.drawable.organized_play_sf2e
+    }
     EntryCategory.ACTIONS -> R.drawable.ic_category_actions
     EntryCategory.BESTIARY -> R.drawable.ic_category_bestiary
     EntryCategory.CAMPAIGN_FEATURES -> R.drawable.ic_category_campaign_features
@@ -67,18 +50,4 @@ private fun symbol(category: EntryCategory): Int = when (category) {
     EntryCategory.ARCHETYPES -> R.drawable.ic_category_archetypes
     EntryCategory.DEITIES -> R.drawable.ic_category_deities
     EntryCategory.DOMAINS -> R.drawable.ic_category_domains
-}
-
-/** The two emblems, read once each. A build whose Field Guide has none shows Organized Play's symbol. */
-private object Emblems {
-    private val pictures = ConcurrentHashMap<String, ImageBitmap>()
-
-    fun remembered(file: String): ImageBitmap? = pictures[file]
-
-    fun picture(assets: AssetManager, file: String): ImageBitmap? = try {
-        val picture = ImageDecoder.decodeBitmap(ImageDecoder.createSource(assets, file)).asImageBitmap()
-        picture.also { pictures[file] = it }
-    } catch (_: IOException) {
-        null
-    }
 }

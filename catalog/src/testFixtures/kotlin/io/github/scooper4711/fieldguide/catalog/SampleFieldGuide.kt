@@ -1,6 +1,5 @@
 package io.github.scooper4711.fieldguide.catalog
 
-import java.awt.Color
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
@@ -12,7 +11,7 @@ import kotlin.io.path.writeText
 
 /**
  * The part of a Field Guide checkout that a build copies from, with the sample catalog in place of the import:
- * `Generated/catalog.sqlite`, its pictures and licenses, the pages' stylesheet and an emblem for each system.
+ * `Generated/catalog.sqlite`, its pictures and licenses, and the pages' stylesheet.
  */
 object SampleFieldGuide {
     fun write(folder: Path) {
@@ -24,19 +23,7 @@ object SampleFieldGuide {
         generated.resolve("Fonts").createDirectories()
         generated.resolve("Licenses").createDirectories().resolve("Sample.txt")
             .writeText("The sample catalog's words are this project's own, under the MIT License.\n")
-        val resources = folder.resolve("Sources/FieldGuideUI/Resources").createDirectories()
-        resources.resolve("entry.css").writeText(STYLE)
-        GameSystem.entries.forEach { writeEmblem(resources.resolve("organized-play-${it.id}@3x.png")) }
-    }
-
-    /** A disc on nothing: the app draws an emblem in the row's color, from its shape alone. */
-    private fun writeEmblem(file: Path) {
-        val emblem = BufferedImage(ICON_SIDE, ICON_SIDE, BufferedImage.TYPE_INT_ARGB)
-        val pen = emblem.createGraphics()
-        pen.color = Color.BLACK
-        pen.fillOval(0, 0, ICON_SIDE, ICON_SIDE)
-        pen.dispose()
-        Files.newOutputStream(file).use { ImageIO.write(emblem, "png", it) }
+        folder.resolve("Sources/FieldGuideUI/Resources").createDirectories().resolve("entry.css").writeText(STYLE)
     }
 
     private fun writeIcon(file: Path) {
