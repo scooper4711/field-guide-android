@@ -11,6 +11,10 @@ kotlin {
     compilerOptions { jvmTarget = JvmTarget.JVM_17 }
 }
 
+jacoco {
+    toolVersion = libs.versions.jacoco.get()
+}
+
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
@@ -29,7 +33,10 @@ tasks.test {
 }
 
 tasks.jacocoTestReport {
-    reports { csv.required = true }
+    reports {
+        csv.required = true
+        xml.required = true
+    }
 }
 
 // The bar for changed code is 80% of lines and of branches; the module as a whole is held to it.

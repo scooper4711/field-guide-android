@@ -1,0 +1,257 @@
+package io.github.scooper4711.fieldguide.browser
+
+import io.github.scooper4711.fieldguide.catalog.Catalog
+import io.github.scooper4711.fieldguide.catalog.CatalogException
+import io.github.scooper4711.fieldguide.catalog.EntryCategory
+import io.github.scooper4711.fieldguide.catalog.EntryLink
+import io.github.scooper4711.fieldguide.catalog.EntryPage
+import io.github.scooper4711.fieldguide.catalog.EntryQuery
+import io.github.scooper4711.fieldguide.catalog.GameSystem
+import io.github.scooper4711.fieldguide.catalog.GlobalSearch
+import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** The threads the catalog is read on and the lists are worked out on. A test passes its own. */
+class BrowserDispatchers(
+    val reading: CoroutineDispatcher = Dispatchers.IO,
+    val computing: CoroutineDispatcher = Dispatchers.Default,
+)
+
+/**
+ * What the screens show and what the user does to it: the lists, the open pages and the search.
+ *
+ * `install` puts the catalog in a file and gives its path; it runs once, off the caller's thread.
+ * Everything else runs on `scope`'s own thread, which is the only one that changes what the screens show.
+ */
+class Browser(
+    private val scope: CoroutineScope,
+    private val dispatchers: BrowserDispatchers = BrowserDispatchers(),
+    private val install: () -> String,
+) : AutoCloseable {
+    private val mutableBrowse = MutableStateFlow(BrowseState())
+    val browse = mutableBrowse.asStateFlow()
+
+    /** The pages opened one from another; the last one shows. */
+    private val mutablePages = MutableStateFlow(emptyList<OpenPage>())
+    val pages = mutablePages.asStateFlow()
+
+    /** The trait whose description shows over the page. */
+    private val mutableTrait = MutableStateFlow<EntryPage?>(null)
+    val trait = mutableTrait.asStateFlow()
+
+    private val mutableSearch = MutableStateFlow(SearchState())
+    val search = mutableSearch.asStateFlow()
+
+    /** Why the catalog can't be read, for the user; null while it can. */
+    private val mutableFailure = MutableStateFlow<String?>(null)
+    val failure = mutableFailure.asStateFlow()
+
+    private var catalogs: OpenCatalogs? = null
+    private var everything: Pair<GameSystem, GlobalSearch>? = null
+    private var loadJob: Job? = null
+    private var resultsJob: Job? = null
+    private var searchJob: Job? = null
+
+    /** Installs and opens the catalog, then shows the first system. */
+    fun start() {
+        scope.launch {
+            catalogs = withContext(dispatchers.reading) { open() }
+            if (catalogs != null) chooseSystem(browse.value.system)
+        }
+    }
+
+    fun chooseSystem(system: GameSystem) {
+        scope.launch {
+            val categories = read(emptyList()) { it.categories(system) }
+            val category = browse.value.category?.takeIf(categories::contains)
+            mutableBrowse.value = BrowseState(isLoading = false, system = system, categories = categories)
+            mutablePages.value = emptyList()
+            mutableSearch.value = SearchState()
+            chooseCategory(category)
+        }
+    }
+
+    /** Shows `category`'s list, searched as `query` says; null shows no list. */
+    fun chooseCategory(category: EntryCategory?, query: EntryQuery = EntryQuery()) {
+        mutableSearch.value = search.value.copy(isOpen = false)
+        mutableBrowse.value = browse.value.copy(category = category, entries = emptyList(), results = emptyList(),
+                                                query = query)
+        // A search still running for the category left mustn't show its results under this one.
+        resultsJob?.cancel()
+        loadJob?.cancel()
+        loadJob = scope.launch {
+            val system = browse.value.system
+            val entries = if (category == null) emptyList() else read(emptyList()) { it.summaries(category, system) }
+            mutableBrowse.value = browse.value.copy(entries = entries)
+            refreshResults()
+        }
+    }
+
+    fun update(query: EntryQuery) {
+        mutableBrowse.value = browse.value.copy(query = query)
+        refreshResults()
+    }
+
+    /** Opens an entry from a list, in place of the pages that were open. */
+    fun open(id: String) {
+        scope.launch {
+            val page = read(null) { it.page(id) } ?: return@launch
+            mutablePages.value = listOf(OpenPage(page))
+        }
+    }
+
+    /** Follows a link a page's reader tapped, when it leads somewhere in the app. The caller opens one that leaves. */
+    fun follow(link: String): LinkDestination {
+        val destination = LinkDestination.of(link)
+        when (destination) {
+            is LinkDestination.Entry -> openLinked(destination.target)
+            is LinkDestination.Trait -> showTrait(destination.slug)
+            is LinkDestination.Outside, LinkDestination.Ignored -> Unit
+        }
+        return destination
+    }
+
+    /** Leaves the page that shows for the one it was opened from. */
+    fun back() {
+        mutablePages.value = pages.value.dropLast(1)
+    }
+
+    fun showDetails(showsDetails: Boolean) {
+        val open = pages.value.lastOrNull() ?: return
+        mutablePages.value = pages.value.dropLast(1) + open.copy(showsDetails = showsDetails, anchor = "")
+    }
+
+    fun closeTrait() {
+        mutableTrait.value = null
+    }
+
+    fun openSearch() {
+        mutableSearch.value = search.value.copy(isOpen = true)
+    }
+
+    fun closeSearch() {
+        mutableSearch.value = search.value.copy(isOpen = false)
+    }
+
+    fun searchEverything(text: String, searchesText: Boolean) {
+        mutableSearch.value = search.value.copy(text = text, searchesText = searchesText)
+        searchJob?.cancel()
+        searchJob = scope.launch {
+            if (searchesText) delay(TEXT_SEARCH_DELAY)
+            val system = browse.value.system
+            val all = everything(system)
+            val groups = if (searchesText) {
+                all.byIDs(readSearch(emptyList()) { it.rankedSearch(text, system) })
+            } else {
+                withContext(dispatchers.computing) { all.byName(text) }
+            }
+            mutableSearch.value = search.value.copy(groups = groups)
+        }
+    }
+
+    override fun close() {
+        catalogs?.close()
+        catalogs = null
+    }
+
+    /** The installed catalog, opened; null, with `failure` set, when that can't be done. */
+    private fun open(): OpenCatalogs? = try {
+        val path = install()
+        OpenCatalogs(lists = Catalog(path), search = Catalog(path))
+    } catch (problem: IOException) {
+        mutableFailure.value = "Field Guide couldn't unpack its catalog: ${problem.message}"
+        null
+    } catch (problem: CatalogException) {
+        mutableFailure.value = problem.message
+        null
+    }
+
+    private fun openLinked(target: EntryLink.Target) {
+        scope.launch {
+            val page = read(null) { it.page(target.id) } ?: return@launch
+            mutableTrait.value = null
+            val showsDetails = target.isDetails && page.details.isNotEmpty()
+            mutablePages.value = pages.value + OpenPage(page, showsDetails = showsDetails, anchor = target.anchor)
+        }
+    }
+
+    private fun showTrait(slug: String) {
+        val system = pages.value.lastOrNull()?.page?.system ?: browse.value.system
+        scope.launch { mutableTrait.value = read(null) { it.trait(slug, system) } }
+    }
+
+    /**
+     * Shows the query's results; a newer query's replace an older one's that is still being worked out. A search
+     * of the entries' text waits a moment first: SQLite can't be stopped once it runs, so a query for every letter
+     * typed would queue up behind the one before, and the first letters match most of the catalog.
+     */
+    private fun refreshResults() {
+        resultsJob?.cancel()
+        resultsJob = scope.launch {
+            if (browse.value.query.searchesText) delay(TEXT_SEARCH_DELAY)
+            showResults()
+        }
+    }
+
+    /** Applies the query to the category's entries, with the catalog's matches when it searches their text. */
+    private suspend fun showResults() {
+        val state = browse.value
+        val category = state.category
+        val matches = if (state.query.searchesText && category != null) {
+            readSearch(emptySet()) { it.search(state.query.text, category, state.system) }
+        } else {
+            null
+        }
+        val results = withContext(dispatchers.computing) { state.query.apply(state.entries, matches) }
+        mutableBrowse.value = browse.value.copy(results = results)
+    }
+
+    /** Every entry of `system`, for the search across categories; read once per system. */
+    private suspend fun everything(system: GameSystem): GlobalSearch {
+        everything?.takeIf { it.first == system }?.let { return it.second }
+        val all = GlobalSearch(read(emptyList()) { it.summaries(system) })
+        everything = system to all
+        return all
+    }
+
+    private suspend fun <Result> read(fallback: Result, block: (Catalog) -> Result): Result =
+        reading(catalogs?.lists, fallback, block)
+
+    private suspend fun <Result> readSearch(fallback: Result, block: (Catalog) -> Result): Result =
+        reading(catalogs?.search, fallback, block)
+
+    /** What `block` reads from `source`, off the caller's thread; `fallback`, with `failure` set, when it can't. */
+    private suspend fun <Result> reading(source: Catalog?, fallback: Result, block: (Catalog) -> Result): Result {
+        if (source == null) return fallback
+        return withContext(dispatchers.reading) {
+            try {
+                block(source)
+            } catch (problem: CatalogException) {
+                mutableFailure.value = problem.message
+                fallback
+            }
+        }
+    }
+
+    companion object {
+        /** How long a search of the entries' text waits for the next letter. */
+        val TEXT_SEARCH_DELAY = 250.milliseconds
+    }
+
+    /** Two connections, so a slow text search never holds up a list or a page. */
+    private class OpenCatalogs(val lists: Catalog, val search: Catalog) : AutoCloseable {
+        override fun close() {
+            lists.close()
+            search.close()
+        }
+    }
+}

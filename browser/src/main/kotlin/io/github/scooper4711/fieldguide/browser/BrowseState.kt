@@ -1,0 +1,36 @@
+package io.github.scooper4711.fieldguide.browser
+
+import io.github.scooper4711.fieldguide.catalog.EntryCategory
+import io.github.scooper4711.fieldguide.catalog.EntryPage
+import io.github.scooper4711.fieldguide.catalog.EntryQuery
+import io.github.scooper4711.fieldguide.catalog.EntrySummary
+import io.github.scooper4711.fieldguide.catalog.GameSystem
+import io.github.scooper4711.fieldguide.catalog.GlobalSearch
+
+/** The sidebar's choices and the list they give. */
+data class BrowseState(
+    val isLoading: Boolean = true,
+    val system: GameSystem = GameSystem.PATHFINDER,
+    val categories: List<EntryCategory> = emptyList(),
+    val category: EntryCategory? = null,
+    /** Every entry of the category. */
+    val entries: List<EntrySummary> = emptyList(),
+    val query: EntryQuery = EntryQuery(),
+    /** The entries the query leaves, in its order. */
+    val results: List<EntrySummary> = emptyList(),
+)
+
+/** A page the user opened, with what it shows: its overview or its Details, and the heading it opened at. */
+data class OpenPage(val page: EntryPage, val showsDetails: Boolean = false, val anchor: String = "")
+
+/** The search across every category of the system. */
+data class SearchState(
+    val isOpen: Boolean = false,
+    val text: String = "",
+    /** When true, the entries' whole text is searched instead of their names. */
+    val searchesText: Boolean = false,
+    val groups: List<GlobalSearch.Group> = emptyList(),
+) {
+    /** The same search in one category's list, for a group's "All": the list then shows what the group counted. */
+    val listQuery: EntryQuery get() = EntryQuery(text = text, searchesText = searchesText)
+}
