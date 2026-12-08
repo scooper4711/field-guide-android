@@ -16,7 +16,10 @@ on Android, and what Android adds.
   creatures, and what belongs to the Mac (R7.1's disk image, R7.4, R7.5). So there is no Sourcebooks screen, a
   creature has no picture, and an item shows the icon stored with it.
 - A1.4 A deity or a creature whose page has a description section shows it on a Lore tab, as Field Guide does
-  without any sourcebook: Overview and Lore for a deity, Stats and Lore for a creature.
+  without any sourcebook: Overview and Lore for a deity, Stats and Lore for a creature. A deity's lore leaves its
+  overview; a creature's stats keep the description under them. The side chosen for one creature is the side every
+  creature opens on, also after Back (A2.6); every other page opens on its first tab, and Back returns to the tab
+  it was left on.
 - A1.5 An entry without a picture shows its initials in a list: the first letter or digit of its name's first two
   words ("AG" for "Aapoph Granitescale"), skipping quotation marks and other signs. Field Guide shows the
   category's symbol there.

@@ -11,10 +11,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.scooper4711.fieldguide.browser.EntryTab
 import io.github.scooper4711.fieldguide.catalog.EntryPage
 
 /**
- * The open entry's page: its name, its Overview and Details tabs when it has Details, and the page itself.
+ * The open entry's page: its name, its tabs when it has more than one side, and the page itself.
  * Back shows when an entry was left for this one, and, with `closes`, also when none was: the page then closes
  * to the list, which isn't beside it.
  */
@@ -28,9 +29,9 @@ fun PagePane(model: ScreenModel, modifier: Modifier = Modifier, closes: Boolean)
     val canGoBack = closes || model.canGoBack
     Column(modifier) {
         PaneBar(title = open.page.name, onBack = if (canGoBack) model.browser::back else null)
-        if (open.page.details.isNotEmpty()) DetailTabs(open.showsDetails, model.browser::showDetails)
+        if (open.tabs.isNotEmpty()) PageTabRow(open.tabs, open.tab, model.browser::showTab)
         PageWebView(
-            html = if (open.showsDetails) open.page.detailsWithoutLore else open.page.html,
+            html = open.html,
             anchor = open.anchor,
             onLink = linkFollower(model),
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -39,10 +40,9 @@ fun PagePane(model: ScreenModel, modifier: Modifier = Modifier, closes: Boolean)
 }
 
 @Composable
-private fun DetailTabs(showsDetails: Boolean, onChoose: (Boolean) -> Unit) {
-    PrimaryTabRow(selectedTabIndex = if (showsDetails) 1 else 0) {
-        Tab(selected = !showsDetails, onClick = { onChoose(false) }, text = { Text("Overview") })
-        Tab(selected = showsDetails, onClick = { onChoose(true) }, text = { Text("Details") })
+private fun PageTabRow(tabs: List<EntryTab>, shown: EntryTab, onChoose: (EntryTab) -> Unit) {
+    PrimaryTabRow(selectedTabIndex = tabs.indexOf(shown).coerceAtLeast(0)) {
+        tabs.forEach { tab -> Tab(selected = tab == shown, onClick = { onChoose(tab) }, text = { Text(tab.title) }) }
     }
 }
 

@@ -179,14 +179,16 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
             val visit = navigator.goBack()
             val left = visit?.let { reader.lists(null) { catalog -> catalog.page(it.id) } }
             if (left != null) reveal(left)
-            show(left?.let { OpenPage(it, visit.showsDetails, visit.anchor) })
+            show(left?.let { opened(it, visit.tab, visit.anchor) })
         }
     }
 
-    fun showDetails(showsDetails: Boolean) {
-        val open = page.value ?: return
-        navigator.showDetails(showsDetails)
-        mutablePage.value = open.copy(showsDetails = showsDetails, anchor = "")
+    /** Turns the page that shows to one of its tabs. A creature's choice is kept for every creature. */
+    fun showTab(tab: EntryTab) {
+        val open = page.value?.takeIf { tab in it.tabs } ?: return
+        if (PageTabs(open.page).areCreatures) choices.creatureTab = tab
+        navigator.showTab(tab)
+        mutablePage.value = open.copy(tab = tab, anchor = "")
     }
 
     fun closeTrait() {
@@ -227,7 +229,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     private suspend fun choose(id: String): Boolean {
         val chosen = reader.lists(null) { it.page(id) } ?: return false
         navigator.choose(id)
-        show(OpenPage(chosen))
+        show(opened(chosen))
         return true
     }
 
@@ -238,10 +240,20 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     private suspend fun openLinked(target: EntryLink.Target) {
         val linked = reader.lists(null) { it.page(target.id) } ?: return
         reveal(linked)
-        val showsDetails = target.isDetails && linked.details.isNotEmpty()
-        navigator.open(EntryNavigator.Visit(target.id, showsDetails, target.anchor))
+        val tab = EntryTab.DETAILS.takeIf { target.isDetails && it in PageTabs(linked).tabs }
+        navigator.open(EntryNavigator.Visit(target.id, tab, target.anchor))
         mutableTrait.value = null
-        show(OpenPage(linked, showsDetails, target.anchor))
+        show(opened(linked, tab, target.anchor))
+    }
+
+    /**
+     * `entry`'s page on the tab `wanted`, or on its first without one. A creature's is on the side last chosen for
+     * any creature, whichever it was left on, as on the iPad.
+     */
+    private fun opened(entry: EntryPage, wanted: EntryTab? = null, anchor: String = ""): OpenPage {
+        val tabs = PageTabs(entry)
+        val kept = choices.creatureTab.takeIf { tabs.areCreatures }
+        return OpenPage(entry, tabs.tab(kept ?: wanted), anchor)
     }
 
     /**

@@ -100,13 +100,13 @@ class BrowserBackTest {
     fun backReturnsToTheTabTheEntryWasLeftOn() = browserTest {
         browser.follow("entry:${SampleEntries.FIGHTER}#key-attribute")
         settle()
-        browser.showDetails(true)
+        browser.showTab(EntryTab.DETAILS)
         browser.open(SampleEntries.FIREBALL)
         settle()
 
         browser.back()
         settle()
-        assertEquals(OpenPage(browser.page.value!!.page, showsDetails = true), browser.page.value)
+        assertEquals(OpenPage(browser.page.value!!.page, EntryTab.DETAILS), browser.page.value)
         assertEquals("Fighter", pageName)
         assertEquals(EntryCategory.CLASSES, browser.browse.value.category)
     }
