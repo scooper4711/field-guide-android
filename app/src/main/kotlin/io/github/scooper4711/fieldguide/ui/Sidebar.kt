@@ -20,29 +20,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import io.github.scooper4711.fieldguide.CatalogViewModel
 import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.catalog.GameSystem
 
 /** Pathfinder or Starfinder, the search across everything, the categories and About. */
 @Composable
-fun Sidebar(model: CatalogViewModel, modifier: Modifier = Modifier) {
+fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier) {
     var showsAbout by rememberSaveable { mutableStateOf(false) }
     val browse = model.browse
     Column(modifier.padding(horizontal = 8.dp)) {
-        SystemPicker(browse.system, model::chooseSystem)
+        SystemPicker(browse.system, model.browser::chooseSystem)
         NavigationDrawerItem(
             label = { Text("Search Everything") },
             icon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
             selected = model.search.isOpen,
-            onClick = model::openSearch,
+            onClick = model.browser::openSearch,
         )
         LazyColumn(Modifier.weight(1f)) {
             items(browse.categories, key = { it.id }) { category ->
                 NavigationDrawerItem(
                     label = { Text(category.title) },
                     selected = category == browse.category && !model.search.isOpen,
-                    onClick = { model.chooseCategory(category) },
+                    onClick = { model.browser.chooseCategory(category) },
                 )
             }
         }

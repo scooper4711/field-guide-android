@@ -1,0 +1,292 @@
+package io.github.scooper4711.fieldguide.browser
+
+import io.github.scooper4711.fieldguide.catalog.EntryCategory
+import io.github.scooper4711.fieldguide.catalog.EntryQuery
+import io.github.scooper4711.fieldguide.catalog.GameSystem
+import io.github.scooper4711.fieldguide.catalog.SampleEntries
+import java.io.IOException
+import kotlin.io.path.absolutePathString
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+
+class BrowserTest {
+    @Test
+    fun startShowsTheFirstSystemsCategories() = browserTest {
+        val browse = browser.browse.value
+        assertFalse(browse.isLoading)
+        assertEquals(GameSystem.PATHFINDER, browse.system)
+        assertEquals(EntryCategory.GM_SCREEN, browse.categories.first())
+        assertNull(browser.failure.value)
+    }
+
+    @Test
+    fun aCategoryListsItsEntriesAndAQueryNarrowsThem() = browserTest {
+        browser.chooseCategory(EntryCategory.SPELLS)
+        settle()
+        assertEquals(listOf("Fireball", "Spark"), resultNames)
+
+        browser.update(EntryQuery(text = "spa"))
+        settle()
+        assertEquals(listOf("Spark"), resultNames)
+
+        browser.update(EntryQuery(text = "roaring", searchesText = true))
+        settle()
+        assertEquals(listOf("Fireball"), resultNames)
+    }
+
+    @Test
+    fun noCategoryShowsNoListWhateverTheQuery() = browserTest {
+        browser.chooseCategory(EntryCategory.SPELLS)
+        settle()
+        browser.chooseCategory(null)
+        browser.update(EntryQuery(text = "roaring", searchesText = true))
+        settle()
+        assertNull(browser.browse.value.category)
+        assertEquals(emptyList(), resultNames)
+    }
+
+    @Test
+    fun aSystemSwitchKeepsACategoryTheSystemHasAndClosesThePages() = browserTest {
+        browser.chooseCategory(EntryCategory.SPELLS)
+        browser.open(SampleEntries.FIREBALL)
+        settle()
+        browser.chooseSystem(GameSystem.STARFINDER)
+        settle()
+        assertEquals(listOf(EntryCategory.SPELLS), browser.browse.value.categories)
+        assertEquals(EntryCategory.SPELLS, browser.browse.value.category)
+        assertEquals(listOf("Laser"), resultNames)
+        assertEquals(emptyList(), pageNames)
+    }
+
+    @Test
+    fun aSystemSwitchDropsACategoryTheSystemLacks() = browserTest {
+        browser.chooseCategory(EntryCategory.DEITIES)
+        settle()
+        browser.chooseSystem(GameSystem.STARFINDER)
+        settle()
+        assertNull(browser.browse.value.category)
+    }
+
+    @Test
+    fun openingFromAListReplacesThePagesAndLinksPushOne() = browserTest {
+        browser.open(SampleEntries.FIREBALL)
+        settle()
+        assertEquals(LinkDestination.of("entry:${SampleEntries.FRIGHTENED}"),
+                     browser.follow("entry:${SampleEntries.FRIGHTENED}"))
+        settle()
+        assertEquals(listOf("Fireball", "Frightened"), pageNames)
+
+        browser.back()
+        assertEquals(listOf("Fireball"), pageNames)
+
+        browser.open(SampleEntries.SPARK)
+        browser.open("no such entry")
+        browser.follow("entry:no such entry")
+        settle()
+        assertEquals(listOf("Spark"), pageNames)
+    }
+
+    @Test
+    fun aLinkOpensDetailsOnlyWhereThereAreSomeAndKeepsItsHeading() = browserTest {
+        browser.follow("entry:${SampleEntries.FIGHTER}#details")
+        browser.follow("entry:${SampleEntries.FIREBALL}#details")
+        browser.follow("entry:${SampleEntries.FIGHTER}#key-attribute")
+        settle()
+        val pages = browser.pages.value
+        assertEquals(listOf(true, false, false), pages.map { it.showsDetails })
+        assertEquals(listOf("", "", "key-attribute"), pages.map { it.anchor })
+    }
+
+    @Test
+    fun theDetailsTabIsChosenOnThePageThatShows() = browserTest {
+        browser.showDetails(true)
+        assertEquals(emptyList(), pageNames)
+
+        browser.follow("entry:${SampleEntries.FIGHTER}#key-attribute")
+        settle()
+        browser.showDetails(true)
+        assertEquals(OpenPage(browser.pages.value.single().page, showsDetails = true, anchor = ""),
+                     browser.pages.value.single())
+    }
+
+    @Test
+    fun aTraitShowsInThePagesSystemAndAFollowedEntryClosesIt() = browserTest {
+        browser.follow("trait:fire")
+        settle()
+        assertEquals("Fire", browser.trait.value?.name)
+
+        browser.follow("entry:${SampleEntries.LASER}")
+        settle()
+        assertNull(browser.trait.value)
+
+        browser.follow("trait:tech")
+        settle()
+        assertEquals("Tech", browser.trait.value?.name)
+        browser.closeTrait()
+        assertNull(browser.trait.value)
+
+        browser.follow("trait:fire")
+        settle()
+        assertNull(browser.trait.value, "Starfinder's page has no Fire trait")
+    }
+
+    @Test
+    fun linksThatLeaveTheAppChangeNothing() = browserTest {
+        assertEquals(LinkDestination.Outside("https://example.com"), browser.follow("https://example.com"))
+        assertEquals(LinkDestination.Ignored, browser.follow("javascript:alert(1)"))
+        settle()
+        assertEquals(emptyList(), pageNames)
+        assertNull(browser.trait.value)
+    }
+
+    @Test
+    fun searchEverythingFindsNamesOrTextAcrossCategories() = browserTest {
+        browser.openSearch()
+        browser.searchEverything("f", searchesText = false)
+        settle()
+        val groups = browser.search.value.groups
+        assertEquals(setOf("Fighter", "Fireball", "Frightened"), groups.flatMap { it.entries }.map { it.name }.toSet())
+        assertEquals(listOf(1, 1, 1), groups.map { it.total })
+
+        browser.searchEverything("fighter", searchesText = false)
+        settle()
+        assertEquals(listOf(EntryCategory.CLASSES), browser.search.value.groups.map { it.category })
+
+        browser.searchEverything("hearth", searchesText = true)
+        settle()
+        assertEquals(listOf("Ember"), browser.search.value.groups.flatMap { it.entries }.map { it.name })
+        assertEquals(SearchState(isOpen = true, text = "hearth", searchesText = true,
+                                 groups = browser.search.value.groups), browser.search.value)
+    }
+
+    @Test
+    fun searchEverythingLooksInTheSystemThatShows() = browserTest {
+        browser.searchEverything("laser", searchesText = false)
+        settle()
+        assertEquals(emptyList(), browser.search.value.groups)
+
+        browser.chooseSystem(GameSystem.STARFINDER)
+        settle()
+        browser.searchEverything("laser", searchesText = false)
+        settle()
+        assertEquals(listOf("Laser"), browser.search.value.groups.flatMap { it.entries }.map { it.name })
+    }
+
+    @Test
+    fun aCategoryChosenFromTheSearchClosesItAndCarriesItsText() = browserTest {
+        browser.openSearch()
+        browser.searchEverything("fire", searchesText = false)
+        settle()
+        browser.chooseCategory(EntryCategory.SPELLS, browser.search.value.listQuery)
+        settle()
+        assertFalse(browser.search.value.isOpen)
+        assertEquals("fire", browser.browse.value.query.text)
+        assertEquals(listOf("Fireball"), resultNames)
+
+        browser.openSearch()
+        assertTrue(browser.search.value.isOpen)
+        browser.closeSearch()
+        assertFalse(browser.search.value.isOpen)
+    }
+
+    @Test
+    fun aCategoryChosenFromATextSearchSearchesTheTextToo() = browserTest {
+        browser.searchEverything("hearth", searchesText = true)
+        settle()
+        val group = browser.search.value.groups.single()
+        browser.chooseCategory(group.category, browser.search.value.listQuery)
+        settle()
+        assertEquals(group.total, resultNames.size)
+        assertEquals(listOf("Ember"), resultNames)
+    }
+
+    @Test
+    fun aTextSearchWaitsForTheTypingToStop() = browserTest {
+        browser.chooseCategory(EntryCategory.SPELLS)
+        settle()
+        browser.update(EntryQuery(text = "roar", searchesText = true))
+        advance(Browser.TEXT_SEARCH_DELAY - 1.milliseconds)
+        assertEquals(listOf("Fireball", "Spark"), resultNames)
+
+        browser.update(EntryQuery(text = "flame", searchesText = true))
+        advance(Browser.TEXT_SEARCH_DELAY - 1.milliseconds)
+        assertEquals(listOf("Fireball", "Spark"), resultNames)
+        settle()
+        assertEquals(listOf("Spark"), resultNames)
+
+        browser.searchEverything("hearth", searchesText = true)
+        advance(Browser.TEXT_SEARCH_DELAY - 1.milliseconds)
+        assertEquals(emptyList(), browser.search.value.groups)
+        settle()
+        assertEquals(1, browser.search.value.groups.size)
+    }
+
+    @Test
+    fun aTextSearchDoesntWaitForAFilterOrAnEmptyText() = browserTest {
+        browser.chooseCategory(EntryCategory.SPELLS)
+        settle()
+        val search = EntryQuery(text = "flame", searchesText = true)
+        browser.update(search)
+        settle()
+        assertEquals(listOf("Spark"), resultNames)
+
+        browser.update(search.copy(minimumLevel = 2))
+        advance(1.milliseconds)
+        assertEquals(emptyList(), resultNames)
+
+        browser.update(EntryQuery(searchesText = true))
+        browser.searchEverything("", searchesText = true)
+        advance(1.milliseconds)
+        assertEquals(listOf("Fireball", "Spark"), resultNames)
+    }
+
+    @Test
+    fun theLaterOfTwoQuickSystemChoicesWins() = browserTest {
+        browser.chooseSystem(GameSystem.STARFINDER)
+        browser.chooseSystem(GameSystem.PATHFINDER)
+        settle()
+        assertEquals(GameSystem.PATHFINDER, browser.browse.value.system)
+        assertEquals(EntryCategory.GM_SCREEN, browser.browse.value.categories.first())
+    }
+
+    @Test
+    fun aSearchStillRunningForTheCategoryLeftShowsNothingInTheNext() = browserTest {
+        browser.chooseCategory(EntryCategory.SPELLS)
+        settle()
+        browser.update(EntryQuery(text = "roar", searchesText = true))
+        browser.chooseCategory(EntryCategory.CONDITIONS)
+        settle()
+        assertEquals(listOf("Frightened"), resultNames)
+    }
+
+    @Test
+    fun aCatalogThatCantBeUnpackedIsReported() = browserTest(install = { throw IOException("disk full") }) {
+        assertEquals("Field Guide couldn't unpack its catalog: disk full", browser.failure.value)
+        assertTrue(browser.browse.value.isLoading)
+        browser.open(SampleEntries.FIREBALL)
+        browser.searchEverything("fire", searchesText = true)
+        settle()
+        assertEquals(emptyList(), pageNames)
+        assertEquals(emptyList(), browser.search.value.groups)
+    }
+
+    @Test
+    fun aCatalogThatCantBeOpenedIsReported() = browserTest(
+        install = { it.resolve("missing/catalog.sqlite").absolutePathString() },
+    ) {
+        assertTrue(browser.failure.value.orEmpty().contains("missing/catalog.sqlite"), browser.failure.value)
+    }
+
+    @Test
+    fun aFileThatIsNoCatalogIsReportedWhenItIsRead() = browserTest(
+        install = { folder -> folder.resolve("empty.sqlite").also { it.writeText("") }.absolutePathString() },
+    ) {
+        assertTrue(browser.failure.value.orEmpty().contains("SELECT"), browser.failure.value)
+        assertEquals(emptyList(), browser.browse.value.categories)
+    }
+}

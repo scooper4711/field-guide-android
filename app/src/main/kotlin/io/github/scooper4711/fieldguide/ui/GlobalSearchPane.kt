@@ -14,32 +14,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.scooper4711.fieldguide.CatalogViewModel
 import io.github.scooper4711.fieldguide.catalog.GlobalSearch
 
 /** The search across every category of the system: each category's best matches under its name. */
 @Composable
-fun GlobalSearchPane(model: CatalogViewModel, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
+fun GlobalSearchPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     val search = model.search
     Column(modifier) {
         PaneBar(title = "Search ${model.browse.system.title}", onBack = onBack) {
             FilterChip(
                 selected = search.searchesText,
-                onClick = { model.searchEverything(search.text, !search.searchesText) },
+                onClick = { model.browser.searchEverything(search.text, !search.searchesText) },
                 label = { Text("Text") },
                 modifier = Modifier.padding(end = 8.dp),
             )
         }
         SearchField(search.text, hint = if (search.searchesText) "Search text" else "Search names") {
-            model.searchEverything(it, search.searchesText)
+            model.browser.searchEverything(it, search.searchesText)
         }
         LazyColumn(Modifier.weight(1f)) {
             search.groups.forEach { group ->
                 item(key = "group:${group.category.id}") {
-                    GroupTitle(group) { model.chooseCategory(group.category, text = search.text) }
+                    GroupTitle(group) { model.browser.chooseCategory(group.category, search.listQuery) }
                 }
                 items(group.entries, key = { it.id }) { entry ->
-                    EntryRow(entry, isOpen = entry.id == model.pages.firstOrNull()?.page?.id, model::open)
+                    EntryRow(entry, isOpen = entry.id == model.pages.firstOrNull()?.page?.id, model.browser::open)
                 }
             }
         }

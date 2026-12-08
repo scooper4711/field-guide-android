@@ -46,6 +46,7 @@ make stop   # shut the emulator down
 
 - `catalog/` is plain Kotlin with no Android in it: the catalog's queries, the filters and the search, ported from
   Field Guide's `FieldGuideKit`. Its tests run on the Mac in seconds.
+- `browser/` is plain Kotlin too: what the screens show and what the user does to it, with tests on a test clock.
 - `app/` is the Android app: Jetpack Compose screens and the web view that shows the pages.
 
 ## Licenses

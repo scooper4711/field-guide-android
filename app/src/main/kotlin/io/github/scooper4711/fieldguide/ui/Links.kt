@@ -6,21 +6,23 @@ import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
-import io.github.scooper4711.fieldguide.CatalogViewModel
+import io.github.scooper4711.fieldguide.browser.LinkDestination
 
-/** What a tapped link does: the catalog's links open in the app, a web link in the browser. */
+/** What a tapped link does: the catalog's links open in the app, a web or mail link in the app for it. */
 @Composable
-fun linkFollower(model: CatalogViewModel): (String) -> Unit {
+fun linkFollower(model: ScreenModel): (String) -> Unit {
     val context = LocalContext.current
-    return { link -> if (!model.follow(link)) openOutside(context, link) }
+    return { link ->
+        val destination = model.browser.follow(link)
+        if (destination is LinkDestination.Outside) openOutside(context, destination.address)
+    }
 }
 
-/** Opens a web link from a page in the browser; a link nothing on the device can open is left alone. */
+/** Opens a web page or a mail address in the app for it; a link nothing on the device can open is left alone. */
 fun openOutside(context: Context, link: String) {
-    if (!link.startsWith("https://") && !link.startsWith("http://")) return
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
     } catch (_: ActivityNotFoundException) {
-        // No browser: the link stays a link.
+        // No app for it: the link stays a link.
     }
 }

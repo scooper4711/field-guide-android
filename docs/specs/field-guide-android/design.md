@@ -12,7 +12,7 @@ flowchart LR
     G -->|copied at build time| A[the app's assets]
     A --> C[catalog module]
     A --> W[web view]
-    C --> V[view model]
+    C --> V[browser module]
     V --> S[Compose screens]
     S --> W
 ```
@@ -25,7 +25,16 @@ flowchart LR
   - Its test fixtures hold `SampleCatalog`, which writes a small catalog in the importer's schema, and
     `SampleFieldGuide`, which writes the folder a build copies from. The catalog's tests, the app's tests and CI
     use them (requirement A3.4).
-- `app/` is the Android app: the view model, the Compose screens (Material 3) and the web view.
+- `browser/` is plain Kotlin too: `Browser` holds what the screens show (the system, the list and its query, the
+  open pages, the search across categories) as `StateFlow`s and does what the user asks of it, and
+  `LinkDestination` says where a tapped link goes. It reads the catalog on dispatchers it is given, so its tests run
+  on a test clock against the sample catalog. A search of the entries' text waits 250 ms for the next letter,
+  since a query SQLite has started can't be stopped.
+  - What ships from `catalog/` and `browser/` is compiled against Java 8's library only (`-Xjdk-release=1.8`).
+    They run on Android back to version 10, which lacks most of what the JDK gained later, and neither their
+    tests, which run on the JDK, nor the app's Lint would notice such a method.
+- `app/` is the Android app: `CatalogViewModel` keeps the `Browser` across the activity's restarts, `ScreenModel`
+  gives its state to the Compose screens (Material 3), and the web view shows the pages.
 
 ## The catalog's files
 
@@ -42,8 +51,10 @@ flowchart LR
 - A page is the catalog's HTML in `PageTemplate`'s document, shown in a `WebView`.
 - The page's files load from `https://appassets.androidplatform.net/`, which `PageClient` answers from the app's
   assets (`shouldInterceptRequest`). Anything else gets a 404, and the app has no internet permission.
-- `entry:` and `trait:` links are caught in `shouldOverrideUrlLoading` and handed to the view model. A link of
-  another kind opens outside the app.
+- Links are caught in `shouldOverrideUrlLoading` and handed to the browser: `entry:` and `trait:` links open in the
+  app, web and mail links in the app the device uses for them, and a link of any other kind does nothing.
+- The web view's own usage statistics are switched off in the manifest (`WebView.MetricsOptOut`), so the privacy
+  policy's "nothing is sent to anyone" is something the app enforces.
 - JavaScript is on for the pages' own scripts only: a page's picture removes itself when its file is missing.
 
 ## Layout
@@ -58,5 +69,6 @@ flowchart LR
 
 ## CI
 
-`.github/workflows/ci.yml` runs on `ubuntu-latest`: the catalog's tests with their coverage check, then Android
-Lint and a debug build of the app with the sample catalog. Only GitHub's own actions are used, pinned by commit.
+`.github/workflows/ci.yml` runs on `ubuntu-latest`: the catalog's and the browser's tests with their coverage
+checks, then Android Lint and a debug build of the app with the sample catalog. Only GitHub's own actions are
+used, pinned by commit.

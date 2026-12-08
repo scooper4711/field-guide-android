@@ -28,7 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.scooper4711.fieldguide.BrowseState
+import io.github.scooper4711.fieldguide.browser.BrowseState
 import io.github.scooper4711.fieldguide.catalog.EntryQuery
 import io.github.scooper4711.fieldguide.catalog.Facet
 import io.github.scooper4711.fieldguide.catalog.FacetOptions

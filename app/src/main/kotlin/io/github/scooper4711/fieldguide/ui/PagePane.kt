@@ -11,7 +11,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.scooper4711.fieldguide.CatalogViewModel
 import io.github.scooper4711.fieldguide.catalog.EntryPage
 
 /**
@@ -19,7 +18,7 @@ import io.github.scooper4711.fieldguide.catalog.EntryPage
  * `canLeaveFirstPage` shows Back on a page opened from the list too, where the list isn't beside it.
  */
 @Composable
-fun PagePane(model: CatalogViewModel, modifier: Modifier = Modifier, canLeaveFirstPage: Boolean) {
+fun PagePane(model: ScreenModel, modifier: Modifier = Modifier, canLeaveFirstPage: Boolean) {
     val open = model.pages.lastOrNull()
     if (open == null) {
         Notice("Choose an entry to read it here.", modifier)
@@ -27,8 +26,8 @@ fun PagePane(model: CatalogViewModel, modifier: Modifier = Modifier, canLeaveFir
     }
     val canGoBack = canLeaveFirstPage || model.pages.size > 1
     Column(modifier) {
-        PaneBar(title = open.page.name, onBack = if (canGoBack) model::back else null)
-        if (open.page.details.isNotEmpty()) DetailTabs(open.showsDetails, model::showDetails)
+        PaneBar(title = open.page.name, onBack = if (canGoBack) model.browser::back else null)
+        if (open.page.details.isNotEmpty()) DetailTabs(open.showsDetails, model.browser::showDetails)
         PageWebView(
             html = if (open.showsDetails) open.page.detailsWithoutLore else open.page.html,
             anchor = open.anchor,

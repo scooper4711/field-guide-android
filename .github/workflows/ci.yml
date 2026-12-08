@@ -34,8 +34,8 @@ jobs:
       - name: Check the Gradle wrapper
         run: scripts/check-gradle-wrapper.sh
 
-      - name: Test the catalog, with coverage
-        run: ./gradlew :catalog:check --console=plain
+      - name: Test the catalog and the browser, with coverage
+        run: ./gradlew :catalog:check :browser:check --console=plain
 
       - name: Lint and build the app with the sample catalog
         run: ./gradlew :app:lintDebug :app:assembleDebug -PfieldGuide=sample --console=plain
@@ -47,5 +47,6 @@ jobs:
           name: reports
           path: |
             catalog/build/reports
+            browser/build/reports
             app/build/reports
           if-no-files-found: ignore

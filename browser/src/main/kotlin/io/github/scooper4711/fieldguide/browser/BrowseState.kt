@@ -1,4 +1,4 @@
-package io.github.scooper4711.fieldguide
+package io.github.scooper4711.fieldguide.browser
 
 import io.github.scooper4711.fieldguide.catalog.EntryCategory
 import io.github.scooper4711.fieldguide.catalog.EntryPage
@@ -30,4 +30,7 @@ data class SearchState(
     /** When true, the entries' whole text is searched instead of their names. */
     val searchesText: Boolean = false,
     val groups: List<GlobalSearch.Group> = emptyList(),
-)
+) {
+    /** The same search in one category's list, for a group's "All": the list then shows what the group counted. */
+    val listQuery: EntryQuery get() = EntryQuery(text = text, searchesText = searchesText)
+}
