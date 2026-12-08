@@ -25,8 +25,10 @@ on Android, and what Android adds.
 
 ## A2 What differs on Android
 
-- A2.1 Back is the system's Back, by gesture or button: it closes a popover, then goes back through the pages
-  followed and the entries left (R5.3), then leaves the app.
+- A2.1 Back is the system's Back, by gesture or button, and the arrow above a page: it closes a popover, then goes
+  back to each entry left (R5.3), by a link, in the list or in a search, on the tab it was left on and in its
+  category's list. With no entry left, a phone goes from the page to the list, then to the sidebar, and then leaves
+  the app; a tablet, which shows all three, leaves the app.
 - A2.2 A phone shows one screen at a time. A tablet shows three columns when it is at least 900 dp wide, and the
   list and the page side by side when it is narrower.
 - A2.3 The app follows the device's light or dark setting. A painted page follows its skin's.
@@ -41,6 +43,8 @@ on Android, and what Android adds.
   above the list. Opening a match or a category's All closes it, so Back from the entry shows the list. On a
   tablet it takes the list's column and stays while its matches are read. A match doesn't change the category
   chosen, as on the iPad: only a link's Open and Back move the list to another entry's category (R5.3).
+- A2.9 A trait's description shows in a dialog over the page, not as a page of its own, so Back has no pages
+  followed to go through (R5.3), only entries.
 
 ## A3 The catalog
 

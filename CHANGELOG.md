@@ -20,3 +20,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each category has a symbol in the sidebar; Organized Play's is the Society emblem of the system shown
 - The system and the category you chose last are remembered; a first launch shows Pathfinder's Spells
 - An entry without a picture shows two initials, and a name in quotation marks is sorted by its first letter
+- A link shows its entry in its own category's list, and Back returns to each entry you left, as a browser does

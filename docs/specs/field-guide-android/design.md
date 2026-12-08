@@ -26,7 +26,8 @@ flowchart LR
     `SampleFieldGuide`, which writes the folder a build copies from. The catalog's tests, the app's tests and CI
     use them (requirement A3.4).
 - `browser/` is plain Kotlin too: `Browser` holds what the screens show (the system, the list and its query, the
-  open pages, the search across categories) as `StateFlow`s and does what the user asks of it, and
+  open page, the search across categories) as `StateFlow`s and does what the user asks of it; `EntryNavigator`
+  keeps the entries left, for Back; `CatalogReader` reads the catalog and says why when it can't; and
   `LinkDestination` says where a tapped link goes. It reads the catalog on dispatchers it is given, so its tests run
   on a test clock against the sample catalog. A search of the entries' text waits 250 ms for the next letter,
   since a query SQLite has started can't be stopped.
