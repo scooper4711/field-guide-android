@@ -47,6 +47,9 @@ flowchart LR
   Guide's largest renderings, so nothing breaks when Field Guide moves its own. `CategoryIcon` draws Organized Play's
   in the row's color; every other category has a Material Symbol as a vector drawable, the one nearest the iPad's
   SF Symbol (R3.7). Tabletop-kit's `scripts/emblems` holds the drawings and the script that renders them.
+- Before the files are copied, `:catalog:checkCatalog` reads the catalog's systems, categories and filter keys and
+  fails the build on one that `GameSystem`, `EntryCategory` or `Facet` lacks (A3.3). Without it the app would leave
+  such entries and filters out without a word.
 - The catalog is compressed in the APK. `CatalogInstaller` copies it to the app's no-backup files folder on first
   launch, once per version of the catalog (its size and date, written by the build as `catalog.version`).
 - SQLite is the app's own (`androidx.sqlite:sqlite-bundled`), not the system's: the catalog's search needs FTS5,

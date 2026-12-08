@@ -88,7 +88,16 @@ class Catalog(private val path: String) : AutoCloseable {
             EntryPage(id = "trait:$slug", name = row.getText(0), system, html = row.getText(1))
         }.firstOrNull()
 
+    /** Every system, category and filter the entries name, by ID, whether this app knows them or not. */
+    fun vocabulary(): CatalogVocabulary = CatalogVocabulary(
+        systems = texts("SELECT DISTINCT system FROM entries"),
+        categories = texts("SELECT DISTINCT category FROM entries"),
+        facets = texts("SELECT DISTINCT facet.key FROM entries, json_each(entries.facets) AS facet"),
+    )
+
     override fun close() = synchronized(connection) { connection.close() }
+
+    private fun texts(sql: String): Set<String> = query(sql) { it.getText(0) }.toSet()
 
     private fun summaries(condition: String, vararg values: String): List<EntrySummary> {
         val sql = """

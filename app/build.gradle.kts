@@ -46,6 +46,7 @@ abstract class CatalogAssets : DefaultTask() {
 /**
  * The Field Guide checkout whose import is shipped: beside this one, or where `-PfieldGuide=<path>` says.
  * `-PfieldGuide=sample` ships the sample catalog instead, which needs no import: CI builds with it.
+ * `checkCatalog` in catalog/build.gradle.kts makes the same choice: change both together.
  */
 val fieldGuideChoice = providers.gradleProperty("fieldGuide").orElse("../field-guide")
 val shipsSample = fieldGuideChoice.map { it == "sample" }
@@ -60,6 +61,8 @@ val commitCount = providers.exec {
 
 val catalogAssets = tasks.register<CatalogAssets>("catalogAssets") {
     if (shipsSample.get()) dependsOn(":catalog:sampleFieldGuide")
+    // No app is built from a catalog with a category or a filter the app doesn't know.
+    dependsOn(":catalog:checkCatalog")
     generated = fieldGuide.map { it.dir("Generated") }
     data.from(generated.map { folder ->
         folder.asFileTree.matching { include("catalog.sqlite", "Images/**", "Fonts/**", "Licenses/**") }
