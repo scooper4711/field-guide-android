@@ -97,7 +97,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         choices.category = category
         mutableSearch.value = search.value.copy(isOpen = false)
         showCategory(category, query)
-        mutableBrowse.value = browse.value.copy(isListOpen = true)
+        mutableBrowse.value = browse.value.copy(isListOpen = true, inView = null)
     }
 
     /** Goes from the category's list back to the sidebar, on a phone. The category stays chosen. */
@@ -263,6 +263,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     private fun show(page: OpenPage?) {
         mutablePage.value = page
         mutableCanGoBack.value = navigator.canGoBack
+        if (page != null) mutableBrowse.value = browse.value.copy(inView = page.page.id)
     }
 
     private fun showTrait(slug: String) {

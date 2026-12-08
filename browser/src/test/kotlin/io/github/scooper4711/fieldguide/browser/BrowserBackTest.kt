@@ -35,6 +35,24 @@ class BrowserBackTest {
     }
 
     @Test
+    fun theListKeepsTheEntryThatShowedLastInViewUntilACategoryIsChosen() = browserTest {
+        browser.open(SampleEntries.FIREBALL)
+        browser.follow("entry:${SampleEntries.WYVERN}")
+        settle()
+        assertEquals(SampleEntries.WYVERN, browser.browse.value.inView)
+
+        browser.back()
+        browser.back()
+        settle()
+        assertNull(pageName)
+        assertEquals(SampleEntries.FIREBALL, browser.browse.value.inView, "a phone's list is at the entry left")
+
+        browser.chooseCategory(EntryCategory.BESTIARY)
+        settle()
+        assertNull(browser.browse.value.inView, "a category chosen in the sidebar starts at its top")
+    }
+
+    @Test
     fun choosingInAListLeavesTheEntryForBackToo() = browserTest {
         browser.open(SampleEntries.FIREBALL)
         browser.open(SampleEntries.SPARK)
