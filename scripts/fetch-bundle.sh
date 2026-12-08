@@ -2,7 +2,8 @@
 # Fetches the catalog bundle that catalog-bundle.pin names from the private repo scooper4711/field-guide-bundle,
 # checks its SHA-256 against the pin before unpacking, and unpacks it into the folder given, laid out like a Field
 # Guide checkout: the build then takes it as -PfieldGuide=<folder>. Needs GH_TOKEN with read access to that repo.
-# The folder must be new, empty, or an earlier bundle (a manifest.json and no .git): nothing else is replaced.
+# The folder must be new, empty, or an earlier bundle (a manifest.json and a Generated/catalog.sqlite, and no .git):
+# nothing else is replaced.
 #
 # Usage: scripts/fetch-bundle.sh <folder>
 set -euo pipefail
@@ -25,7 +26,7 @@ SHA256="$(pinned sha256)"
 
 # A Field Guide checkout or any other folder is never replaced: checked before anything is downloaded.
 if [[ -d "$DESTINATION" && -n "$(ls -A "$DESTINATION")" ]]; then
-    [[ -f "$DESTINATION/manifest.json" && ! -e "$DESTINATION/.git" ]] \
+    [[ -f "$DESTINATION/manifest.json" && -f "$DESTINATION/Generated/catalog.sqlite" && ! -e "$DESTINATION/.git" ]] \
         || fail "$DESTINATION isn't empty and isn't an earlier bundle: give a new folder"
 fi
 
