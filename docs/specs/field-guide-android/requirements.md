@@ -34,7 +34,8 @@ on Android, and what Android adds.
   chosen value's chip removes it.
 - A2.8 Search Everything (R4.6) is a screen of its own on a phone, reached from the sidebar and from a button
   above the list. Opening a match or a category's All closes it, so Back from the entry shows the list. On a
-  tablet it takes the list's column and stays while its matches are read.
+  tablet it takes the list's column and stays while its matches are read. A match doesn't change the category
+  chosen, as on the iPad: only a link's Open and Back move the list to another entry's category (R5.3).
 
 ## A3 The catalog
 
