@@ -29,8 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.scooper4711.fieldguide.BrowseState
-import io.github.scooper4711.fieldguide.CatalogViewModel
+import io.github.scooper4711.fieldguide.browser.BrowseState
 import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.catalog.EntryGroup
 import io.github.scooper4711.fieldguide.catalog.EntryQuery
@@ -38,26 +37,26 @@ import io.github.scooper4711.fieldguide.catalog.EntrySummary
 
 /** A category's entries, with the search field and the sort and filter buttons above them. */
 @Composable
-fun EntryListPane(model: CatalogViewModel, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
+fun EntryListPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     val browse = model.browse
     var showsFilters by remember { mutableStateOf(false) }
     Column(modifier) {
         PaneBar(title = browse.category?.title.orEmpty(), onBack = onBack) {
             Text("${browse.results.size}", style = MaterialTheme.typography.labelLarge,
                  color = MaterialTheme.colorScheme.onSurfaceVariant)
-            SortMenu(browse, model::update)
+            SortMenu(browse, model.browser::update)
             FilterButton(isOn = browse.query.isFiltered, onClick = { showsFilters = true })
         }
         SearchField(
             text = browse.query.text,
             hint = if (browse.query.searchesText) "Search text" else "Search names",
-            onText = { model.update(browse.query.copy(text = it)) },
+            onText = { model.browser.update(browse.query.copy(text = it)) },
         )
         LazyColumn(Modifier.weight(1f)) {
-            entryRows(browse, openID = model.pages.firstOrNull()?.page?.id, onOpen = model::open)
+            entryRows(browse, openID = model.pages.firstOrNull()?.page?.id, onOpen = model.browser::open)
         }
     }
-    if (showsFilters) FilterSheet(browse, onQuery = model::update, onDismiss = { showsFilters = false })
+    if (showsFilters) FilterSheet(browse, onQuery = model.browser::update, onDismiss = { showsFilters = false })
 }
 
 /** A pane's title with a Back button before it, when there is somewhere to go back to, and buttons after it. */

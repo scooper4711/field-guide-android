@@ -26,7 +26,8 @@ import io.github.scooper4711.fieldguide.CatalogViewModel
 private val sideBySideWidth = 900.dp
 
 @Composable
-fun FieldGuideScreen(model: CatalogViewModel = viewModel()) {
+fun FieldGuideScreen(holder: CatalogViewModel = viewModel()) {
+    val model = rememberScreenModel(holder.browser)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val failure = model.failure
         when {
@@ -38,21 +39,21 @@ fun FieldGuideScreen(model: CatalogViewModel = viewModel()) {
 }
 
 @Composable
-private fun Panes(model: CatalogViewModel) {
+private fun Panes(model: ScreenModel) {
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         if (maxWidth >= sideBySideWidth) SideBySide(model) else OneAtATime(model)
     }
-    model.trait?.let { TraitDialog(it, onLink = linkFollower(model), onDismiss = model::closeTrait) }
+    model.trait?.let { TraitDialog(it, onLink = linkFollower(model), onDismiss = model.browser::closeTrait) }
 }
 
 /** A tablet in landscape: the sidebar, the list and the page in three columns. */
 @Composable
-private fun SideBySide(model: CatalogViewModel) {
+private fun SideBySide(model: ScreenModel) {
     val browse = model.browse
     LaunchedEffect(browse.category, browse.categories) {
-        if (browse.category == null) browse.categories.firstOrNull()?.let { model.chooseCategory(it) }
+        if (browse.category == null) browse.categories.firstOrNull()?.let { model.browser.chooseCategory(it) }
     }
-    BackHandler(enabled = model.pages.size > 1, onBack = model::back)
+    BackHandler(enabled = model.pages.size > 1, onBack = model.browser::back)
     Row(Modifier.fillMaxSize()) {
         Sidebar(model, Modifier.width(230.dp).fillMaxHeight())
         VerticalDivider()
@@ -64,7 +65,7 @@ private fun SideBySide(model: CatalogViewModel) {
 
 /** A phone, or a tablet held upright: the sidebar, then the list, then the page, each on the whole screen. */
 @Composable
-private fun OneAtATime(model: CatalogViewModel) {
+private fun OneAtATime(model: ScreenModel) {
     val showsList = model.search.isOpen || model.browse.category != null
     BackHandler(enabled = model.pages.isNotEmpty() || showsList) { leave(model) }
     when {
@@ -75,16 +76,16 @@ private fun OneAtATime(model: CatalogViewModel) {
 }
 
 /** Goes one screen back: from a page to the one before it or the list, from a list to the sidebar. */
-private fun leave(model: CatalogViewModel) {
+private fun leave(model: ScreenModel) {
     when {
-        model.pages.isNotEmpty() -> model.back()
-        model.search.isOpen -> model.closeSearch()
-        else -> model.chooseCategory(null)
+        model.pages.isNotEmpty() -> model.browser.back()
+        model.search.isOpen -> model.browser.closeSearch()
+        else -> model.browser.chooseCategory(null)
     }
 }
 
 @Composable
-private fun ListPane(model: CatalogViewModel, modifier: Modifier, onBack: (() -> Unit)? = null) {
+private fun ListPane(model: ScreenModel, modifier: Modifier, onBack: (() -> Unit)? = null) {
     if (model.search.isOpen) GlobalSearchPane(model, modifier, onBack) else EntryListPane(model, modifier, onBack)
 }
 
