@@ -97,7 +97,9 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         choices.category = category
         mutableSearch.value = search.value.copy(isOpen = false)
         showCategory(category, query)
-        mutableBrowse.value = browse.value.copy(isListOpen = true, inView = null)
+        // The list starts at its top, unless an entry shows beside it, whose row it then brings into view.
+        val shown = page.value?.page?.id
+        mutableBrowse.value = browse.value.copy(isListOpen = true, inView = shown)
     }
 
     /** Goes from the category's list back to the sidebar, on a phone. The category stays chosen. */
