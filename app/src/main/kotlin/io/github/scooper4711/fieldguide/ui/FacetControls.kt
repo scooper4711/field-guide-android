@@ -120,7 +120,10 @@ fun FacetField(choice: FacetChoice) {
             typed, { typed = it }, Modifier.fillMaxWidth(), singleLine = true,
             placeholder = { Text("Type a ${choice.facet.singular}") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { suggested.firstOrNull()?.let(choose) }),
+            // With nothing to take, Done does what it does elsewhere: it puts the keyboard away.
+            keyboardActions = KeyboardActions(
+                onDone = { suggested.firstOrNull()?.let(choose) ?: defaultKeyboardAction(ImeAction.Done) },
+            ),
         )
         suggested.forEach { value -> DropdownMenuItem(text = { Text(value) }, onClick = { choose(value) }) }
     }
