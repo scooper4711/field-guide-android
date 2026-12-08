@@ -70,7 +70,9 @@ fun EntryListPane(
         }
         SearchField(
             text = browse.query.text,
-            hint = stringResource(if (browse.query.searchesText) R.string.search_hint_text else R.string.search_hint_names),
+            hint = stringResource(
+                if (browse.query.searchesText) R.string.search_hint_text else R.string.search_hint_names,
+            ),
             onText = { model.browser.update(browse.query.copy(text = it)) },
         )
         EntryRows(model, Modifier.weight(1f))
@@ -120,8 +122,8 @@ private fun Count(count: String) {
 }
 
 /**
- * A pane's title, with `subtitle` under it when given, and buttons after it. Before it, a Back button when there is somewhere to go back to, or a
- * button for the categories where the sidebar is hidden.
+ * A pane's title, with `subtitle` under it when given, and buttons after it. Before it, a Back button when there is
+ * somewhere to go back to, or a button for the categories where the sidebar is hidden.
  */
 @Composable
 fun PaneBar(
@@ -134,7 +136,9 @@ fun PaneBar(
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back)) }
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
+            }
         }
         if (onCategories != null) {
             IconButton(onClick = onCategories) {
@@ -168,7 +172,8 @@ fun SearchField(text: String, hint: String, modifier: Modifier = Modifier, onTex
         trailingIcon = {
             if (text.isNotEmpty()) {
                 IconButton(onClick = { onText("") }) {
-                    Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.search_clear))
+                    val description = stringResource(R.string.search_clear)
+                    Icon(painterResource(R.drawable.ic_close), contentDescription = description)
                 }
             }
         },
@@ -208,8 +213,12 @@ private fun SortMenu(browse: BrowseState, onQuery: (EntryQuery) -> Unit) {
                 }
             }
             HorizontalDivider()
-            CheckedItem(stringResource(R.string.search_names), !query.searchesText) { choose(query.copy(searchesText = false)) }
-            CheckedItem(stringResource(R.string.search_text), query.searchesText) { choose(query.copy(searchesText = true)) }
+            CheckedItem(stringResource(R.string.search_names), !query.searchesText) {
+                choose(query.copy(searchesText = false))
+            }
+            CheckedItem(stringResource(R.string.search_text), query.searchesText) {
+                choose(query.copy(searchesText = true))
+            }
         }
     }
 }

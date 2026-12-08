@@ -98,7 +98,9 @@ private fun StyleMenu(picker: StylePicker) {
     if (!picker.isOffered) return
     var isOpen by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { isOpen = true }) { Text(stringResource(R.string.style_button, stringResource(picker.chosen.title))) }
+        TextButton(onClick = { isOpen = true }) {
+            Text(stringResource(R.string.style_button, stringResource(picker.chosen.title)))
+        }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             SkinStyle.entries.forEach { style ->
                 DropdownMenuItem(

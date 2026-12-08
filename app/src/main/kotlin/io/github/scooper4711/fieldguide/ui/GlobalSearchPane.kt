@@ -39,7 +39,8 @@ fun GlobalSearchPane(
     val search = model.search
     val open = if (onBack != null) model.browser::openMatch else model.browser::open
     Column(modifier) {
-        PaneBar(title = stringResource(R.string.search_system, model.browse.system.title), onBack = onBack, onCategories = onCategories)
+        val title = stringResource(R.string.search_system, model.browse.system.title)
+        PaneBar(title = title, onBack = onBack, onCategories = onCategories)
         val field = remember { FocusRequester() }
         LaunchedEffect(search.wantsFocus) {
             if (search.wantsFocus) {

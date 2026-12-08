@@ -113,6 +113,8 @@ private fun PageTabRow(tabs: List<EntryTab>, shown: EntryTab, onChoose: (EntryTa
             Color.Transparent
         },
     ) {
-        tabs.forEach { tab -> Tab(selected = tab == shown, onClick = { onChoose(tab) }, text = { Text(stringResource(tab.title)) }) }
+        tabs.forEach { tab ->
+            Tab(selected = tab == shown, onClick = { onChoose(tab) }, text = { Text(stringResource(tab.title)) })
+        }
     }
 }
