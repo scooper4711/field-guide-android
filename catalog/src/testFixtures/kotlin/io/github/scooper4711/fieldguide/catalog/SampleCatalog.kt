@@ -32,9 +32,11 @@ object SampleCatalog {
         path: String,
         entries: List<SampleEntry> = SampleEntries.all,
         traits: List<SampleTrait> = SampleEntries.traits,
+        schemaVersion: Int = Catalog.SCHEMA,
     ) {
         BundledSQLiteDriver().open(path).use { database ->
             schema.forEach(database::execSQL)
+            database.execSQL("PRAGMA user_version = $schemaVersion")
             entries.forEachIndexed { index, entry -> database.insert(entry, row = index + 1L) }
             traits.forEach { database.insert(it) }
         }

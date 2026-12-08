@@ -27,6 +27,9 @@ class Catalog(private val path: String) : AutoCloseable {
         throw CatalogException("Opening the catalog at $path failed", failure)
     }
 
+    /** The catalog's schema number, Field Guide's `PRAGMA user_version`: 0 in a catalog imported before it had one. */
+    fun schemaVersion(): Int = query("PRAGMA user_version") { it.getLong(0).toInt() }.single()
+
     /** The categories that have entries in `system`, in `EntryCategory` order. */
     fun categories(system: GameSystem): List<EntryCategory> {
         val found = query("SELECT DISTINCT category FROM entries WHERE system = ?", system.id) {
@@ -138,6 +141,12 @@ class Catalog(private val path: String) : AutoCloseable {
         }
 
     companion object {
+        /**
+         * The schema this app's queries are written for. Field Guide's importer raises its number on any change to
+         * the tables and columns read here (entries, traits, search): raise this with the port of that change.
+         */
+        const val SCHEMA = 1
+
         /** A full-text query matching every word of `text` as a prefix; null when it has no words. */
         fun match(text: String): String? {
             val words = text.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
