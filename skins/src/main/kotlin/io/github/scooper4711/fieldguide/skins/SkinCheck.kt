@@ -108,7 +108,7 @@ object SkinCheck {
 
 /**
  * Checks the art folder at the path given and fails with what it found: `./gradlew :skins:checkSkins` runs it.
- * A second argument, `release`, also fails a folder without art (`-PreleaseSkins`).
+ * A second argument, `release`, also fails a folder without art: a signed build, or `-PreleaseSkins`.
  */
 fun main(arguments: Array<String>) {
     val folder = File(requireNotNull(arguments.firstOrNull()) { "Checking skins needs the art folder's path" })
