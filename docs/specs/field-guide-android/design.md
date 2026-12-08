@@ -57,6 +57,11 @@ flowchart LR
 - The Gradle task `catalogAssets` copies `Generated/catalog.sqlite`, `Images`, `Fonts`, `Licenses` and
   `Sources/FieldGuideUI/Resources/entry.css` from the Field Guide checkout beside this one into the app's assets.
   `-PfieldGuide=<path>` names another folder; `-PfieldGuide=sample` builds with the sample catalog.
+- It copies the painted skins too (`Generated/SkinArt`: the pictures and `skins.json`, which Field Guide's import
+  writes from its own tables) into `assets/skins`. First `:skins:checkSkins` fails the build on a skins file the
+  reader refuses, a slot the app draws without a face, or a face that names a picture that isn't there. A folder
+  without any art builds a Flat app; that is also what the sample build ships, the kit's format fixture as its
+  skins file.
 - The Society emblems are this repository's own copies (`res/drawable-nodpi/organized_play_<system>.png`) of Field
   Guide's largest renderings, so nothing breaks when Field Guide moves its own. `CategoryIcon` draws Organized Play's
   in the row's color; every other category has a Material Symbol as a vector drawable, the one nearest the iPad's

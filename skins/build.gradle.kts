@@ -64,3 +64,24 @@ tasks.jacocoTestCoverageVerification {
 }
 
 tasks.check { dependsOn(tasks.jacocoTestCoverageVerification) }
+
+/** The kit's format fixture as a skins file without art: what `-PfieldGuide=sample` ships in the app. */
+tasks.register<Copy>("sampleSkins") {
+    description = "Writes a skins file for a build without Field Guide's import."
+    from("src/test/resources/tabletop-kit/skin-format.json")
+    rename { "skins.json" }
+    into(layout.buildDirectory.dir("sample-skins"))
+}
+
+tasks.register<JavaExec>("checkSkins") {
+    description = "Fails when the skins a build ships can't be drawn."
+    // The same choice as `checkCatalog` and the app's `fieldGuide`: change them together.
+    val choice = providers.gradleProperty("fieldGuide").orElse("../field-guide")
+    val folder = rootProject.layout.projectDirectory.dir(
+        choice.map { if (it == "sample") "skins/build/sample-skins" else "$it/Generated/SkinArt" },
+    )
+    if (choice.get() == "sample") dependsOn("sampleSkins")
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass = "io.github.scooper4711.fieldguide.skins.SkinCheckKt"
+    argumentProviders.add { listOf(folder.get().asFile.path) }
+}
