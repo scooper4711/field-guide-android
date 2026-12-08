@@ -77,9 +77,10 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
 
     /** Installs and opens the catalog, then shows the system and the category the user chose last. */
     fun start() {
-        systemJob = scope.launch {
+        // Not kept as `systemJob`: a system chosen while the catalog opens mustn't stop the opening.
+        scope.launch {
             catalogs = withContext(dispatchers.reading) { open() }
-            if (catalogs != null) show(wantedSystem, EntryQuery())
+            if (catalogs != null) systemJob = scope.launch { show(wantedSystem, EntryQuery()) }
         }
     }
 
@@ -91,12 +92,15 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         if (system == wantedSystem) return
         wantedSystem = system
         choices.system = system
+        // While the catalog opens, the choice is only noted: the opening shows the system wanted when it is done.
+        if (catalogs == null) return
         val query = browse.value.query.let { EntryQuery(text = it.text, searchesText = it.searchesText) }
         // Two quick choices finish in the order they were made: the later one stops the earlier.
         systemJob?.cancel()
         systemJob = scope.launch {
             show(system, query)
-            searchEverything(search.value.text, search.value.searchesText)
+            // Only a search there is: with no text it would read every entry of the system for nothing.
+            if (search.value.text.isNotBlank()) searchEverything(search.value.text, search.value.searchesText)
         }
     }
 
@@ -105,6 +109,12 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         choices.category = category
         mutableSearch.value = search.value.copy(isOpen = false)
         showCategory(category, query)
+        mutableBrowse.value = browse.value.copy(isListOpen = true)
+    }
+
+    /** Goes from the category's list back to the sidebar, on a phone. The category stays chosen. */
+    fun leaveList() {
+        mutableBrowse.value = browse.value.copy(isListOpen = false)
     }
 
     /**
@@ -115,7 +125,8 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         val categories = read(emptyList()) { it.categories(system) }
         val category = choices.category.takeIf(categories::contains) ?: categories.firstOrNull()
         category?.let { choices.category = it }
-        mutableBrowse.value = BrowseState(isLoading = false, system = system, categories = categories)
+        mutableBrowse.value = BrowseState(isLoading = false, system = system, categories = categories,
+                                          isListOpen = browse.value.isListOpen)
         mutablePages.value = emptyList()
         mutableSearch.value = search.value.copy(groups = emptyList())
         showCategory(category, query)

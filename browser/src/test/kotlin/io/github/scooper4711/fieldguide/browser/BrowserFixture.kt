@@ -29,24 +29,28 @@ class BrowserFixture(val browser: Browser, val choices: Map<String, String>, pri
 }
 
 /**
- * Runs `body` on a started browser. It reads the sample catalog, or whatever `install` gives for the test's folder,
- * and starts from the choices in `kept`, as if an earlier launch had made them.
+ * How a test's browser starts: it reads the sample catalog, or whatever `install` gives for the test's folder;
+ * `kept` holds its choices, as if an earlier launch had made them; and the test begins once the catalog is open
+ * and its first list shows, unless `settlesStart` is false.
  */
-fun browserTest(
-    install: (Path) -> String = ::installSample,
-    kept: Map<String, String> = emptyMap(),
-    body: BrowserFixture.() -> Unit,
-) = runTest {
-    val choices = kept.toMutableMap()
+class BrowserSetup(
+    val install: (Path) -> String = ::installSample,
+    val kept: Map<String, String> = emptyMap(),
+    val settlesStart: Boolean = true,
+)
+
+/** Runs `body` on a started browser. */
+fun browserTest(setup: BrowserSetup = BrowserSetup(), body: BrowserFixture.() -> Unit) = runTest {
+    val choices = setup.kept.toMutableMap()
     val folder = createTempDirectory("browser-test")
     // A scope of its own, not the test's background scope, whose work the scheduler doesn't wait for. Reading and
     // computing get dispatchers of their own, as in the app, so the browser really leaves its thread for them.
     val scope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
     val dispatchers = BrowserDispatchers(StandardTestDispatcher(testScheduler), StandardTestDispatcher(testScheduler))
-    val browser = Browser(scope, BrowserEnvironment(MemoryChoiceStore(choices), dispatchers) { install(folder) })
+    val browser = Browser(scope, BrowserEnvironment(MemoryChoiceStore(choices), dispatchers) { setup.install(folder) })
     try {
         browser.start()
-        BrowserFixture(browser, choices, this).apply { settle() }.body()
+        BrowserFixture(browser, choices, this).apply { if (setup.settlesStart) settle() }.body()
     } finally {
         scope.cancel()
         browser.close()

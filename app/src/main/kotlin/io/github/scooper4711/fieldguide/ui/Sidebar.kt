@@ -23,12 +23,9 @@ import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.catalog.GameSystem
 
-/**
- * Pathfinder or Starfinder, the search across everything, the categories and About. `onCategory` is told when a
- * category is tapped, the one that shows included.
- */
+/** Pathfinder or Starfinder, the search across everything, the categories and About. */
 @Composable
-fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onCategory: () -> Unit = {}) {
+fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier) {
     var showsAbout by rememberSaveable { mutableStateOf(false) }
     val browse = model.browse
     Column(modifier.padding(horizontal = 8.dp)) {
@@ -44,10 +41,7 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onCategory: () ->
                 NavigationDrawerItem(
                     label = { Text(category.title) },
                     selected = category == browse.category && !model.search.isOpen,
-                    onClick = {
-                        model.browser.chooseCategory(category)
-                        onCategory()
-                    },
+                    onClick = { model.browser.chooseCategory(category) },
                 )
             }
         }

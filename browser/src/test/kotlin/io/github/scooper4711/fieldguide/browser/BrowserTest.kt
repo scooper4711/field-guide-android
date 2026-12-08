@@ -29,7 +29,7 @@ class BrowserTest {
 
     @Test
     fun aLaterLaunchShowsWhatWasChosenLast() = browserTest(
-        kept = mapOf(Choices.SYSTEM to "pf2e", Choices.CATEGORY to "deities"),
+        BrowserSetup(kept = mapOf(Choices.SYSTEM to "pf2e", Choices.CATEGORY to "deities")),
     ) {
         assertEquals(EntryCategory.DEITIES, browser.browse.value.category)
         assertEquals(listOf("Ember"), resultNames)
@@ -42,7 +42,7 @@ class BrowserTest {
 
     @Test
     fun aKeptCategoryTheSystemLacksGivesItsFirstAndUnknownChoicesTheFirstLaunchs() = browserTest(
-        kept = mapOf(Choices.SYSTEM to "sf2e", Choices.CATEGORY to "deities"),
+        BrowserSetup(kept = mapOf(Choices.SYSTEM to "sf2e", Choices.CATEGORY to "deities")),
     ) {
         assertEquals(GameSystem.STARFINDER, browser.browse.value.system)
         assertEquals(EntryCategory.SPELLS, browser.browse.value.category)
@@ -239,6 +239,42 @@ class BrowserTest {
         settle()
         assertEquals(group.total, resultNames.size)
         assertEquals(listOf("Ember"), resultNames)
+        assertTrue(browser.browse.value.isListOpen, "a phone shows the list the group opened, not the sidebar")
+    }
+
+    @Test
+    fun aPhoneOpensOnTheSidebarAndACategoryOpensItsList() = browserTest {
+        assertFalse(browser.browse.value.isListOpen)
+
+        browser.chooseCategory(EntryCategory.CONDITIONS)
+        settle()
+        assertTrue(browser.browse.value.isListOpen)
+
+        browser.chooseSystem(GameSystem.STARFINDER)
+        settle()
+        assertTrue(browser.browse.value.isListOpen, "a system switch leaves the phone where it was")
+
+        browser.leaveList()
+        assertFalse(browser.browse.value.isListOpen)
+        assertEquals(EntryCategory.SPELLS, browser.browse.value.category)
+    }
+
+    @Test
+    fun aSystemChosenWhileTheCatalogOpensIsTheOneShown() = browserTest(BrowserSetup(settlesStart = false)) {
+        browser.chooseSystem(GameSystem.STARFINDER)
+        settle()
+        assertNull(browser.failure.value)
+        assertEquals(GameSystem.STARFINDER, browser.browse.value.system)
+        assertEquals(listOf("Laser"), resultNames)
+        assertEquals("sf2e", choices[Choices.SYSTEM])
+    }
+
+    @Test
+    fun aSystemSwitchWithoutASearchReadsNothingForIt() = browserTest {
+        browser.openSearch()
+        browser.chooseSystem(GameSystem.STARFINDER)
+        settle()
+        assertEquals(SearchState(isOpen = true), browser.search.value)
     }
 
     @Test
@@ -301,7 +337,7 @@ class BrowserTest {
     }
 
     @Test
-    fun aCatalogThatCantBeUnpackedIsReported() = browserTest(install = { throw IOException("disk full") }) {
+    fun aCatalogThatCantBeUnpackedIsReported() = browserTest(BrowserSetup(install = { throw IOException("disk full") })) {
         assertEquals("Field Guide couldn't unpack its catalog: disk full", browser.failure.value)
         assertTrue(browser.browse.value.isLoading)
         browser.open(SampleEntries.FIREBALL)
@@ -313,14 +349,16 @@ class BrowserTest {
 
     @Test
     fun aCatalogThatCantBeOpenedIsReported() = browserTest(
-        install = { it.resolve("missing/catalog.sqlite").absolutePathString() },
+        BrowserSetup(install = { it.resolve("missing/catalog.sqlite").absolutePathString() }),
     ) {
         assertTrue(browser.failure.value.orEmpty().contains("missing/catalog.sqlite"), browser.failure.value)
     }
 
     @Test
     fun aFileThatIsNoCatalogIsReportedWhenItIsRead() = browserTest(
-        install = { folder -> folder.resolve("empty.sqlite").also { it.writeText("") }.absolutePathString() },
+        BrowserSetup(install = { folder ->
+            folder.resolve("empty.sqlite").also { it.writeText("") }.absolutePathString()
+        }),
     ) {
         assertTrue(browser.failure.value.orEmpty().contains("SELECT"), browser.failure.value)
         assertEquals(emptyList(), browser.browse.value.categories)
