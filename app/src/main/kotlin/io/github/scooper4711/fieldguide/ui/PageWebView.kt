@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.Color
+import android.view.ContextThemeWrapper
 import android.view.MotionEvent
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -12,6 +13,7 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -29,9 +31,16 @@ data class PageLink(val address: String, val place: IntOffset)
 
 /**
  * What a page's view shows: the page's HTML, and where it opens: at the heading `anchor` names, if any, or `scroll`
- * pixels down, where its reader was.
+ * pixels down, where its reader was. A painted face gives its `style` (`PageColors`) and whether it `isDark`; null
+ * follows the device.
  */
-data class PageContent(val html: String, val anchor: String = "", val scroll: Int = 0)
+data class PageContent(
+    val html: String,
+    val anchor: String = "",
+    val scroll: Int = 0,
+    val style: String = "",
+    val isDark: Boolean? = null,
+)
 
 /**
  * Shows an entry page's HTML with the app's stylesheet. Images, fonts and the stylesheet come from the app's
@@ -45,30 +54,49 @@ fun PageWebView(
     modifier: Modifier = Modifier,
     onScroll: (Int) -> Unit = {},
 ) {
-    val document = remember(content.html, content.anchor) { PageTemplate.document(content.html, content.anchor) }
+    val document = remember(content.html, content.anchor, content.style) {
+        PageTemplate.document(content.html, content.anchor, content.style)
+    }
     val followLink by rememberUpdatedState(onLink)
     val hearScroll by rememberUpdatedState(onScroll)
     // A web view takes light or dark from its context's theme. A sheet's or a dialog's own context is dark whatever
     // the device says, so the page there would be light text on a light sheet: the activity's follows the device.
+    // A painted face says which it needs, whatever the device's: Parchment's paper is light in dark mode too. The
+    // view reads it once, so another face makes another view.
     val activity = LocalActivity.current
-    AndroidView(
-        modifier = modifier,
-        factory = { context ->
-            pageView(activity ?: context) { followLink(it) }.apply {
-                setOnScrollChangeListener { _, _, down, _, _ -> hearScroll(down) }
-            }
-        },
-        update = { view ->
-            // The tag remembers what the view shows, so drawing the screen again doesn't load the page again.
-            if (view.tag != document) {
-                view.tag = document
-                (view.webViewClient as? PageClient)?.opensAt = content.scroll
-                view.loadDataWithBaseURL(PageTemplate.ORIGIN, document, "text/html", "utf-8", null)
-            }
-        },
-        // A web view holds native memory that the garbage collector doesn't see: give it back when the page goes.
-        onRelease = WebView::destroy,
-    )
+    key(content.isDark) {
+        AndroidView(
+            modifier = modifier,
+            // Through the updated states, so the view always calls the screen's latest handlers.
+            factory = { context ->
+                pageView(themed(activity ?: context, content.isDark), { followLink(it) }, { hearScroll(it) })
+            },
+            update = { view -> show(view, document, content.scroll) },
+            // A web view holds native memory that the garbage collector doesn't see: give it back when it goes.
+            onRelease = WebView::destroy,
+        )
+    }
+}
+
+/** [context] in a light or a dark theme, or as it is for null. */
+private fun themed(context: Context, isDark: Boolean?): Context = when (isDark) {
+    null -> context
+    true -> ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault_NoActionBar)
+    false -> ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault_Light_NoActionBar)
+}
+
+private fun pageView(context: Context, onLink: (PageLink) -> Unit, onScroll: (Int) -> Unit): WebView =
+    pageView(context) { onLink(it) }.apply {
+        setOnScrollChangeListener { _, _, down, _, _ -> onScroll(down) }
+    }
+
+/** Loads [document], opening [scroll] pixels down, unless the view shows it already. */
+private fun show(view: WebView, document: String, scroll: Int) {
+    // The tag remembers what the view shows, so drawing the screen again doesn't load the page again.
+    if (view.tag == document) return
+    view.tag = document
+    (view.webViewClient as? PageClient)?.opensAt = scroll
+    view.loadDataWithBaseURL(PageTemplate.ORIGIN, document, "text/html", "utf-8", null)
 }
 
 // JavaScript runs the pages' own two scripts: scrolling to a heading, and removing a picture the app lacks. The

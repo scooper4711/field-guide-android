@@ -55,6 +55,16 @@ flowchart LR
   was touched last, which is where a tapped link is: no script on the page reports it, as the iPad's does. It also
   tells the browser how far the open page is scrolled, which the navigator keeps with the entry, and scrolls a page
   that Back returns to once it is laid out.
+- The painted look is drawn in `app/`'s `ui/skin`: `AppSkins` reads `assets/skins/skins.json` once and gives the
+  skin of the system shown in the user's Style (`StyleChoice`, Field Guide's key `style`), Flat when the art isn't
+  all there. `Modifier.skinFace` draws a face's layers behind and its front layers over what follows it, worked out
+  once per size (`drawWithCache`) from `SkinPatches` and `SkinPixels`; `SkinInked` gives what lies on a face its ink
+  and Material colors. The screens follow Field Guide's `PaintedScreens.swift`: the background behind every pane,
+  entries on banner rows, the page on the panel under `EntryHeading` (name and level), popovers on the popover face.
+  A painted page's web view gets the face's colors (`PageColors`) and a context in the face's light or dark theme,
+  so Parchment's paper stays light with the device in dark mode. Sheets and dialogs keep the app's own look
+  (`SystemLook`). Not drawn yet, and refused by `checkSkins` if a drawn face asks for them: frames, words placed in
+  an area, paint under the system's bars. Not ported: the outline the kit adds with Increase Contrast.
 
 ## The catalog's files
 

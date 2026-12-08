@@ -1,12 +1,14 @@
 package io.github.scooper4711.fieldguide.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +34,12 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.scooper4711.fieldguide.browser.Peek
 import io.github.scooper4711.fieldguide.browser.PeekPlacement
+import io.github.scooper4711.fieldguide.skins.PageColors
+import io.github.scooper4711.fieldguide.skins.SkinSlot
+import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
+import io.github.scooper4711.fieldguide.ui.skin.SkinInked
+import io.github.scooper4711.fieldguide.ui.skin.color
+import io.github.scooper4711.fieldguide.ui.skin.skinFace
 
 /** The most a link's popover measures, as on the iPad. */
 private val peekWidth = 460.dp
@@ -50,7 +58,9 @@ fun PeekPopover(peek: Peek, model: ScreenModel) {
     val position = remember(placement) { PeekPosition(placement) }
     Popup(position, onDismissRequest = model.browser::closePeek, properties = PopupProperties(focusable = true)) {
         val size = with(LocalDensity.current) { placement.size.width.toDp() to placement.size.height.toDp() }
+        val face = LocalSkin.current.face(SkinSlot.POPOVER)
         Surface(Modifier.widthIn(max = size.first).heightIn(max = size.second), shape = MaterialTheme.shapes.large,
+                color = face?.ground?.color ?: MaterialTheme.colorScheme.surface,
                 tonalElevation = 3.dp, shadowElevation = 8.dp) {
             PeekPage(peek, model)
         }
@@ -64,9 +74,11 @@ fun PeekSheet(peek: Peek, model: ScreenModel) {
     // The page scrolls by itself, so a drag inside the sheet mustn't move the sheet: it opens whole, and a tap
     // above it or Back closes it.
     val whole = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
+    val face = LocalSkin.current.face(SkinSlot.POPOVER)
     ModalBottomSheet(
         onDismissRequest = model.browser::closePeek,
         sheetState = whole,
+        containerColor = face?.ground?.color ?: BottomSheetDefaults.ContainerColor,
         sheetGesturesEnabled = false,
         dragHandle = null,
     ) {
@@ -74,9 +86,28 @@ fun PeekSheet(peek: Peek, model: ScreenModel) {
     }
 }
 
-/** The page, under a bar with Open for an entry. A trait's description has no page to open, so its bar closes it. */
+/**
+ * The page, under a bar with Open for an entry; painted, on the popover's face, whose edge stays the system's. A
+ * trait's description has no page to open, so its bar closes it.
+ */
 @Composable
 private fun PeekPage(peek: Peek, model: ScreenModel) {
+    val skin = LocalSkin.current
+    val face = skin.face(SkinSlot.POPOVER)
+    if (face == null) {
+        PeekColumn(peek, model, PageContent(peek.html, peek.anchor))
+    } else {
+        Box(Modifier.skinFace(face, skin.pictures)) {
+            SkinInked(face) {
+                PeekColumn(peek, model, PageContent(peek.html, peek.anchor, style = PageColors.peekStyle(face),
+                                                    isDark = face.isDark))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PeekColumn(peek: Peek, model: ScreenModel, content: PageContent) {
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
             if (peek.opens) {
@@ -86,7 +117,7 @@ private fun PeekPage(peek: Peek, model: ScreenModel) {
             }
         }
         HorizontalDivider()
-        PageWebView(PageContent(peek.html, peek.anchor), onLink = peekLinkFollower(model),
+        PageWebView(content, onLink = peekLinkFollower(model),
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 60.dp))
     }
 }

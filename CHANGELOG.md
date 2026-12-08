@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Filters fit their values: a few show as pills with counts, more in a menu, and many in a field that suggests
   values as you type; the level range can no longer be reversed
 - Each category has a symbol in the sidebar; Organized Play's is the Society emblem of the system shown
+- The painted look, as on the iPad: Pathfinder on parchment and paper banners, Starfinder on a starship's plates,
+  with each entry under its name and level; Style in the sidebar switches between Painted and Flat
 - The system and the category you chose last are remembered; a first launch shows Pathfinder's Spells
 - An entry without a picture shows two initials, and a name in quotation marks is sorted by its first letter
 - A link shows its page in a popover beside it, or in a sheet on a phone, with Open to go there

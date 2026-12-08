@@ -1,5 +1,6 @@
 package io.github.scooper4711.fieldguide.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,13 @@ import io.github.scooper4711.fieldguide.browser.BrowseState
 import io.github.scooper4711.fieldguide.browser.ListRow
 import io.github.scooper4711.fieldguide.catalog.EntryQuery
 import io.github.scooper4711.fieldguide.catalog.EntrySummary
+import io.github.scooper4711.fieldguide.skins.SkinFace
+import io.github.scooper4711.fieldguide.skins.SkinSlot
+import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
+import io.github.scooper4711.fieldguide.ui.skin.Skin
+import io.github.scooper4711.fieldguide.ui.skin.SkinInked
+import io.github.scooper4711.fieldguide.ui.skin.color
+import io.github.scooper4711.fieldguide.ui.skin.skinFace
 import kotlinx.coroutines.flow.first
 
 /** A category's entries, with the search field and the sort and filter buttons above them. */
@@ -58,7 +67,9 @@ fun EntryListPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: (()
         )
         EntryRows(model, Modifier.weight(1f))
     }
-    if (showsFilters) FilterSheet(browse, onQuery = model.browser::update, onDismiss = { showsFilters = false })
+    if (showsFilters) {
+        SystemLook { FilterSheet(browse, onQuery = model.browser::update, onDismiss = { showsFilters = false }) }
+    }
 }
 
 /** The results as rows: under their sections where the category has them, else in one flat list. */
@@ -182,9 +193,38 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier) {
          style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
 }
 
-/** One entry in a list: its picture, name and subtitle. */
+/** One entry in a list: its picture, name and subtitle; on the skin's banner when painted. */
 @Composable
 fun EntryRow(entry: EntrySummary, isOpen: Boolean, onOpen: (String) -> Unit) {
+    val skin = LocalSkin.current
+    val face = skin.face(if (isOpen) SkinSlot.BANNER_ROW_SELECTED else SkinSlot.BANNER_ROW)
+    if (face == null) FlatEntryRow(entry, isOpen, onOpen) else PaintedEntryRow(entry, face, skin, onOpen)
+}
+
+/**
+ * A row on its banner, across the whole row, over the ground of the background so the banner's cut-out shape
+ * shows that color, as a painted list on the iPad. The row keeps room for the banner's slope.
+ */
+@Composable
+private fun PaintedEntryRow(entry: EntrySummary, face: SkinFace, skin: Skin, onOpen: (String) -> Unit) {
+    val ground = skin.face(SkinSlot.BACKGROUND)?.ground?.color ?: Color.Transparent
+    Box(Modifier.fillMaxWidth().background(ground).skinFace(face, skin.pictures).clickable { onOpen(entry.id) }) {
+        SkinInked(face) {
+            ListItem(
+                supportingContent = { Text(entry.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingContent = { Thumbnail(entry) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.padding(horizontal = PAINTED_ROW_INSET),
+            ) { Text(entry.name, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
+/** Clears a banner's slope and a plate's points: Field Guide's `EntryRowStyle.inset`. */
+private val PAINTED_ROW_INSET = 12.dp
+
+@Composable
+private fun FlatEntryRow(entry: EntrySummary, isOpen: Boolean, onOpen: (String) -> Unit) {
     val colors = if (isOpen) {
         ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     } else {
