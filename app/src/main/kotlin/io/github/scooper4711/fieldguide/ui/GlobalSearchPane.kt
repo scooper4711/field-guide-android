@@ -1,18 +1,20 @@
 package io.github.scooper4711.fieldguide.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.catalog.GlobalSearch
 
@@ -25,17 +27,11 @@ fun GlobalSearchPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: 
     val search = model.search
     val open = if (onBack != null) model.browser::openMatch else model.browser::open
     Column(modifier) {
-        PaneBar(title = "Search ${model.browse.system.title}", onBack = onBack) {
-            FilterChip(
-                selected = search.searchesText,
-                onClick = { model.browser.searchEverything(search.text, !search.searchesText) },
-                label = { Text("Text") },
-                modifier = Modifier.padding(end = 8.dp),
-            )
-        }
+        PaneBar(title = "Search ${model.browse.system.title}", onBack = onBack)
         SearchField(search.text, hint = if (search.searchesText) "Search text" else "Search names") {
             model.browser.searchEverything(it, search.searchesText)
         }
+        SearchTextToo(search.searchesText) { model.browser.searchEverything(search.text, it) }
         LazyColumn(Modifier.weight(1f)) {
             search.groups.forEach { group ->
                 item(key = "group:${group.category.id}") {
@@ -46,6 +42,20 @@ fun GlobalSearchPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: 
                 }
             }
         }
+    }
+}
+
+/** The switch that searches the entries' text as well as their names, as the iPad's. */
+@Composable
+private fun SearchTextToo(isOn: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(isOn, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Search Text Too", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        // The row takes the tap, so TalkBack reads the label and the state as one switch.
+        Switch(checked = isOn, onCheckedChange = null)
     }
 }
 
