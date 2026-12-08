@@ -23,6 +23,24 @@ the pages match the Apple apps, and an update to the rules is a new import, not 
 Everything that depends on Apple's services or on the other Tableside apps: iCloud sync, creature and item art read
 from your own Paizo PDFs, battle cards, lore from your sourcebooks and custom creatures from Turnkeeper.
 
+## Installing
+
+Field Guide for Android isn't on Google Play yet. Each release is an APK file on this repository's
+[Releases](https://github.com/scooper4711/field-guide-android/releases) page. It needs Android 10 or later, on a phone
+or a tablet.
+
+1. On the phone or tablet, open the newest release and tap the file named `field-guide-<version>-<build>.apk`.
+2. When the download is done, open it. Android asks once whether your browser (or Files app) may install apps:
+   allow it in the screen it opens, then go back and tap Install.
+3. Open Field Guide. The first launch takes a few seconds while it unpacks its catalog; after that it works
+   without a connection, and it never asks for one.
+
+To update, install the newer release's APK the same way: it replaces the old one and keeps your place. Every
+release is signed with the same key, so Android refuses an APK of Field Guide that isn't.
+
+To check a download, compare its SHA-256 with the `.sha256` file beside it on the release page
+(`sha256sum field-guide-*.apk`, or `shasum -a 256` on a Mac).
+
 ## Building
 
 The catalog isn't in this repository. Build it once in a Field Guide checkout beside this one (`make import` there);
@@ -40,6 +58,24 @@ make avd    # create the tablet emulator, once
 make try    # build, start the emulator in a window, install and start the app
 make stop   # shut the emulator down
 ```
+
+## Releasing
+
+A release is built by the Release workflow on GitHub (Actions, Release, Run workflow, from `main`), never on a Mac:
+
+- It fetches the catalog bundle that `catalog-bundle.pin` names (the bundle's release tag and its SHA-256) from the
+  private repository `field-guide-bundle`, where Field Guide uploads one per import, and checks it before unpacking.
+- It builds the signed APK with R8 and refuses one without the painted skins' art.
+- It checks the APK's signer against `release-key.sha256`, the release certificate's SHA-256.
+- It puts the APK and its SHA-256 on a draft release `v<VERSION>`, with the changelog's Unreleased section as notes.
+  Publishing the draft makes the tag.
+
+Its secrets are in the `release` environment, which only `main` can use: `FIELD_GUIDE_BUNDLE_TOKEN` (read-only, the
+bundle's repository), `RELEASE_KEYSTORE` (the keystore in base64) and `RELEASE_KEYSTORE_PASSWORD`.
+
+The key is made once with `scripts/make-release-key.sh`. Losing it means no installed copy can ever be updated, so
+it is backed up outside GitHub, which can't give a secret back. `make release` builds the same APK on a Mac with the
+key from the login keychain, for trying it out.
 
 ## Layout
 
