@@ -366,7 +366,9 @@ class BrowserTest {
     }
 
     @Test
-    fun aCatalogThatCantBeUnpackedIsReported() = browserTest(BrowserSetup(install = { throw IOException("disk full") })) {
+    fun aCatalogThatCantBeUnpackedIsReported() = browserTest(
+        BrowserSetup(install = { throw IOException("disk full") }),
+    ) {
         assertEquals("Field Guide couldn't unpack its catalog: disk full", browser.failure.value)
         assertTrue(browser.browse.value.isLoading)
         browser.open(SampleEntries.FIREBALL)
