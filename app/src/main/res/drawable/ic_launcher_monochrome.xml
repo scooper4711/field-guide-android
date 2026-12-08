@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same book in one color, which Android tints: the spine and title are holes, and the pages stand apart. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Field Guide's 1024 canvas on the 72 dp a launcher shows, so the book sits as it does on the iPad. -->
+    <group
+        android:scaleX="0.0703125"
+        android:scaleY="0.0703125"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:fillColor="#000000"
+            android:fillType="evenOdd"
+            android:pathData="M306,212 H688 A44,44 0 0 1 732,256 V768 A44,44 0 0 1 688,812 H306 A44,44 0 0 1 262,768 V256 A44,44 0 0 1 306,212 Z M345,252 H345 A13,13 0 0 1 358,265 V759 A13,13 0 0 1 345,772 H345 A13,13 0 0 1 332,759 V265 A13,13 0 0 1 345,252 Z M440,342 H634 A18,18 0 0 1 652,360 V414 A18,18 0 0 1 634,432 H440 A18,18 0 0 1 422,414 V360 A18,18 0 0 1 440,342 Z" />
+        <path
+            android:fillColor="#000000"
+            android:pathData="M752,282 Q782,282 782,312 V810 Q782,846 746,846 H338 Q310,846 303,830 H736 Q752,830 752,814 Z" />
+        <path
+            android:fillColor="#000000"
+            android:pathData="M392,824 H456 V962 L424,922 L392,962 Z" />
+    </group>
+</vector>
