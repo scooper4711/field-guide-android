@@ -61,6 +61,10 @@ on Android, and what Android adds.
 - A2.11 A page's tabs (Overview and Details, Stats and Lore) are Android's own tabs under the entry's name, on the
   painted panel too, not the iPad's segmented control in the toolbar (Stephen, 2026-12-08).
 
+- A2.12 A hardware keyboard has the Mac's Go menu (R7.4) with Ctrl for Command: Search Everything (Ctrl+F), with
+  its field ready for typing, Back (Ctrl+[), Pathfinder (Ctrl+1) and Starfinder (Ctrl+2). Android's list of
+  shortcuts names them. On a phone with a page open, the search shows once the page is left.
+
 ## A3 The catalog
 
 - A3.1 The app reads `catalog.sqlite` as Field Guide's importer writes it and changes nothing in it.
