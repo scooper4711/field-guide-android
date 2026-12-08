@@ -43,6 +43,9 @@ flowchart LR
 - The Gradle task `catalogAssets` copies `Generated/catalog.sqlite`, `Images`, `Fonts`, `Licenses` and
   `Sources/FieldGuideUI/Resources/entry.css` from the Field Guide checkout beside this one into the app's assets.
   `-PfieldGuide=<path>` names another folder; `-PfieldGuide=sample` builds with the sample catalog.
+- The same task copies the Society emblems (`organized-play-<system>@3x.png` in Field Guide's resources) into
+  `emblems/`. `CategoryIcon` draws Organized Play's in the row's color; every other category has a Material Symbol
+  as a vector drawable, the one nearest the iPad's SF Symbol (R3.7).
 - The catalog is compressed in the APK. `CatalogInstaller` copies it to the app's no-backup files folder on first
   launch, once per version of the catalog (its size and date, written by the build as `catalog.version`).
 - SQLite is the app's own (`androidx.sqlite:sqlite-bundled`), not the system's: the catalog's search needs FTS5,
