@@ -1,5 +1,6 @@
 package io.github.scooper4711.fieldguide.catalog
 
+import java.io.File
 import kotlin.system.exitProcess
 
 /** The IDs a catalog's entries use for their systems, categories and filters. */
@@ -20,14 +21,32 @@ object CatalogCheck {
             categories.sorted().map { "The catalog has entries in the category \"$it\", which EntryCategory lacks" } +
             facets.sorted().map { "The catalog's entries have the filter \"$it\", which Facet lacks" }
     }
+
+    /**
+     * What stops a build from shipping the catalog at `path`, in lines for whoever runs the build: that it isn't
+     * there, that it can't be read, or what it names that the app doesn't know. None when it can be shipped.
+     */
+    fun report(path: String): List<String> {
+        if (!File(path).isFile) {
+            return listOf("No catalog at $path: run `make import` in the field-guide checkout first")
+        }
+        val problems = try {
+            Catalog(path).use { problems(it.vocabulary()) }
+        } catch (failure: CatalogException) {
+            return listOf("${failure.message}: ${failure.cause?.message}")
+        }
+        return if (problems.isEmpty()) problems else problems + ADVICE
+    }
+
+    private const val ADVICE =
+        "Add what is missing to the app, or build with the Field Guide version it was written for."
 }
 
 /** Checks the catalog at the path given and fails with what it found: `./gradlew :catalog:checkCatalog` runs it. */
 fun main(arguments: Array<String>) {
     val path = requireNotNull(arguments.firstOrNull()) { "Checking a catalog needs its path" }
-    val problems = Catalog(path).use { CatalogCheck.problems(it.vocabulary()) }
-    if (problems.isEmpty()) return
-    problems.forEach(System.err::println)
-    System.err.println("Add what is missing to the app, or build with the Field Guide version it was written for.")
+    val report = CatalogCheck.report(path)
+    if (report.isEmpty()) return
+    report.forEach(System.err::println)
     exitProcess(1)
 }

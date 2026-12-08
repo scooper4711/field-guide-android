@@ -46,6 +46,7 @@ abstract class CatalogAssets : DefaultTask() {
 /**
  * The Field Guide checkout whose import is shipped: beside this one, or where `-PfieldGuide=<path>` says.
  * `-PfieldGuide=sample` ships the sample catalog instead, which needs no import: CI builds with it.
+ * `checkCatalog` in catalog/build.gradle.kts makes the same choice: change both together.
  */
 val fieldGuideChoice = providers.gradleProperty("fieldGuide").orElse("../field-guide")
 val shipsSample = fieldGuideChoice.map { it == "sample" }
