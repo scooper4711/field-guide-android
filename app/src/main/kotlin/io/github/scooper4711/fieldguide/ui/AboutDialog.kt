@@ -17,70 +17,107 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.scooper4711.fieldguide.R
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val LICENSES = "licenses"
 
-/** The credits, which match the Apple apps' About screen, less what this app leaves out. */
-private val credits = listOf(
-    "An unofficial, free, offline compendium browser for Pathfinder and Starfinder.",
-    "Compendium text comes from the pf2e system for Foundry VTT and is used under the ORC License and the Open " +
-        "Game License 1.0a.",
-    "The deities' religious symbols are from Paizo's Community Use Package, used under the Community Use Policy.",
-    "The Pathfinder Society and Starfinder Society emblems are trademarks of Paizo Inc.",
-    "Item and spell icons are Rexard game dev assets, used under license.",
-    "The categories' symbols are Material Symbols by Google, used under the Apache License 2.0.",
-    "The Roboto Condensed font is by Google, used under the Apache License 2.0, and the Gelasio font by the " +
-        "Gelasio Project Authors, used under the SIL Open Font License 1.1.",
-    "The action icons are Paizo's Pathfinder-Icons font, used unaltered under the Paizo Compatibility License.",
-)
-
-/**
- * Where a tip can be left. The Apple apps leave this link out of their App Store builds, since Apple restricts
- * links to outside payment pages (guideline 3.1.1); the Android app has it.
- */
-private const val DONATION_URL = "https://ko-fi.com/coop207627"
-
-private const val DONATION_NOTE = "The app is free and always will be. If it saves you time and you would like " +
-    "to say thanks, you can leave a tip on Ko-fi. A donation is entirely optional and unlocks nothing."
-
-/** The app's credits and the licenses the import copied; a license's name opens its text. */
+/** The app's notices, credits, links and the licenses the import copied; a license's name opens its text. */
 @Composable
 fun AboutDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val assets = context.assets
+    val assets = LocalContext.current.assets
     val licenses = remember { licenseFiles(assets) }
     var shown by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
-        title = { Text("Field Guide") },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.about_done)) } },
+        title = { Text(stringResource(R.string.app_name)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                credits.forEach { Text(it, Modifier.padding(bottom = 8.dp)) }
-                Text(DONATION_NOTE)
-                TextButton(onClick = { openOutside(context, DONATION_URL) }) { Text("Leave a Tip on Ko-fi") }
-                licenses.forEach { file -> TextButton(onClick = { shown = file }) { Text(title(of = file)) } }
+                Notices()
+                Credits()
+                OutsideLinks()
+                Licenses(licenses, onShow = { shown = it })
             }
         },
     )
     shown?.let { file ->
+        val unreadable = stringResource(R.string.about_license_unreadable)
         // Read once per license and off the main thread, not each time the dialog is drawn.
         val text by produceState(initialValue = "", file) {
-            value = withContext(Dispatchers.IO) { licenseText(assets, file) }
+            value = withContext(Dispatchers.IO) { licenseText(assets, file) ?: unreadable }
         }
         LicenseDialog(title(of = file), text, onDismiss = { shown = null })
     }
+}
+
+/** What the app is, and the two notices Paizo requires. */
+@Composable
+private fun Notices() {
+    listOf(R.string.about_tagline, R.string.about_community_use, R.string.about_trademark).forEach {
+        Paragraph(stringResource(it))
+    }
+}
+
+@Composable
+private fun Credits() {
+    Heading(R.string.about_credits_heading)
+    stringArrayResource(R.array.about_credits).forEach { Paragraph(it) }
+}
+
+@Composable
+private fun OutsideLinks() {
+    Paragraph(stringResource(R.string.about_donation_note))
+    OutsideLink(R.string.about_donation_link, R.string.url_donation)
+    Heading(R.string.about_links_heading)
+    OutsideLink(R.string.about_policy_link, R.string.url_community_use)
+    OutsideLink(R.string.about_paizo_link, R.string.url_paizo)
+    OutsideLink(R.string.about_contact_link, R.string.url_contact)
+    OutsideLink(R.string.about_privacy_link, R.string.url_privacy)
+}
+
+@Composable
+private fun Licenses(files: List<String>, onShow: (String) -> Unit) {
+    if (files.isEmpty()) return
+    Heading(R.string.about_licenses_heading)
+    files.forEach { file -> TextButton(onClick = { onShow(file) }) { Text(title(of = file)) } }
+}
+
+@Composable
+private fun Paragraph(text: String) {
+    Text(text, Modifier.padding(bottom = 8.dp))
+}
+
+/** A part's title, which TalkBack can jump to. */
+@Composable
+private fun Heading(title: Int) {
+    Text(
+        stringResource(title),
+        Modifier.padding(top = 8.dp, bottom = 4.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleSmall,
+    )
+}
+
+/** A button that opens a web page in the device's browser. */
+@Composable
+private fun OutsideLink(label: Int, address: Int) {
+    val context = LocalContext.current
+    val url = stringResource(address)
+    TextButton(onClick = { openOutside(context, url) }) { Text(stringResource(label)) }
 }
 
 @Composable
 private fun LicenseDialog(title: String, text: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.about_done)) } },
         title = { Text(title) },
         text = {
             Text(text, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall)
@@ -97,8 +134,9 @@ private fun licenseFiles(assets: AssetManager): List<String> = try {
     emptyList()
 }
 
-private fun licenseText(assets: AssetManager, file: String): String = try {
+/** The license's text; null when it can't be read. */
+private fun licenseText(assets: AssetManager, file: String): String? = try {
     assets.open("$LICENSES/$file").bufferedReader().use { it.readText() }
 } catch (_: IOException) {
-    "This license's text couldn't be read."
+    null
 }

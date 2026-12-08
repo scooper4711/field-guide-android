@@ -13,16 +13,15 @@ the pages match the Apple apps, and an update to the rules is a new import, not 
   Hazards, Spells, Conditions, Ancestries, Classes, Deities and the rest.
 - Search names as you type, or the entries' whole text; sort by name or level.
 - Filter by level, rarity, traits, source and each category's own filters, with All or Any for traits.
-- Links in a page open the linked entry, traits open their description, and Back returns.
+- A link shows its page over the open one, with Open to go there; traits show their description, and Back returns.
 - Search Everything looks across all categories of the system.
 - Light and dark, a three-column layout on a tablet in landscape, and one screen at a time on a phone.
+- The painted look, as on the iPad, or Flat.
 
 ## What it leaves out
 
 Everything that depends on Apple's services or on the other Tableside apps: iCloud sync, creature and item art read
 from your own Paizo PDFs, battle cards, lore from your sourcebooks and custom creatures from Turnkeeper.
-
-Not there yet: the painted look, icons for the categories, and popovers for links.
 
 ## Building
 
@@ -50,6 +49,13 @@ make stop   # shut the emulator down
 - `app/` is the Android app: Jetpack Compose screens and the web view that shows the pages.
 
 ## Licenses
+
+Field Guide uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy
+([paizo.com/licenses/communityuse](https://paizo.com/licenses/communityuse)). We are expressly prohibited from
+charging you to use or access this content. Field Guide is not published, endorsed, or specifically approved by
+Paizo. For more information about Paizo Inc. and Paizo products, visit [paizo.com](https://paizo.com).
+
+Pathfinder and Starfinder are registered trademarks and copyrights of Paizo Inc.
 
 The content comes from the Foundry VTT pf2e system repository, under the ORC License and the Open Game License. The
 app's About screen lists the credits and the license texts.

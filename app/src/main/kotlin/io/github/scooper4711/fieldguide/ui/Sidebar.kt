@@ -29,6 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.catalog.GameSystem
@@ -70,7 +71,7 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { showsAbout = true }, Modifier.weight(1f)) { Text("About Field Guide") }
+            TextButton(onClick = { showsAbout = true }, Modifier.weight(1f)) { Text(stringResource(R.string.about_button)) }
             StyleMenu(LocalStylePicker.current)
         }
     }
