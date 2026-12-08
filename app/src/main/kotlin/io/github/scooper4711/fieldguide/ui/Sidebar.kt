@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.SegmentedButton
@@ -13,6 +15,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,7 +39,13 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier) {
             selected = model.search.isOpen,
             onClick = model.browser::openSearch,
         )
-        LazyColumn(Modifier.weight(1f)) {
+        val place = rememberLazyListState()
+        // A link can show an entry of a category that is further down than the sidebar shows: bring it into view.
+        LaunchedEffect(browse.category, browse.categories) {
+            val chosen = browse.categories.indexOf(browse.category)
+            if (chosen >= 0 && !place.showsWhole(chosen)) place.animateScrollToItem(chosen)
+        }
+        LazyColumn(Modifier.weight(1f), state = place) {
             items(browse.categories, key = { it.id }) { category ->
                 NavigationDrawerItem(
                     label = { Text(category.title) },
@@ -49,6 +58,12 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier) {
         TextButton(onClick = { showsAbout = true }) { Text("About Field Guide") }
     }
     if (showsAbout) AboutDialog(onDismiss = { showsAbout = false })
+}
+
+/** Whether the row at `index` shows from its top to its foot. */
+private fun LazyListState.showsWhole(index: Int): Boolean {
+    val row = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
+    return row.offset >= layoutInfo.viewportStartOffset && row.offset + row.size <= layoutInfo.viewportEndOffset
 }
 
 @Composable
