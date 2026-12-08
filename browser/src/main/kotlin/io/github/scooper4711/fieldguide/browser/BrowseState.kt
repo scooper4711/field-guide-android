@@ -18,6 +18,11 @@ data class BrowseState(
      * doesn't ask.
      */
     val isListOpen: Boolean = false,
+    /**
+     * The entry whose row the list brings into view: the one that shows, or the one that showed last, so a phone's
+     * list is at it when its page closes. None once the user chooses a category, whose list starts at its top.
+     */
+    val inView: String? = null,
     /** Every entry of the category. */
     val entries: List<EntrySummary> = emptyList(),
     val query: EntryQuery = EntryQuery(),

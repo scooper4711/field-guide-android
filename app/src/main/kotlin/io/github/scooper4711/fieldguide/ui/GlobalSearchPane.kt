@@ -42,7 +42,7 @@ fun GlobalSearchPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: 
                     GroupTitle(group) { model.browser.chooseCategory(group.category, search.listQuery) }
                 }
                 items(group.entries, key = { it.id }) { entry ->
-                    EntryRow(entry, isOpen = entry.id == model.pages.firstOrNull()?.page?.id, open)
+                    EntryRow(entry, isOpen = entry.id == model.page?.page?.id, open)
                 }
             }
         }

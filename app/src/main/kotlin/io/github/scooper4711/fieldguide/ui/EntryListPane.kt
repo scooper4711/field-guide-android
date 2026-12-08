@@ -24,16 +24,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.browser.BrowseState
 import io.github.scooper4711.fieldguide.browser.ListRow
-import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.catalog.EntryQuery
 import io.github.scooper4711.fieldguide.catalog.EntrySummary
+import kotlinx.coroutines.flow.first
 
 /** A category's entries, with the search field and the sort and filter buttons above them. */
 @Composable
@@ -64,13 +66,16 @@ fun EntryListPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: (()
 private fun EntryRows(model: ScreenModel, modifier: Modifier) {
     val browse = model.browse
     val rows = remember(browse.results, browse.category) { ListRow.of(browse.results, browse.category?.sectionOrder) }
-    val openID = model.pages.firstOrNull()?.page?.id
+    val openID = model.page?.page?.id
     val place = model.listPlace(browse)
-    // The open entry's row comes into view when another entry opens or another list has loaded, as after a search
-    // group's All. Typing a search leaves the list where it is.
-    LaunchedEffect(openID, browse.entries, rows.isEmpty(), place) {
-        val position = openID?.let { ListRow.position(it, rows) } ?: return@LaunchedEffect
-        if (place.layoutInfo.visibleItemsInfo.none { it.index == position }) place.scrollToItem(position)
+    // The row of the entry that shows, or showed last, comes into view when another entry opens or another list
+    // has loaded, as after a search group's All or a link. Typing a search leaves the list where it is.
+    LaunchedEffect(browse.inView, browse.entries, rows.isEmpty(), place) {
+        val position = browse.inView?.let { ListRow.position(it, rows) } ?: return@LaunchedEffect
+        // A list that has just come back, as on a phone after a page, has laid out nothing yet: it waits, and
+        // stays where it was left when the row is in view there.
+        val visible = snapshotFlow { place.layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
+        if (visible.none { it.index == position }) place.scrollToItem(position)
     }
     LazyColumn(modifier, state = place) {
         items(rows, key = { it.key }, contentType = { it::class }) { row ->

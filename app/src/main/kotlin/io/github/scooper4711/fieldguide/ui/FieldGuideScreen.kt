@@ -48,13 +48,13 @@ private fun Panes(model: ScreenModel) {
 /** A tablet in landscape: the sidebar, the list and the page in three columns. */
 @Composable
 private fun SideBySide(model: ScreenModel) {
-    BackHandler(enabled = model.pages.size > 1, onBack = model.browser::back)
+    BackHandler(enabled = model.canGoBack, onBack = model.browser::back)
     Row(Modifier.fillMaxSize()) {
         Sidebar(model, Modifier.width(230.dp).fillMaxHeight())
         VerticalDivider()
         ListPane(model, Modifier.width(340.dp).fillMaxHeight())
         VerticalDivider()
-        PagePane(model, Modifier.weight(1f).fillMaxHeight(), canLeaveFirstPage = false)
+        PagePane(model, Modifier.weight(1f).fillMaxHeight(), closes = false)
     }
 }
 
@@ -63,18 +63,18 @@ private fun SideBySide(model: ScreenModel) {
 private fun OneAtATime(model: ScreenModel) {
     // A category is always chosen, so the browser says whether its list or the sidebar shows.
     val showsList = model.search.isOpen || model.browse.isListOpen
-    BackHandler(enabled = model.pages.isNotEmpty() || showsList) { leave(model) }
+    BackHandler(enabled = model.page != null || showsList) { leave(model) }
     when {
-        model.pages.isNotEmpty() -> PagePane(model, Modifier.fillMaxSize(), canLeaveFirstPage = true)
+        model.page != null -> PagePane(model, Modifier.fillMaxSize(), closes = true)
         showsList -> ListPane(model, Modifier.fillMaxSize(), onBack = { leave(model) })
         else -> Sidebar(model, Modifier.fillMaxSize())
     }
 }
 
-/** Goes one screen back: from a page to the one before it or the list, from a list to the sidebar. */
+/** Goes one screen back: from a page to the entry left for it or to the list, from a list to the sidebar. */
 private fun leave(model: ScreenModel) {
     when {
-        model.pages.isNotEmpty() -> model.browser.back()
+        model.page != null -> model.browser.back()
         model.search.isOpen -> model.browser.closeSearch()
         else -> model.browser.leaveList()
     }

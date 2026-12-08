@@ -30,8 +30,11 @@ class GlobalSearch(entries: List<EntrySummary>) {
         val query = TextOrder.folded(text).trim()
         val words = query.split(" ").filter { it.isNotEmpty() }
         if (words.isEmpty()) return emptyList()
+        // Worked out once: the sort asks for a name's rank at every comparison.
+        val rankedQuery = TextOrder.unquoted(query)
+        val rankedWords = words.map(TextOrder::unquoted)
         val ranked = named.filter { words.all(it.name::contains) }
-            .sortedBy { rank(it.ranked, TextOrder.unquoted(query), words.map(TextOrder::unquoted)) }
+            .sortedBy { rank(it.ranked, rankedQuery, rankedWords) }
             .map { it.entry }
         return grouped(ranked, limit)
     }
