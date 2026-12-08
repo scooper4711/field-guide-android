@@ -24,7 +24,7 @@ app: ## Build the debug APK
 release: ## A signed release APK of the import beside this checkout; the key is scripts/make-release-key.sh's
 	@password="$$(security find-generic-password -s field-guide-android-release -w)" \
 		|| { echo "No release key's password in the keychain: scripts/make-release-key.sh" >&2; exit 1; }; \
-	FIELD_GUIDE_KEYSTORE="$${FIELD_GUIDE_KEYSTORE:-$$HOME/git/signing/field-guide-android.p12}" \
+	FIELD_GUIDE_KEYSTORE="$${FIELD_GUIDE_KEYSTORE:-$$HOME/git/signing/android-key/field-guide-android.p12}" \
 	FIELD_GUIDE_KEYSTORE_PASSWORD="$$password" ./gradlew :app:assembleRelease \
 		--no-configuration-cache
 

@@ -73,9 +73,8 @@ A release is built by the Release workflow on GitHub (Actions, Release, Run work
 Its secrets are in the `release` environment, which only `main` can use: `FIELD_GUIDE_BUNDLE_TOKEN` (read-only, the
 bundle's repository), `RELEASE_KEYSTORE` (the keystore in base64) and `RELEASE_KEYSTORE_PASSWORD`.
 
-The key is made once with `scripts/make-release-key.sh`. Losing it means no installed copy can ever be updated, so
-it is backed up outside GitHub, which can't give a secret back. `make release` builds the same APK on a Mac with the
-key from the login keychain, for trying it out.
+The key is made once with `scripts/make-release-key.sh` and kept outside GitHub, which can't give a secret back, with
+a backup. Losing it means no installed copy can ever be updated.
 
 ## Layout
 
