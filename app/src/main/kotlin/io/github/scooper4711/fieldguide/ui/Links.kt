@@ -3,9 +3,9 @@ package io.github.scooper4711.fieldguide.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import io.github.scooper4711.fieldguide.CatalogViewModel
 
 /** What a tapped link does: the catalog's links open in the app, a web link in the browser. */
@@ -19,7 +19,7 @@ fun linkFollower(model: CatalogViewModel): (String) -> Unit {
 fun openOutside(context: Context, link: String) {
     if (!link.startsWith("https://") && !link.startsWith("http://")) return
     try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+        context.startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
     } catch (_: ActivityNotFoundException) {
         // No browser: the link stays a link.
     }
