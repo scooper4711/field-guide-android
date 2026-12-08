@@ -32,9 +32,12 @@ import io.github.scooper4711.fieldguide.ui.skin.skinFace
 fun FieldGuideScreen(holder: CatalogViewModel = viewModel()) {
     val model = rememberScreenModel(holder.browser)
     val system = model.browse.system
-    val skin = remember(holder.style, system) { holder.skins.skin(holder.style, system) }
+    val moreContrast = asksForMoreContrast()
+    val skin = remember(holder.style, system, moreContrast) {
+        holder.skins.skin(holder.style, system).let { if (moreContrast) it.outlined() else it }
+    }
     // Both go into static locals, which recompose all they hold when their value changes: they are made again only
-    // when the style or the system changes, not with every change of the browse state.
+    // when the style, the system or the contrast changes, not with every change of the browse state.
     val styles = remember(holder.style) { StylePicker(holder.skins.offersStyle, holder.style, holder::chooseStyle) }
     CompositionLocalProvider(LocalSkin provides skin, LocalStylePicker provides styles) {
         Background(skin) {
