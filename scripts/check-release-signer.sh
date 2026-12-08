@@ -14,7 +14,12 @@ fail() { echo "check-release-signer: $*" >&2; exit 1; }
 APKSIGNER="$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)"
 [[ -n "$APKSIGNER" ]] || fail "no apksigner under $ANDROID_HOME/build-tools"
 
-SIGNERS="$("$APKSIGNER" verify --print-certs "$1" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')"
-[[ "$(wc -l <<<"$SIGNERS")" -eq 1 && -n "$SIGNERS" ]] || fail "$1 has not exactly one signer"
-[[ "$SIGNERS" == "$(tr -d '[:space:]' < "$PIN")" ]] || fail "$1 is signed by $SIGNERS, not the pinned release key"
+# apksigner 36 and 37 print "Signer #1 certificate SHA-256 digest: …", 38 one line per scheme ("V2 Signer:
+# certificate SHA-256 digest: …"); every version prints the count with -v.
+REPORT="$("$APKSIGNER" verify -v --print-certs "$1")"
+COUNT="$(sed -n 's/^Number of signers: //p' <<<"$REPORT")"
+[[ "$COUNT" == "1" ]] || fail "$1 has ${COUNT:-an unknown number of} signers, not exactly one"
+DIGESTS="$(sed -n 's/^.*[Ss]igner.* certificate SHA-256 digest: //p' <<<"$REPORT" | sort -u)"
+[[ -n "$DIGESTS" && "$(wc -l <<<"$DIGESTS")" -eq 1 ]] || fail "$1's signer has not exactly one certificate digest"
+[[ "$DIGESTS" == "$(tr -d '[:space:]' < "$PIN")" ]] || fail "$1 is signed by $DIGESTS, not the pinned release key"
 echo "Signed by the pinned release key."
