@@ -17,9 +17,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +55,9 @@ fun FilterSheet(browse: BrowseState, onQuery: (EntryQuery) -> Unit, onDismiss: (
     }
     val levels = remember(browse.entries) { FacetOptions.levelRange(of = browse.entries) }
     val filters = Filters(options, browse.query, onQuery)
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // The sheet opens whole: half open, as it would on a tablet on its side, it keeps its fields under the keyboard.
+    val whole = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = whole) {
         // The keyboard's room comes off the sheet, so a field at its foot scrolls above the keyboard.
         Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
             .padding(bottom = 24.dp)) {
