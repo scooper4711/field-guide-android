@@ -20,6 +20,7 @@ class SkinPictures(private val assets: AssetManager) {
         assets.list(FOLDER).orEmpty().filter { it.endsWith(PNG) }.map { it.removeSuffix(PNG) }.toSet()
     }
 
+    /** Each piece read, missing ones as null, so a missing piece is looked for once. */
     private val pieces = mutableMapOf<String, ImageBitmap?>()
 
     private val tinted = object : LruCache<String, ImageBitmap>(TINTED_BYTES) {
@@ -27,7 +28,10 @@ class SkinPictures(private val assets: AssetManager) {
     }
 
     /** A piece; null when it is missing or can't be read. */
-    fun piece(name: String): ImageBitmap? = pieces.getOrPut(name) { decoded(name)?.asImageBitmap() }
+    fun piece(name: String): ImageBitmap? {
+        if (name in pieces) return pieces[name]
+        return decoded(name)?.asImageBitmap().also { pieces[name] = it }
+    }
 
     /** A shading piece in a color; null when the piece is missing. */
     fun tinted(name: String, color: HexColor): ImageBitmap? {

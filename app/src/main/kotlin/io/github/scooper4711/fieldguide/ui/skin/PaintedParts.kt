@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -41,7 +42,11 @@ private fun HeadingName(name: String, skin: Skin) {
         Text(
             name.uppercase(), maxLines = 2, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.sp),
-            modifier = Modifier.semantics { heading() },
+            // TalkBack reads the name as written: in capitals it spells some words.
+            modifier = Modifier.semantics {
+                heading()
+                contentDescription = name
+            },
         )
     }
     val plate = skin.face(SkinSlot.HEADING)
@@ -69,8 +74,10 @@ private fun SkinLevel(level: Int, skin: Skin) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy((-2).dp),
             ) {
-                Text("LEVEL", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = face.ink.secondary.color)
-                Text("$level", fontSize = 28.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                // Fixed sizes, as the kit's, since the badge is: larger text would grow out of the pennant.
+                val sizes = with(LocalDensity.current) { 9.dp.toSp() to 28.dp.toSp() }
+                Text("LEVEL", fontSize = sizes.first, fontWeight = FontWeight.Bold, color = face.ink.secondary.color)
+                Text("$level", fontSize = sizes.second, fontWeight = FontWeight.Black, maxLines = 1)
             }
         }
     }
