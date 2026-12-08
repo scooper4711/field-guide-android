@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.browser.Peek
 import io.github.scooper4711.fieldguide.browser.PeekPlacement
 import io.github.scooper4711.fieldguide.skins.PageColors
@@ -111,9 +113,9 @@ private fun PeekColumn(peek: Peek, model: ScreenModel, content: PageContent) {
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
             if (peek.opens) {
-                TextButton(onClick = model.browser::openPeek) { Text("Open") }
+                TextButton(onClick = model.browser::openPeek) { Text(stringResource(R.string.open)) }
             } else {
-                TextButton(onClick = model.browser::closePeek) { Text("Done") }
+                TextButton(onClick = model.browser::closePeek) { Text(stringResource(R.string.done)) }
             }
         }
         HorizontalDivider()

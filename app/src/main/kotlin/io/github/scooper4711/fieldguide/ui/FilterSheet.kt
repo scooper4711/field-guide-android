@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -71,10 +72,10 @@ fun FilterSheet(browse: BrowseState, onQuery: (EntryQuery) -> Unit, onDismiss: (
 @Composable
 private fun SheetTitle(browse: BrowseState, onQuery: (EntryQuery) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Filters", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-        Text("${browse.results.size} of ${browse.entries.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.filters), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.filters_count, browse.results.size, browse.entries.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton(onClick = { onQuery(browse.query.unfiltered()) }, enabled = browse.query.isFiltered) {
-            Text("Clear Filters")
+            Text(stringResource(R.string.filters_clear))
         }
     }
 }
@@ -85,12 +86,12 @@ private fun LevelRange(query: EntryQuery, levels: IntRange, onQuery: (EntryQuery
     val lower = query.minimumLevel ?: levels.first
     val upper = query.maximumLevel ?: levels.last
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FacetTitle("Level", Modifier.weight(1f))
-        LevelMenu(LevelEnd("Lowest level", lower, LevelBounds.lowerChoices(levels, upper)), levels) {
+        FacetTitle(stringResource(R.string.level), Modifier.weight(1f))
+        LevelMenu(LevelEnd(stringResource(R.string.level_lowest), lower, LevelBounds.lowerChoices(levels, upper)), levels) {
             onQuery(query.copy(minimumLevel = LevelBounds.limit(it, unset = levels.first)))
         }
         Text("–", Modifier.padding(horizontal = 8.dp))
-        LevelMenu(LevelEnd("Highest level", upper, LevelBounds.upperChoices(levels, lower)), levels) {
+        LevelMenu(LevelEnd(stringResource(R.string.level_highest), upper, LevelBounds.upperChoices(levels, lower)), levels) {
             onQuery(query.copy(maximumLevel = LevelBounds.limit(it, unset = levels.last)))
         }
     }
@@ -103,9 +104,10 @@ private class LevelEnd(val title: String, val level: Int, val allowed: IntRange)
 @Composable
 private fun LevelMenu(end: LevelEnd, levels: IntRange, onChoose: (Int) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
+    val description = stringResource(R.string.level_end, end.title, end.level)
     Box {
         OutlinedButton(onClick = { isOpen = true },
-                       modifier = Modifier.semantics { contentDescription = "${end.title}: ${end.level}" }) {
+                       modifier = Modifier.semantics { contentDescription = description }) {
             Text("${end.level}")
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
@@ -147,7 +149,7 @@ private fun FacetFilter(choice: FacetChoice) {
 /** Whether an entry needs every chosen value of the facet or any one of them. */
 @Composable
 private fun AllOrAny(choice: FacetChoice) {
-    val titles = listOf(true to "All of These", false to "Any of These")
+    val titles = listOf(true to stringResource(R.string.all_of_these), false to stringResource(R.string.any_of_these))
     // The whole width: left to itself the row is too narrow for its two titles.
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         titles.forEachIndexed { index, (requiresAll, title) ->
@@ -169,5 +171,5 @@ private fun FacetTitle(title: String, modifier: Modifier = Modifier) {
 /** The mark beside what is chosen in a menu. */
 @Composable
 fun Check() {
-    Icon(painterResource(R.drawable.ic_check), contentDescription = "Chosen")
+    Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.chosen))
 }

@@ -12,7 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.browser.EntryTab
 import io.github.scooper4711.fieldguide.browser.OpenPage
 import io.github.scooper4711.fieldguide.skins.PageColors
@@ -34,7 +36,7 @@ import io.github.scooper4711.fieldguide.ui.skin.skinFace
 fun PagePane(model: ScreenModel, modifier: Modifier = Modifier, closes: Boolean) {
     val open = model.page
     if (open == null) {
-        Notice("Choose an entry to read it here.", modifier)
+        Notice(stringResource(R.string.choose_entry), modifier)
         return
     }
     val onBack = if (closes || model.canGoBack) model.browser::back else null
@@ -92,6 +94,14 @@ private fun ColumnScope.Page(open: OpenPage, model: ScreenModel, content: PageCo
     )
 }
 
+private val EntryTab.title: Int
+    get() = when (this) {
+        EntryTab.OVERVIEW -> R.string.tab_overview
+        EntryTab.DETAILS -> R.string.tab_details
+        EntryTab.STATS -> R.string.tab_stats
+        EntryTab.LORE -> R.string.tab_lore
+    }
+
 /** The tabs, on what lies under them: the pane's ground or the panel. */
 @Composable
 private fun PageTabRow(tabs: List<EntryTab>, shown: EntryTab, onChoose: (EntryTab) -> Unit) {
@@ -103,6 +113,6 @@ private fun PageTabRow(tabs: List<EntryTab>, shown: EntryTab, onChoose: (EntryTa
             Color.Transparent
         },
     ) {
-        tabs.forEach { tab -> Tab(selected = tab == shown, onClick = { onChoose(tab) }, text = { Text(tab.title) }) }
+        tabs.forEach { tab -> Tab(selected = tab == shown, onClick = { onChoose(tab) }, text = { Text(stringResource(tab.title)) }) }
     }
 }

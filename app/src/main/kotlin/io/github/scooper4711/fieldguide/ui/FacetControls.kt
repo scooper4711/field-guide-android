@@ -29,11 +29,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.R
-import io.github.scooper4711.fieldguide.browser.FacetControl
 import io.github.scooper4711.fieldguide.browser.FacetSuggestions
 import io.github.scooper4711.fieldguide.browser.singular
 import io.github.scooper4711.fieldguide.catalog.EntryQuery
@@ -69,7 +70,7 @@ fun FacetPills(choice: FacetChoice) {
             FilterChip(
                 selected = value in choice.chosen,
                 onClick = { choice.toggle(value) },
-                label = { Text("$value (${choice.count(value)})") },
+                label = { Text(stringResource(R.string.value_count, value, choice.count(value))) },
             )
         }
     }
@@ -81,19 +82,27 @@ fun FacetMenu(choice: FacetChoice) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { isOpen = true }, modifier = Modifier.widthIn(max = 220.dp)) {
-            Text(FacetControl.menuLabel(choice.chosen), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(menuLabel(choice.chosen), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             choice.values.forEach { value ->
                 // A tap leaves the menu open: several values may be chosen.
                 DropdownMenuItem(
-                    text = { Text("$value (${choice.count(value)})") },
+                    text = { Text(stringResource(R.string.value_count, value, choice.count(value))) },
                     onClick = { choice.toggle(value) },
                     leadingIcon = { if (value in choice.chosen) Check() },
                 )
             }
         }
     }
+}
+
+/** What a menu says of its choices: "Any" while nothing is chosen, the value when one is, else how many. */
+@Composable
+private fun menuLabel(chosen: Set<String>): String = when (chosen.size) {
+    0 -> stringResource(R.string.menu_any)
+    1 -> chosen.first()
+    else -> pluralStringResource(R.plurals.menu_chosen, chosen.size, chosen.size)
 }
 
 /**
@@ -118,7 +127,7 @@ fun FacetField(choice: FacetChoice) {
     Column(Modifier.bringIntoViewRequester(place)) {
         OutlinedTextField(
             typed, { typed = it }, Modifier.fillMaxWidth(), singleLine = true,
-            placeholder = { Text("Type a ${choice.facet.singular}") },
+            placeholder = { Text(stringResource(R.string.type_a, choice.facet.singular)) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             // With nothing to take, Done does what it does elsewhere: it puts the keyboard away.
             keyboardActions = KeyboardActions(
@@ -137,7 +146,7 @@ private fun ChosenChip(value: String, onRemove: () -> Unit) {
         onClick = onRemove,
         label = { Text(value) },
         trailingIcon = {
-            Icon(painterResource(R.drawable.ic_close), contentDescription = "Remove",
+            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.remove),
                  modifier = Modifier.size(InputChipDefaults.IconSize))
         },
     )
