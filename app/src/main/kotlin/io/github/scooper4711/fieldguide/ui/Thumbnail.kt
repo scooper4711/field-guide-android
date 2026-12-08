@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import io.github.scooper4711.fieldguide.browser.Initials
 import io.github.scooper4711.fieldguide.catalog.EntrySummary
 import io.github.scooper4711.fieldguide.catalog.PageResource
 import java.io.IOException
@@ -29,7 +30,7 @@ import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** An entry's stored icon in a list, or its initial when it has none (a creature's art comes from the user's PDFs). */
+/** An entry's stored icon in a list, or its initials when it has none (a creature's art comes from the user's PDFs). */
 @Composable
 fun Thumbnail(entry: EntrySummary, modifier: Modifier = Modifier) {
     val assets = LocalContext.current.assets
@@ -41,15 +42,16 @@ fun Thumbnail(entry: EntrySummary, modifier: Modifier = Modifier) {
     if (shown != null) {
         Image(shown, contentDescription = null, modifier = modifier.size(SIDE))
     } else {
-        Initial(entry.name, modifier.size(SIDE))
+        InitialsDisc(entry.name, modifier.size(SIDE))
     }
 }
 
 @Composable
-private fun Initial(name: String, modifier: Modifier) {
+private fun InitialsDisc(name: String, modifier: Modifier) {
     Box(modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center) {
-        Text(name.take(1).uppercase(), color = MaterialTheme.colorScheme.onSecondaryContainer)
+        Text(Initials.of(name), color = MaterialTheme.colorScheme.onSecondaryContainer,
+             style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 

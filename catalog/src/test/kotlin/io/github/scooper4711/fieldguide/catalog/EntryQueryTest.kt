@@ -99,6 +99,13 @@ class EntryQueryTest {
     }
 
     @Test
+    fun sortingByLevelOrdersALevelsNamesWithoutTheirQuotationMarks() {
+        val level = listOf(entry("Bolt", level = 2), entry("\"Arc\" Lash", level = 2), entry("Cinder", level = 1))
+        val sorted = EntryQuery(sort = EntryQuery.Sort.LEVEL).apply(level)
+        assertEquals(listOf("Cinder", "\"Arc\" Lash", "Bolt"), sorted.names())
+    }
+
+    @Test
     fun sortingByLevelPutsEntriesWithoutOneLast() {
         val sorted = EntryQuery(sort = EntryQuery.Sort.LEVEL).apply(entries + entry("Aid", level = 1))
         assertEquals(listOf("Aid", "Heal", "Fireball", "Élan Wish", "Spell Guide"), sorted.names())
