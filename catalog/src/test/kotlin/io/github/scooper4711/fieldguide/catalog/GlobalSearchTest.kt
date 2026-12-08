@@ -24,6 +24,14 @@ class GlobalSearchTest {
     }
 
     @Test
+    fun aNameInQuotationMarksRanksByItsLetters() {
+        val quoted = GlobalSearch(listOf(entry("Dragon (Fire)"), entry("Wildfire"), entry("\u2018Fire\u2019 Golem")))
+        assertEquals(listOf("\u2018Fire\u2019 Golem", "Dragon (Fire)", "Wildfire"),
+                     quoted.byName("fire").flatMap { it.entries }.names())
+        assertEquals(listOf("\u2018Fire\u2019 Golem"), quoted.byName("\u2018fire").flatMap { it.entries }.names())
+    }
+
+    @Test
     fun everyWordMustBeInTheNameWithoutCaseOrAccents() {
         assertEquals(listOf("Résist Fire"), search.byName(" FIRE resist ").flatMap { it.entries }.names())
         assertEquals(emptyList(), search.byName("fire ice"))
