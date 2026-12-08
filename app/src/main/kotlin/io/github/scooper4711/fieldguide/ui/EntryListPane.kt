@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.R
@@ -48,15 +49,22 @@ import kotlinx.coroutines.flow.first
 
 /** A category's entries, with the search field and the sort and filter buttons above them. */
 @Composable
-fun EntryListPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
+fun EntryListPane(
+    model: ScreenModel,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    onCategories: (() -> Unit)? = null,
+) {
     val browse = model.browse
     var showsFilters by remember { mutableStateOf(false) }
     Column(modifier) {
-        PaneBar(title = browse.category?.title.orEmpty(), onBack = onBack) {
-            // Where the list has the whole screen the sidebar's search is a screen away.
-            if (onBack != null) SearchEverythingButton(model.browser::openSearch)
-            Text("${browse.results.size}", style = MaterialTheme.typography.labelLarge,
-                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // With the categories' button the bar has no room for the count beside a title: it goes under it.
+        val count = "${browse.results.size}"
+        val under = if (onCategories == null) "" else count
+        PaneBar(title = browse.category?.title.orEmpty(), onBack, onCategories, under) {
+            // Where the sidebar isn't beside the list, its search isn't at hand.
+            if (onBack != null || onCategories != null) SearchEverythingButton(model.browser::openSearch)
+            if (under.isEmpty()) Count(count)
             SortMenu(browse, model.browser::update)
             FilterButton(isOn = browse.query.isFiltered, onClick = { showsFilters = true })
         }
@@ -106,17 +114,46 @@ private fun SearchEverythingButton(onClick: () -> Unit) {
     }
 }
 
-/** A pane's title with a Back button before it, when there is somewhere to go back to, and buttons after it. */
 @Composable
-fun PaneBar(title: String, onBack: (() -> Unit)?, buttons: @Composable () -> Unit = {}) {
+private fun Count(count: String) {
+    Text(count, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/**
+ * A pane's title, with `subtitle` under it when given, and buttons after it. Before it, a Back button when there is somewhere to go back to, or a
+ * button for the categories where the sidebar is hidden.
+ */
+@Composable
+fun PaneBar(
+    title: String,
+    onBack: (() -> Unit)?,
+    onCategories: (() -> Unit)? = null,
+    subtitle: String = "",
+    buttons: @Composable () -> Unit = {},
+) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Back") }
         }
-        Text(title, Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.titleLarge,
-             maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (onCategories != null) {
+            IconButton(onClick = onCategories) {
+                Icon(painterResource(R.drawable.ic_menu), contentDescription = stringResource(R.string.categories))
+            }
+        }
+        PaneTitle(title, subtitle, Modifier.weight(1f))
         buttons()
+    }
+}
+
+/** One line, or, over a subtitle, up to two, so a long category's name stays whole in a narrow bar. */
+@Composable
+private fun PaneTitle(title: String, subtitle: String, modifier: Modifier) {
+    val hasSubtitle = subtitle.isNotEmpty()
+    Column(modifier.padding(horizontal = if (hasSubtitle) 4.dp else 12.dp)) {
+        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = if (hasSubtitle) 2 else 1,
+             overflow = TextOverflow.Ellipsis)
+        if (hasSubtitle) Count(subtitle)
     }
 }
 

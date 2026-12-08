@@ -23,11 +23,16 @@ import io.github.scooper4711.fieldguide.catalog.GlobalSearch
  * where the search has the whole screen, as on a phone: there a match takes the search away with it.
  */
 @Composable
-fun GlobalSearchPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
+fun GlobalSearchPane(
+    model: ScreenModel,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    onCategories: (() -> Unit)? = null,
+) {
     val search = model.search
     val open = if (onBack != null) model.browser::openMatch else model.browser::open
     Column(modifier) {
-        PaneBar(title = "Search ${model.browse.system.title}", onBack = onBack)
+        PaneBar(title = "Search ${model.browse.system.title}", onBack = onBack, onCategories = onCategories)
         SearchField(search.text, hint = if (search.searchesText) "Search text" else "Search names") {
             model.browser.searchEverything(it, search.searchesText)
         }
