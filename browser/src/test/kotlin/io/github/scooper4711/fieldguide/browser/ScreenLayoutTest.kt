@@ -42,4 +42,18 @@ class ScreenLayoutTest {
         assertEquals(300f, ScreenLayout.drawerWidth(1f))
         assertEquals(360f, ScreenLayout.drawerWidth(2f))
     }
+
+    @Test
+    fun theListLeavesThePageTheLargerPartOfASmallWindow() {
+        assertEquals(240f, ScreenLayout.listWidth(500f))
+        assertEquals(252f, ScreenLayout.listWidth(600f), 0.01f)
+        assertEquals(294f, ScreenLayout.listWidth(700f), 0.01f)
+        assertEquals(340f, ScreenLayout.listWidth(1050f))
+    }
+
+    @Test
+    fun aNarrowColumnPutsItsTitleUnderTheButtons() {
+        assertTrue(ScreenLayout.stacksPaneTitle(244f))
+        assertFalse(ScreenLayout.stacksPaneTitle(332f))
+    }
 }

@@ -3,7 +3,6 @@ package io.github.scooper4711.fieldguide.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,8 +22,6 @@ import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.browser.ScreenLayout
 import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
 import kotlinx.coroutines.launch
-
-private val listWidth = 340.dp
 
 /** The screens in as many columns as the window has room for, and a linked page over them. */
 @Composable
@@ -51,7 +48,7 @@ private fun ThreePanes(model: ScreenModel) {
         val width = ScreenLayout.sidebarWidth(LocalDensity.current.fontScale).dp
         Sidebar(model, Modifier.width(width).fillMaxHeight())
         VerticalDivider()
-        ListAndPage(model)
+        ListAndPage(model, Modifier.weight(1f))
     }
 }
 
@@ -67,9 +64,7 @@ private fun TwoPanes(model: ScreenModel) {
         gesturesEnabled = drawer.isOpen,
         drawerContent = { CategoryDrawer(model, drawer) },
     ) {
-        Row(Modifier.fillMaxSize()) {
-            ListAndPage(model, onCategories = { scope.launch { drawer.open() } })
-        }
+        ListAndPage(model, Modifier.fillMaxSize(), onCategories = { scope.launch { drawer.open() } })
     }
 }
 
@@ -89,13 +84,19 @@ private fun CategoryDrawer(model: ScreenModel, drawer: DrawerState) {
 
 /** The list's column and the page's; `onCategories` is given where the sidebar isn't beside them. */
 @Composable
-private fun RowScope.ListAndPage(
+private fun ListAndPage(
     model: ScreenModel,
+    modifier: Modifier,
     onCategories: (() -> Unit)? = null,
 ) {
-    ListPane(model, Modifier.width(listWidth).fillMaxHeight(), onCategories = onCategories)
-    VerticalDivider()
-    PagePane(model, Modifier.weight(1f).fillMaxHeight(), closes = false)
+    BoxWithConstraints(modifier) {
+        val listWidth = ScreenLayout.listWidth(maxWidth.value).dp
+        Row(Modifier.fillMaxSize()) {
+            ListPane(model, Modifier.width(listWidth).fillMaxHeight(), onCategories = onCategories)
+            VerticalDivider()
+            PagePane(model, Modifier.weight(1f).fillMaxHeight(), closes = false)
+        }
+    }
 }
 
 /** A phone: the sidebar, then the list, then the page, each on the whole screen. */
