@@ -5,7 +5,8 @@ plugins {
 
 /**
  * Copies what Field Guide's importer wrote on the Mac (`make import` in the field-guide checkout) into the app's
- * assets: the catalog, its pictures, fonts and licenses, and the pages' stylesheet. None of it is in this repo.
+ * assets: the catalog, its pictures, fonts and licenses, the pages' stylesheet and the painted skins. None of it is
+ * in this repo.
  */
 abstract class CatalogAssets : DefaultTask() {
     @get:Internal
@@ -18,6 +19,13 @@ abstract class CatalogAssets : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val stylesheet: RegularFileProperty
+
+    @get:Internal
+    abstract val skins: DirectoryProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val skinFiles: ConfigurableFileCollection
 
     @get:OutputDirectory
     abstract val output: DirectoryProperty
@@ -37,6 +45,7 @@ abstract class CatalogAssets : DefaultTask() {
             from(generated.dir("Fonts")) { into("fonts") }
             from(generated.dir("Licenses")) { into("licenses") }
             from(stylesheet) { into("style") }
+            from(skins) { into("skins") }
         }
         // The app copies the catalog out of its assets once per version of it.
         output.file("catalog.version").get().asFile.writeText("${catalog.length()}-${catalog.lastModified()}")
@@ -46,7 +55,8 @@ abstract class CatalogAssets : DefaultTask() {
 /**
  * The Field Guide checkout whose import is shipped: beside this one, or where `-PfieldGuide=<path>` says.
  * `-PfieldGuide=sample` ships the sample catalog instead, which needs no import: CI builds with it.
- * `checkCatalog` in catalog/build.gradle.kts makes the same choice: change both together.
+ * `checkCatalog` in catalog/build.gradle.kts and `checkSkins` in skins/build.gradle.kts make the same choice:
+ * change them together.
  */
 val fieldGuideChoice = providers.gradleProperty("fieldGuide").orElse("../field-guide")
 val shipsSample = fieldGuideChoice.map { it == "sample" }
@@ -63,11 +73,18 @@ val catalogAssets = tasks.register<CatalogAssets>("catalogAssets") {
     if (shipsSample.get()) dependsOn(":catalog:sampleFieldGuide")
     // No app is built from a catalog with a category or a filter the app doesn't know.
     dependsOn(":catalog:checkCatalog")
+    // Nor with painted skins it can't draw.
+    dependsOn(":skins:checkSkins")
+    if (shipsSample.get()) dependsOn(":skins:sampleSkins")
     generated = fieldGuide.map { it.dir("Generated") }
     data.from(generated.map { folder ->
         folder.asFileTree.matching { include("catalog.sqlite", "Images/**", "Fonts/**", "Licenses/**") }
     })
     stylesheet = fieldGuide.map { it.file("Sources/FieldGuideUI/Resources/entry.css") }
+    skins = rootProject.layout.projectDirectory.dir(
+        fieldGuideChoice.map { if (it == "sample") "skins/build/sample-skins" else "$it/Generated/SkinArt" },
+    )
+    skinFiles.from(skins.map { it.asFileTree })
     output = layout.buildDirectory.dir("catalogAssets")
 }
 
