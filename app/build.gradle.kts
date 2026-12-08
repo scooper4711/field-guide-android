@@ -114,8 +114,6 @@ android {
         warningsAsErrors = true
         // Dependabot proposes newer versions; a release elsewhere mustn't fail a build here.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
-        // The launcher icon is the iOS icon as a plain picture until the adaptive icon of issue #5.
-        disable += "IconLauncherShape"
     }
 }
 
