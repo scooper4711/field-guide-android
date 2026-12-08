@@ -74,7 +74,7 @@ tasks.register<Copy>("sampleSkins") {
 }
 
 tasks.register<JavaExec>("checkSkins") {
-    description = "Fails when the skins a build ships can't be drawn."
+    description = "Fails when the skins a build ships can't be drawn; for a signed build, also when it has no art."
     // The same choice as `checkCatalog` and the app's `fieldGuide`: change them together.
     val choice = providers.gradleProperty("fieldGuide").orElse("../field-guide")
     val folder = rootProject.layout.projectDirectory.dir(
@@ -83,5 +83,8 @@ tasks.register<JavaExec>("checkSkins") {
     if (choice.get() == "sample") dependsOn("sampleSkins")
     classpath = sourceSets["main"].runtimeClasspath
     mainClass = "io.github.scooper4711.fieldguide.skins.SkinCheckKt"
-    argumentProviders.add { listOf(folder.get().asFile.path) }
+    // A release is never Flat: strict whenever the release key is given (as the app reads it), or -PreleaseSkins.
+    val isRelease = providers.environmentVariable("FIELD_GUIDE_KEYSTORE").isPresent ||
+        providers.gradleProperty("releaseSkins").isPresent
+    argumentProviders.add { listOf(folder.get().asFile.path) + if (isRelease) listOf("release") else emptyList() }
 }

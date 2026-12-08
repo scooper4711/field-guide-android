@@ -8,16 +8,25 @@ AVD ?= FieldGuideTablet
 SYSTEM_IMAGE := system-images;android-37.0;google_apis;arm64-v8a
 PACKAGE := io.github.scooper4711.fieldguide
 
-.PHONY: test check app install run try stop emulator avd clean
+.PHONY: test check app release install run try stop emulator avd clean
 
 test: ## The unit tests of the catalog, the browser and the skins, on this Mac (no emulator)
 	./gradlew :catalog:test :browser:test :skins:test
 
 check: ## What CI runs: tests, coverage, Lint and a build with the sample catalog (no Field Guide import)
-	./gradlew :catalog:check :browser:check :skins:check :app:lintDebug :app:assembleDebug -PfieldGuide=sample
+	./gradlew :catalog:check :browser:check :skins:check :app:lintDebug :app:assembleDebug :app:assembleRelease \
+		-PfieldGuide=sample
 
 app: ## Build the debug APK
 	./gradlew :app:assembleDebug
+
+# Without the configuration cache, which would keep the password (read while configuring) in .gradle.
+release: ## A signed release APK of the import beside this checkout; the key is scripts/make-release-key.sh's
+	@password="$$(security find-generic-password -s field-guide-android-release -w)" \
+		|| { echo "No release key's password in the keychain: scripts/make-release-key.sh" >&2; exit 1; }; \
+	FIELD_GUIDE_KEYSTORE="$${FIELD_GUIDE_KEYSTORE:-$$HOME/git/signing/field-guide-android.p12}" \
+	FIELD_GUIDE_KEYSTORE_PASSWORD="$$password" ./gradlew :app:assembleRelease \
+		--no-configuration-cache
 
 install: app ## Install it on the running emulator or the connected device
 	$(ADB) install -r app/build/outputs/apk/debug/app-debug.apk

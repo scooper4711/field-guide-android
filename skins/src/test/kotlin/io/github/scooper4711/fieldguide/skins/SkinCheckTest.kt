@@ -83,6 +83,23 @@ class SkinCheckTest {
     }
 
     @Test
+    fun refusesAReleaseWithoutArt() {
+        File(folder, SkinCheck.FILE).writeText(fixture("skin-format.json"))
+        assertTrue("a release must not be Flat" in SkinCheck.releaseReport(folder).first())
+    }
+
+    @Test
+    fun refusesAReleaseFromAFolderThatIsNotThere() {
+        assertTrue("a release must not be Flat" in SkinCheck.releaseReport(File(folder, "absent")).first())
+    }
+
+    @Test
+    fun checksAReleaseWithArtAsAnyBuild() {
+        writeArt("parchment-panel")
+        assertEquals(SkinCheck.report(folder), SkinCheck.releaseReport(folder))
+    }
+
+    @Test
     fun refusesAFileTheReaderRefuses() {
         File(folder, SkinCheck.FILE).writeText("""{"format": 2}""")
         assertTrue("unsupported format 2" in SkinCheck.report(folder).first())
