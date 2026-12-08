@@ -39,6 +39,8 @@ fun PageWebView(html: String, anchor: String, onLink: (String) -> Unit, modifier
                 view.loadDataWithBaseURL(PageTemplate.ORIGIN, document, "text/html", "utf-8", null)
             }
         },
+        // A web view holds native memory that the garbage collector doesn't see: give it back when the page goes.
+        onRelease = WebView::destroy,
     )
 }
 

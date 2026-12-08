@@ -12,12 +12,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val LICENSES = "licenses"
 
@@ -62,7 +65,13 @@ fun AboutDialog(onDismiss: () -> Unit) {
             }
         },
     )
-    shown?.let { file -> LicenseDialog(title(of = file), licenseText(assets, file), onDismiss = { shown = null }) }
+    shown?.let { file ->
+        // Read once per license and off the main thread, not each time the dialog is drawn.
+        val text by produceState(initialValue = "", file) {
+            value = withContext(Dispatchers.IO) { licenseText(assets, file) }
+        }
+        LicenseDialog(title(of = file), text, onDismiss = { shown = null })
+    }
 }
 
 @Composable

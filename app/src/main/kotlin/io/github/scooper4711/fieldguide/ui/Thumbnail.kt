@@ -1,7 +1,7 @@
 package io.github.scooper4711.fieldguide.ui
 
 import android.content.res.AssetManager
-import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,12 +17,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.catalog.EntrySummary
 import io.github.scooper4711.fieldguide.catalog.PageResource
 import java.io.IOException
+import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -30,14 +33,15 @@ import kotlinx.coroutines.withContext
 @Composable
 fun Thumbnail(entry: EntrySummary, modifier: Modifier = Modifier) {
     val assets = LocalContext.current.assets
-    val picture by produceState(initialValue = Thumbnails.remembered(entry.image), entry.image) {
-        if (value == null) value = withContext(Dispatchers.IO) { Thumbnails.picture(assets, entry.image) }
+    val side = with(LocalDensity.current) { SIDE.roundToPx() }
+    val picture by produceState(initialValue = Thumbnails.remembered(entry.image, side), entry.image, side) {
+        if (value == null) value = withContext(Dispatchers.IO) { Thumbnails.picture(assets, entry.image, side) }
     }
     val shown = picture
     if (shown != null) {
-        Image(shown, contentDescription = null, modifier = modifier.size(40.dp))
+        Image(shown, contentDescription = null, modifier = modifier.size(SIDE))
     } else {
-        Initial(entry.name, modifier.size(40.dp))
+        Initial(entry.name, modifier.size(SIDE))
     }
 }
 
@@ -49,21 +53,36 @@ private fun Initial(name: String, modifier: Modifier) {
     }
 }
 
-/** The lists' pictures, decoded once and kept while there is room. */
+/** How large a list shows a picture. */
+private val SIDE = 40.dp
+
+/**
+ * The lists' pictures, decoded at about the size they are shown and kept while they fit in an eighth of the app's
+ * memory. The stored icons are 256 pixels a side: at full size a few hundred of them would take a hundred megabytes.
+ */
 private object Thumbnails {
-    private val pictures = LruCache<String, ImageBitmap>(400)
+    private val pictures = object : LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 8).toInt()) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = value.asAndroidBitmap().byteCount
+    }
 
-    fun remembered(image: String): ImageBitmap? = PageResource.image(image)?.let(pictures::get)
+    fun remembered(image: String, side: Int): ImageBitmap? =
+        PageResource.image(image)?.let { pictures.get(key(it, side)) }
 
-    /** The stored picture `image` names, or null when it names none or the file can't be read. */
-    fun picture(assets: AssetManager, image: String): ImageBitmap? {
+    /** The stored picture `image` names, `side` pixels or a little more; null when there is none to read. */
+    fun picture(assets: AssetManager, image: String, side: Int): ImageBitmap? {
         val file = PageResource.image(image) ?: return null
-        pictures.get(file)?.let { return it }
+        pictures.get(key(file, side))?.let { return it }
         return try {
-            val picture = assets.open("images/$file").use(BitmapFactory::decodeStream)?.asImageBitmap()
-            picture?.also { pictures.put(file, it) }
+            val source = ImageDecoder.createSource(assets, "images/$file")
+            val picture = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                // A whole-number reduction that leaves at least `side` pixels: nothing is ever scaled up.
+                decoder.setTargetSampleSize(max(1, max(info.size.width, info.size.height) / max(1, side)))
+            }.asImageBitmap()
+            picture.also { pictures.put(key(file, side), it) }
         } catch (_: IOException) {
             null
         }
     }
+
+    private fun key(file: String, side: Int) = "$side:$file"
 }
