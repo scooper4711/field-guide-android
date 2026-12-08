@@ -1,0 +1,48 @@
+# Field Guide for Android: requirements
+
+Field Guide for Android does what [Field Guide](https://github.com/scooper4711/field-guide) does on the iPad and the
+iPhone. Field Guide's own requirements (`docs/specs/field-guide/requirements.md` in its repository) are the
+reference: a number such as R4.3 below is a requirement there. This document says which of them apply, what differs
+on Android, and what Android adds.
+
+## A1 What applies
+
+- A1.1 R2 (systems), R3 (categories), R4 (browsing), R5 (entries), R7.2 (offline), R7.3 (About), R7.6 (the phone
+  flow) and R10.1 to R10.3 (style) apply as written, with "iPad" read as an Android tablet and "iPhone" as an
+  Android phone.
+- A1.2 R1 (data) is met by Field Guide itself: the Android app has no importer. It ships the catalog, pictures,
+  fonts, licenses, skin art and stylesheet that Field Guide's import wrote (A3).
+- A1.3 Left out: iCloud, art read from the user's PDFs (R6), sourcebook lore (R9), battle cards (R8, R10.4), custom
+  creatures, and what belongs to the Mac (R7.1's disk image, R7.4, R7.5). So there is no Sourcebooks screen, a
+  creature has no picture, and an item shows the icon stored with it.
+- A1.4 A deity or a creature whose page has a description section shows it on a Lore tab, as Field Guide does
+  without any sourcebook: Overview and Lore for a deity, Stats and Lore for a creature.
+
+## A2 What differs on Android
+
+- A2.1 Back is the system's Back, by gesture or button: it closes a popover, then goes back through the pages
+  followed and the entries left (R5.3), then leaves the app.
+- A2.2 A phone shows one screen at a time. A tablet shows three columns when it is at least 900 dp wide, and the
+  list and the page side by side when it is narrower.
+- A2.3 The app follows the device's light or dark setting. A painted page follows its skin's.
+- A2.4 The app has no internet permission. A link to a web page or a mail address opens in the app the device uses
+  for it.
+- A2.5 About has a link to the developer's Ko-fi page, with the note that the app is free and has no purchases.
+- A2.6 What the user last chose (system, category, style, a creature's tab) is kept on the device. What is on screen
+  (search text, filters, the open entry) survives the system closing the app in the background.
+
+## A3 The catalog
+
+- A3.1 The app reads `catalog.sqlite` as Field Guide's importer writes it and changes nothing in it.
+- A3.2 A build takes the catalog and its files from a Field Guide checkout, or from a bundle of the same files. None
+  of them are in this repository.
+- A3.3 A build fails when the catalog has a category or a filter the app doesn't know, so the two apps can't drift
+  apart unnoticed.
+- A3.4 The tests and CI use a small sample catalog in the importer's schema, written by this repository's own code.
+
+## A4 Quality
+
+- A4.1 Every pull request is built, tested and linted on GitHub's Linux runners, with no Mac and no emulator.
+- A4.2 Changed code has tests for at least 80% of its lines and of its branches. The Compose screens are checked
+  by screen tests and by hand on the emulator, at tablet and phone size, in light and dark.
+- A4.3 The app works with TalkBack and with the system's largest text, and its text meets a contrast of 4.5 to 1.

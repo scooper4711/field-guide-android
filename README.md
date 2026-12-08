@@ -27,7 +27,8 @@ Not there yet: the painted look, icons for the categories, and popovers for link
 ## Building
 
 The catalog isn't in this repository. Build it once in a Field Guide checkout beside this one (`make import` there);
-`-PfieldGuide=<path>` points Gradle at a checkout somewhere else.
+`-PfieldGuide=<path>` points Gradle at a checkout somewhere else, and `-PfieldGuide=sample` builds the app with a
+small sample catalog that needs no import.
 
 ```sh
 brew install openjdk@21
@@ -35,6 +36,7 @@ brew install --cask android-commandlinetools
 sdkmanager "platform-tools" "platforms;android-37.2" "emulator" "system-images;android-37.0;google_apis;arm64-v8a"
 
 make test   # the catalog's unit tests, on this Mac
+make check  # what CI runs: tests, coverage, Lint and a build with the sample catalog
 make avd    # create the tablet emulator, once
 make try    # build, start the emulator in a window, install and start the app
 make stop   # shut the emulator down

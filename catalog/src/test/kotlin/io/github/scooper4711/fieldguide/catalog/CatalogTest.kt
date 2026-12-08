@@ -1,7 +1,5 @@
 package io.github.scooper4711.fieldguide.catalog
 
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import androidx.sqlite.execSQL
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.absolutePathString
@@ -15,7 +13,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Reads a small catalog with the importer's schema, written here with the same SQLite the app ships. */
+/** Reads a small catalog with the importer's schema, written with the same SQLite the app ships. */
 class CatalogTest {
     private lateinit var folder: Path
     private lateinit var catalog: Catalog
@@ -24,14 +22,7 @@ class CatalogTest {
     fun writeCatalog() {
         folder = createTempDirectory("catalog-test")
         val path = folder.resolve("catalog.sqlite").absolutePathString()
-        BundledSQLiteDriver().open(path).use { database ->
-            schema.forEach(database::execSQL)
-            rows.forEachIndexed { index, row ->
-                database.execSQL("INSERT INTO entries VALUES (${row.values})")
-                database.execSQL("INSERT INTO search (rowid, name, text) VALUES (${index + 1}, ${row.search})")
-            }
-            database.execSQL("INSERT INTO traits VALUES ('pf2e', 'fire', 'Fire', '<p>Hot.</p>')")
-        }
+        SampleCatalog.write(path, rows, listOf(SampleTrait("fire", "Fire", "<p>Hot.</p>")))
         catalog = Catalog(path)
     }
 
@@ -129,43 +120,24 @@ class CatalogTest {
         assertTrue(failure.message.orEmpty().contains(path), failure.message)
     }
 
-    private class Row(val values: String, val search: String)
-
     private companion object {
-        val schema = listOf(
-            """
-            CREATE TABLE entries (
-                id TEXT PRIMARY KEY, system TEXT NOT NULL, category TEXT NOT NULL, name TEXT NOT NULL,
-                level INTEGER, subtitle TEXT NOT NULL, image TEXT NOT NULL, facets TEXT NOT NULL, html TEXT NOT NULL,
-                details TEXT NOT NULL, sort_name TEXT NOT NULL
-            )
-            """,
-            "CREATE VIRTUAL TABLE search USING fts5(name, text, tokenize = 'unicode61 remove_diacritics 2')",
-            """
-            CREATE TABLE traits (
-                system TEXT NOT NULL, slug TEXT NOT NULL, label TEXT NOT NULL, html TEXT NOT NULL,
-                PRIMARY KEY (system, slug)
-            )
-            """,
-        )
-
         val rows = listOf(
-            Row("'spell-fireball', 'pf2e', 'spells', 'Fireball', 3, 'Spell 3', 'rexard/red_16.webp', " +
-                    "'{\"traits\":[\"Fire\",\"Manipulate\"]}', '<p>Boom.</p>', '', 'Fireball'",
-                "'Fireball', 'A roaring blast, hot as a wyvern.'"),
-            Row("'spell-elan', 'pf2e', 'spells', 'élan', 1, 'Spell 1', 'rexard/a.webp', '{}', '', '', 'élan'",
-                "'Élan', 'Vigor.'"),
-            Row("'spell-index', 'pf2e', 'spells', 'Index', NULL, 'Guide', 'rexard/b.webp', '{}', '', '', ' 0 Index'",
-                "'Index', 'Every spell.'"),
-            Row("'creature-wyvern', 'pf2e', 'bestiary', 'Wyvern', 6, 'Creature 6', 'creature/x', '{}', '', '', " +
-                    "'Wyvern'",
-                "'Wyvern', 'A dragon with a sting.'"),
-            Row("'class-fighter', 'pf2e', 'classes', 'Fighter', NULL, 'Class', 'rexard/c.webp', '{}', " +
-                    "'<p>Fights.</p>', '<h2>Key</h2>', 'Fighter'",
-                "'Fighter', 'Fights.'"),
-            Row("'vehicle', 'pf2e', 'vehicles', 'Cart', 1, 'Vehicle 1', '', '{}', '', '', 'Cart'", "'Cart', 'Rolls.'"),
-            Row("'sf-spell', 'sf2e', 'spells', 'Laser', 1, 'Spell 1', '', '{}', '', '', 'Laser'",
-                "'Laser', 'Burns a wyvern.'"),
+            SampleEntry(
+                "spell-fireball", "spells", "Fireball", level = 3, subtitle = "Spell 3", image = "rexard/red_16.webp",
+                facets = """{"traits":["Fire","Manipulate"]}""", html = "<p>Boom.</p>",
+                text = "A roaring blast, hot as a wyvern.",
+            ),
+            SampleEntry("spell-elan", "spells", "élan", level = 1, subtitle = "Spell 1", image = "rexard/a.webp",
+                        text = "Vigor."),
+            SampleEntry("spell-index", "spells", "Index", subtitle = "Guide", image = "rexard/b.webp",
+                        sortName = " 0 Index", text = "Every spell."),
+            SampleEntry("creature-wyvern", "bestiary", "Wyvern", level = 6, subtitle = "Creature 6",
+                        image = "creature/x", text = "A dragon with a sting."),
+            SampleEntry("class-fighter", "classes", "Fighter", subtitle = "Class", image = "rexard/c.webp",
+                        html = "<p>Fights.</p>", details = "<h2>Key</h2>", text = "Fights."),
+            SampleEntry("vehicle", "vehicles", "Cart", level = 1, subtitle = "Vehicle 1", text = "Rolls."),
+            SampleEntry("sf-spell", "spells", "Laser", system = "sf2e", level = 1, subtitle = "Spell 1",
+                        text = "Burns a wyvern."),
         )
     }
 }

@@ -8,10 +8,13 @@ AVD ?= FieldGuideTablet
 SYSTEM_IMAGE := system-images;android-37.0;google_apis;arm64-v8a
 PACKAGE := io.github.scooper4711.fieldguide
 
-.PHONY: test app install run try stop emulator avd clean
+.PHONY: test check app install run try stop emulator avd clean
 
 test: ## The catalog's unit tests, on this Mac (no emulator)
 	./gradlew :catalog:test
+
+check: ## What CI runs: tests, coverage, Lint and a build with the sample catalog (no Field Guide import)
+	./gradlew :catalog:check :app:lintDebug :app:assembleDebug -PfieldGuide=sample
 
 app: ## Build the debug APK
 	./gradlew :app:assembleDebug
