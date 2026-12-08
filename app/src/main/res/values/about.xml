@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The About screen's words, which match tabletop-kit's AboutInfo and Field Guide's own credits. -->
+<resources>
+    <string name="about_button">About Field Guide</string>
+    <string name="about_done">Done</string>
+    <string name="about_tagline">An unofficial, free, offline compendium browser for Pathfinder and Starfinder.</string>
+    <!-- The Community Use Policy prescribes this wording; only the product name is ours. -->
+    <string name="about_community_use">Field Guide uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo\'s Community Use Policy (paizo.com/licenses/communityuse). We are expressly prohibited from charging you to use or access this content. Field Guide is not published, endorsed, or specifically approved by Paizo. For more information about Paizo Inc. and Paizo products, visit paizo.com.</string>
+    <!-- The line the Paizo Compatibility License requires. -->
+    <string name="about_trademark">Pathfinder and Starfinder are registered trademarks and copyrights of Paizo Inc.</string>
+
+    <string name="about_credits_heading">Credits</string>
+    <string-array name="about_credits">
+        <item>Compendium text comes from the pf2e system for Foundry VTT and is used under the ORC License and the Open Game License 1.0a.</item>
+        <item>The deities\' religious symbols are from Paizo\'s Community Use Package, used under the Community Use Policy.</item>
+        <item>The Pathfinder Society and Starfinder Society emblems are trademarks of Paizo Inc.</item>
+        <item>Item and spell icons and the painted look\'s parchment, frames and panels are Rexard game dev assets, used under license.</item>
+        <item>The categories\' symbols are Material Symbols by Google, used under the Apache License 2.0.</item>
+        <item>The Roboto Condensed font is by Google, used under the Apache License 2.0, and the Gelasio font by the Gelasio Project Authors, used under the SIL Open Font License 1.1.</item>
+        <item>The action icons are Paizo\'s Pathfinder-Icons font, used unaltered under the Paizo Compatibility License.</item>
+    </string-array>
+
+    <string name="about_donation_note">The app is free and always will be. If it saves you time and you would like to say thanks, you can leave a tip on Ko-fi. A donation is entirely optional and unlocks nothing.</string>
+    <string name="about_donation_link">Leave a Tip on Ko-fi</string>
+
+    <string name="about_links_heading">Links</string>
+    <string name="about_policy_link">Paizo\'s Community Use Policy</string>
+    <string name="about_paizo_link">paizo.com</string>
+    <string name="about_contact_link">Contact the Author</string>
+    <string name="about_privacy_link">Privacy Policy</string>
+
+    <string name="about_licenses_heading">Licenses</string>
+    <string name="about_license_unreadable">This license\'s text couldn\'t be read.</string>
+
+    <!-- Where to leave a tip. The Apple apps leave this link out of their App Store builds, since Apple restricts
+         links to outside payment pages (guideline 3.1.1); the Android app has it. -->
+    <string name="url_donation" translatable="false">https://ko-fi.com/coop207627</string>
+    <string name="url_community_use" translatable="false">https://paizo.com/licenses/communityuse</string>
+    <string name="url_paizo" translatable="false">https://paizo.com</string>
+    <string name="url_contact" translatable="false">https://github.com/scooper4711/field-guide-android/issues</string>
+    <string name="url_privacy" translatable="false">https://github.com/scooper4711/field-guide-android/blob/main/PRIVACY.md</string>
+</resources>

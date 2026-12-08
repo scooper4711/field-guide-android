@@ -26,3 +26,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Open shows the entry in its own category's list, and Back returns to each entry you left, at the place you
   were reading, as a browser does
 - A deity or a creature with a description shows it on a Lore tab; a creature's Stats or Lore choice is remembered
+- About shows Paizo's notices and has links to the Community Use Policy, paizo.com, the author and the privacy
+  policy
