@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.scooper4711.fieldguide.skins.SkinSlot
@@ -74,10 +76,13 @@ private fun SkinLevel(level: Int, skin: Skin) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy((-2).dp),
             ) {
-                // Fixed sizes, as the kit's, since the badge is: larger text would grow out of the pennant.
+                // Fixed sizes, as the kit's, since the badge is: larger text would grow out of the pennant. Each
+                // line as tall as its font, as on the iPad: the body text's line height would center them wrong.
                 val sizes = with(LocalDensity.current) { 9.dp.toSp() to 28.dp.toSp() }
-                Text("LEVEL", fontSize = sizes.first, fontWeight = FontWeight.Bold, color = face.ink.secondary.color)
-                Text("$level", fontSize = sizes.second, fontWeight = FontWeight.Black, maxLines = 1)
+                val style = LocalTextStyle.current.copy(lineHeight = TextUnit.Unspecified)
+                Text("LEVEL", style = style.copy(fontSize = sizes.first, fontWeight = FontWeight.Bold),
+                     color = face.ink.secondary.color)
+                Text("$level", style = style.copy(fontSize = sizes.second, fontWeight = FontWeight.Black), maxLines = 1)
             }
         }
     }
