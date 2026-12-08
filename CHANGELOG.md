@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Field Guide's compendium for Pathfinder and Starfinder on Android phones and tablets, read offline
+- Search by name or through the entries' text, sort by name or level, and filters for level, rarity, traits, source
+  and each category's own
+- Links between entries, trait descriptions, and Search Everything across a system's categories
+- Light and dark, three columns on a tablet in landscape, and one screen at a time on a phone
