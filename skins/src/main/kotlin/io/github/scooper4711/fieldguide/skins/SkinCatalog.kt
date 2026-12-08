@@ -2,7 +2,20 @@ package io.github.scooper4711.fieldguide.skins
 
 /** A place a skin paints, by the name the kit or the app gives it. */
 @JvmInline
-value class SkinSlot(val rawName: String)
+value class SkinSlot(val rawName: String) {
+    /** The slots Field Guide draws. */
+    companion object {
+        val BACKGROUND = SkinSlot("background")
+        val PANEL = SkinSlot("panel")
+        val POPOVER = SkinSlot("popover")
+        val LEVEL = SkinSlot("level")
+        val BANNER_ROW = SkinSlot("bannerRow")
+        val BANNER_ROW_SELECTED = SkinSlot("bannerRowSelected")
+
+        /** Field Guide's own: an entry's name over its page. Only Starship has a face for it. */
+        val HEADING = SkinSlot("fieldGuideHeading")
+    }
+}
 
 /** A skin's faces: which pieces go where. */
 data class SkinTable(val id: SkinId, val faces: Map<SkinSlot, SkinFace>) {
