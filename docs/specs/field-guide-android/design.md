@@ -39,6 +39,10 @@ flowchart LR
     tests, which run on the JDK, nor the app's Lint would notice such a method.
   - `Choices` keeps the system, the category and a creature's side chosen last in a `ChoiceStore`: the app's
     settings on a device (`DeviceChoiceStore`), a map in a test. The keys are Field Guide's own.
+  - What is only on screen (the list's search and filters, Search Everything, the open entry and those left for it)
+    is a `Snapshot`, which `Browser.snapshot` gives as text and a new browser takes back (A2.6). The app hands it to
+    the system through the view model's `SavedStateHandle`, only when the system asks, and it holds no more than the
+    last 50 entries, since the system limits what an app may keep there. Text this version can't read is dropped.
 - `skins/` is plain Kotlin as well: the painted look's data and arithmetic, ported from tabletop-kit's
   `PaintedSkins`. `SkinData` reads the skins file an app writes from its own tables (the kit's
   `skin-data-format.md`, format 1) and refuses anything the format doesn't have: an unknown key or kind that it
