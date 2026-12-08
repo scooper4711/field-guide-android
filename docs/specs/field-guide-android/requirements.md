@@ -48,6 +48,8 @@ on Android, and what Android adds.
   above the list. Opening a match or a category's All closes it, so Back from the entry shows the list. On a
   tablet it takes the list's column and stays while its matches are read. A match doesn't change the category
   chosen, as on the iPad: only a link's Open and Back move the list to another entry's category (R5.3).
+- A2.9 A page's tabs (Overview and Details, Stats and Lore) are Android's own tabs under the entry's name, on the
+  painted panel too, not the iPad's segmented control in the toolbar (Stephen, 2026-12-08).
 - A2.9 A link to an entry or a trait (R5.3, R5.5) shows its page over the open one: on a tablet in a popover at
   the place tapped, under it or over it, whichever has the room, as tall as its page up to 460 by 560 dp, in which
   a longer page scrolls; on a phone, and in any window lower than 600 dp, in a sheet from the foot of the screen.
