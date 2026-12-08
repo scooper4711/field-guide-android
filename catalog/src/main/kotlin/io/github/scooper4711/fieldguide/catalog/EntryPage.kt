@@ -10,6 +10,8 @@ data class EntryPage(
     val details: String = "",
     /** The category the entry is listed in; null for a trait's description, which no list holds. */
     val category: EntryCategory? = null,
+    /** The entry's level, shown over a painted page; null when it has none. */
+    val level: Int? = null,
 ) {
     /**
      * The Details as shown without the user's books: the import leaves a marker where the setting's lore was,

@@ -25,6 +25,13 @@ class PageTemplateTest {
     }
 
     @Test
+    fun aStyleIsLaidOverTheAppsStylesheetAndCannotCloseItsElement() {
+        val document = PageTemplate.document("<p>Hi</p>", style = ":root{--text:#000}</style><script>")
+        assertTrue("""entry.css"><style>:root{--text:#000}<\/style><script></style></head>""" in document, document)
+        assertFalse("<style>" in PageTemplate.document("<p>Hi</p>"))
+    }
+
+    @Test
     fun onlyALinkToTheSamePageIsAnAnchor() {
         assertTrue(PageTemplate.isAnchor("https://appassets.androidplatform.net/#cone"))
         assertFalse(PageTemplate.isAnchor("https://appassets.androidplatform.net/images/a.webp#x"))

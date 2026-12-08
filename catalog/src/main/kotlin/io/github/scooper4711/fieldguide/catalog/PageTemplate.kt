@@ -11,12 +11,15 @@ object PageTemplate {
     const val ORIGIN = "https://appassets.androidplatform.net/"
     private const val SCHEME = "fieldguide:///"
 
-    /** `body` as a page, which scrolls to the element with the id `anchor` once loaded; "" stays at the top. */
-    fun document(body: String, anchor: String = ""): String = hosted(
+    /**
+     * `body` as a page, which scrolls to the element with the id `anchor` once loaded; "" stays at the top. `style`
+     * is a stylesheet laid over the app's, such as a painted panel's colors; "" adds none.
+     */
+    fun document(body: String, anchor: String = "", style: String = ""): String = hosted(
         """
         <!doctype html><html><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <link rel="stylesheet" href="${SCHEME}style/entry.css">${scrolling(to = anchor)}</head>
+        <link rel="stylesheet" href="${SCHEME}style/entry.css">${styled(style)}${scrolling(to = anchor)}</head>
         <body>$body</body></html>
         """.trimIndent(),
     )
@@ -26,6 +29,10 @@ object PageTemplate {
 
     /** Whether a link goes to a heading of the page itself (`#id`), which the web view scrolls to. */
     fun isAnchor(url: String): Boolean = url.startsWith("$ORIGIN#")
+
+    /** The stylesheet in a style element; the app writes it, so it holds no `</style>` to break out with. */
+    private fun styled(style: String): String =
+        if (style.isEmpty()) "" else "<style>${style.replace("</", "<\\/")}</style>"
 
     /**
      * A script that scrolls to `anchor` once the page and its images are laid out. The id goes in percent-encoded,

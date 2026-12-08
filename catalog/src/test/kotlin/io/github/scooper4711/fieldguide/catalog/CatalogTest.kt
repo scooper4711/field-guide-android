@@ -83,6 +83,7 @@ class CatalogTest {
                                 EntryCategory.CLASSES)
         assertEquals(fighter, page)
         assertNull(catalog.page("missing"))
+        assertEquals(3, catalog.page("spell-fireball")?.level)
         assertEquals(EntryCategory.CLASSES, catalog.category("class-fighter"))
         assertNull(catalog.category("missing"))
     }
