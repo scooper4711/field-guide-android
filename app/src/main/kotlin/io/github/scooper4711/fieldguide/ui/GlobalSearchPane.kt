@@ -1,0 +1,59 @@
+package io.github.scooper4711.fieldguide.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import io.github.scooper4711.fieldguide.CatalogViewModel
+import io.github.scooper4711.fieldguide.catalog.GlobalSearch
+
+/** The search across every category of the system: each category's best matches under its name. */
+@Composable
+fun GlobalSearchPane(model: CatalogViewModel, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
+    val search = model.search
+    Column(modifier) {
+        PaneBar(title = "Search ${model.browse.system.title}", onBack = onBack) {
+            FilterChip(
+                selected = search.searchesText,
+                onClick = { model.searchEverything(search.text, !search.searchesText) },
+                label = { Text("Text") },
+                modifier = Modifier.padding(end = 8.dp),
+            )
+        }
+        SearchField(search.text, hint = if (search.searchesText) "Search text" else "Search names") {
+            model.searchEverything(it, search.searchesText)
+        }
+        LazyColumn(Modifier.weight(1f)) {
+            search.groups.forEach { group ->
+                item(key = "group:${group.category.id}") {
+                    GroupTitle(group) { model.chooseCategory(group.category, text = search.text) }
+                }
+                items(group.entries, key = { it.id }) { entry ->
+                    EntryRow(entry, isOpen = entry.id == model.pages.firstOrNull()?.page?.id, model::open)
+                }
+            }
+        }
+    }
+}
+
+/** A category's name and how many matches it has; a tap shows them all in the category's own list. */
+@Composable
+private fun GroupTitle(group: GlobalSearch.Group, onShowAll: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onShowAll), verticalAlignment = Alignment.CenterVertically) {
+        SectionTitle(group.category.title, Modifier.weight(1f))
+        if (group.total > group.entries.size) {
+            Text("All ${group.total}", Modifier.padding(end = 16.dp, top = 12.dp),
+                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
