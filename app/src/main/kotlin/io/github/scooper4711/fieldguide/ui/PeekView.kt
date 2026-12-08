@@ -86,7 +86,7 @@ private fun PeekPage(peek: Peek, model: ScreenModel) {
             }
         }
         HorizontalDivider()
-        PageWebView(peek.html, peek.anchor, onLink = peekLinkFollower(model),
+        PageWebView(PageContent(peek.html, peek.anchor), onLink = peekLinkFollower(model),
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 60.dp))
     }
 }

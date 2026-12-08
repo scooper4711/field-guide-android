@@ -29,9 +29,10 @@ on Android, and what Android adds.
 ## A2 What differs on Android
 
 - A2.1 Back is the system's Back, by gesture or button, and the arrow above a page: it closes a popover, then goes
-  back to each entry left (R5.3), by a link, in the list or in a search, on the tab it was left on and in its
-  category's list, with that category in view in the sidebar. With no entry left, a phone goes from the page to the
-  list, then to the sidebar, and then leaves the app; a tablet, which shows all three, leaves the app.
+  back to each entry left (R5.3), by a link, in the list or in a search, on the tab it was left on, as far down the
+  page as its reader was, and in its category's list, with that category in view in the sidebar. With no entry left,
+  a phone goes from the page to the list, then to the sidebar, and then leaves the app; a tablet, which shows all
+  three, leaves the app.
 - A2.2 A phone shows one screen at a time. A tablet shows three columns when it is at least 900 dp wide, and the
   list and the page side by side when it is narrower.
 - A2.3 The app follows the device's light or dark setting. A painted page follows its skin's.

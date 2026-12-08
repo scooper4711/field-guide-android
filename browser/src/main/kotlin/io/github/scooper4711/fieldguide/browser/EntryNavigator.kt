@@ -6,9 +6,10 @@ package io.github.scooper4711.fieldguide.browser
  */
 class EntryNavigator {
     /**
-     * An entry as it shows or as it was left: which, on which tab, at which heading. No tab is the page's first.
+     * An entry as it shows or as it was left: which, on which tab, at which heading, and how far its reader had
+     * scrolled, as the page's view counts it. No tab is the page's first.
      */
-    data class Visit(val id: String, val tab: EntryTab? = null, val anchor: String = "")
+    data class Visit(val id: String, val tab: EntryTab? = null, val anchor: String = "", val scroll: Int = 0)
 
     var current: Visit? = null
         private set
@@ -30,7 +31,12 @@ class EntryNavigator {
 
     /** Notes the tab the entry that shows was turned to, so Back returns to it there. */
     fun showTab(tab: EntryTab) {
-        current = current?.copy(tab = tab, anchor = "")
+        current = current?.copy(tab = tab, anchor = "", scroll = 0)
+    }
+
+    /** Notes how far the entry that shows is scrolled, so Back returns to it there. */
+    fun scrolled(to: Int) {
+        current = current?.copy(scroll = to)
     }
 
     /** Back to the entry left last, as it was left; null, with no entry showing, when none was. */

@@ -40,8 +40,10 @@ flowchart LR
   - `Choices` keeps the system, the category and a creature's side chosen last in a `ChoiceStore`: the app's
     settings on a device (`DeviceChoiceStore`), a map in a test. The keys are Field Guide's own.
 - `app/` is the Android app: `CatalogViewModel` keeps the `Browser` across the activity's restarts, `ScreenModel`
-  gives its state to the Compose screens (Material 3), and the web view shows the pages. The web view notes where
-  it was touched last, which is where a tapped link is: no script on the page reports it, as the iPad's does.
+  gives its state to the Compose screens (Material 3), and the web view shows the pages. The web view notes where it
+  was touched last, which is where a tapped link is: no script on the page reports it, as the iPad's does. It also
+  tells the browser how far the open page is scrolled, which the navigator keeps with the entry, and scrolls a page
+  that Back returns to once it is laid out.
 
 ## The catalog's files
 

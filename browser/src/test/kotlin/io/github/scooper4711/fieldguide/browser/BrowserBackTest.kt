@@ -97,6 +97,27 @@ class BrowserBackTest {
     }
 
     @Test
+    fun backReturnsToThePlaceTheReaderHadScrolledTo() = browserTest {
+        browser.follow("entry:${SampleEntries.FIGHTER}#key-attribute")
+        settle()
+        assertEquals("key-attribute", browser.page.value?.anchor)
+        browser.scrolled(to = 480)
+        assertEquals(0, browser.page.value?.scroll, "scrolling redraws nothing")
+
+        browser.open(SampleEntries.FIREBALL)
+        settle()
+        assertEquals(OpenPage(browser.page.value!!.page), browser.page.value, "a chosen entry opens at its top")
+
+        browser.back()
+        settle()
+        assertEquals("Fighter", pageName)
+        assertEquals(OpenPage(browser.page.value!!.page, scroll = 480), browser.page.value, "there, not at the heading")
+
+        browser.showTab(EntryTab.DETAILS)
+        assertEquals(0, browser.page.value?.scroll)
+    }
+
+    @Test
     fun backReturnsToTheTabTheEntryWasLeftOn() = browserTest {
         browser.follow("entry:${SampleEntries.FIGHTER}#key-attribute")
         settle()

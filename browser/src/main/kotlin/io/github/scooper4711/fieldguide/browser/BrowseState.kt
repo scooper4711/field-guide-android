@@ -31,8 +31,16 @@ data class BrowseState(
     val results: List<EntrySummary> = emptyList(),
 )
 
-/** A page the user opened, with what it shows: which of its tabs, and the heading it opened at. */
-data class OpenPage(val page: EntryPage, val tab: EntryTab = EntryTab.OVERVIEW, val anchor: String = "") {
+/**
+ * A page the user opened, with what it shows: which of its tabs, and where it opens: at a heading, or as far down
+ * as its reader had scrolled when they left it (`scroll`, as the page's view counts it; 0 is the top).
+ */
+data class OpenPage(
+    val page: EntryPage,
+    val tab: EntryTab = EntryTab.OVERVIEW,
+    val anchor: String = "",
+    val scroll: Int = 0,
+) {
     /** The page's tabs; none when it has one side only. */
     val tabs: List<EntryTab> get() = PageTabs(page).tabs
 

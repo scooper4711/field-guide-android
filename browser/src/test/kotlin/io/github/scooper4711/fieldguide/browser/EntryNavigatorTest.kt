@@ -44,6 +44,20 @@ class EntryNavigatorTest {
     }
 
     @Test
+    fun anEntryLeftScrolledComesBackThereAndATurnedTabStartsAtItsTop() {
+        navigator.scrolled(to = 300)
+        assertNull(navigator.current)
+
+        navigator.choose("goblin")
+        navigator.scrolled(to = 300)
+        navigator.choose("ogre")
+        assertEquals(Visit("goblin", scroll = 300), navigator.goBack())
+
+        navigator.showTab(EntryTab.LORE)
+        assertEquals(Visit("goblin", EntryTab.LORE), navigator.current)
+    }
+
+    @Test
     fun turningATabDropsTheHeadingAndWithoutAnEntryDoesNothing() {
         navigator.showTab(EntryTab.DETAILS)
         assertNull(navigator.current)
