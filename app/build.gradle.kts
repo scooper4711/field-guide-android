@@ -88,6 +88,15 @@ val catalogAssets = tasks.register<CatalogAssets>("catalogAssets") {
     output = layout.buildDirectory.dir("catalogAssets")
 }
 
+/**
+ * The release key, from outside the repo: the keystore's path and its password in the environment, as the release
+ * workflow's secrets give them and `make release` reads them from the login keychain (scripts/make-release-key.sh
+ * made both). A PKCS12 keystore has one password for the store and the key. Without them a release build is unsigned,
+ * as CI's is.
+ */
+val releaseKeystore = providers.environmentVariable("FIELD_GUIDE_KEYSTORE")
+val releaseKeystorePassword = providers.environmentVariable("FIELD_GUIDE_KEYSTORE_PASSWORD")
+
 android {
     namespace = "io.github.scooper4711.fieldguide"
     compileSdk {
@@ -101,6 +110,26 @@ android {
         versionCode = commitCount.get()
         versionName = providers.fileContents(rootProject.layout.projectDirectory.file("VERSION"))
             .asText.get().trim()
+    }
+
+    signingConfigs {
+        if (releaseKeystore.isPresent) {
+            create("release") {
+                storeFile = file(releaseKeystore.get())
+                storePassword = releaseKeystorePassword.get()
+                keyAlias = "field-guide"
+                keyPassword = releaseKeystorePassword.get()
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 
     buildFeatures { compose = true }

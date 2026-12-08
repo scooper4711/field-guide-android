@@ -40,6 +40,10 @@ jobs:
       - name: Lint and build the app with the sample catalog
         run: ./gradlew :app:lintDebug :app:assembleDebug -PfieldGuide=sample --console=plain
 
+      # Unsigned, from the sample: R8 shrinks the app the way a release does, and fails here on what it would break.
+      - name: Build a release with the sample catalog
+        run: ./gradlew :app:assembleRelease -PfieldGuide=sample --console=plain
+
       - name: Keep the reports of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
