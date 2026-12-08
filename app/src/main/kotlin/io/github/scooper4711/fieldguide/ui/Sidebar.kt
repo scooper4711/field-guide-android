@@ -38,9 +38,12 @@ import io.github.scooper4711.fieldguide.ui.skin.LocalStylePicker
 import io.github.scooper4711.fieldguide.ui.skin.StylePicker
 import kotlinx.coroutines.flow.first
 
-/** Pathfinder or Starfinder, the search across everything, the categories and About. */
+/**
+ * Pathfinder or Starfinder, the search across everything, the categories and About. `onChosen` follows a choice
+ * that changes what the list shows.
+ */
 @Composable
-fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier) {
+fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onChosen: () -> Unit = {}) {
     var showsAbout by rememberSaveable { mutableStateOf(false) }
     val browse = model.browse
     Column(modifier.padding(horizontal = 8.dp)) {
@@ -49,7 +52,10 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier) {
             label = { Text("Search Everything") },
             icon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
             selected = model.search.isOpen,
-            onClick = model.browser::openSearch,
+            onClick = {
+                model.browser.openSearch()
+                onChosen()
+            },
         )
         val place = rememberLazyListState()
         // A link can show an entry of a category that is further down than the sidebar shows: bring it into view.
@@ -66,7 +72,10 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier) {
                     label = { Text(category.title) },
                     icon = { CategoryIcon(category, browse.system) },
                     selected = category == browse.category && !model.search.isOpen,
-                    onClick = { model.browser.chooseCategory(category) },
+                    onClick = {
+                        model.browser.chooseCategory(category)
+                        onChosen()
+                    },
                 )
             }
         }

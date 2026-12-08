@@ -28,3 +28,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A deity or a creature with a description shows it on a Lore tab; a creature's Stats or Lore choice is remembered
 - About shows Paizo's notices and has links to the Community Use Policy, paizo.com, the author and the privacy
   policy
+- A tablet held upright shows the list and the page side by side, with the categories a tap away
