@@ -6,6 +6,7 @@ import kotlin.io.path.deleteIfExists
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class CatalogCheckTest {
     @Test
@@ -48,6 +49,27 @@ class CatalogCheckTest {
     }
 
     @Test
+    fun aCatalogWithoutASchemaNumberAsksForAFreshImport() {
+        val report = withCatalog(SampleEntries.all, CatalogCheck::report, schemaVersion = 0)
+        assertEquals(1, report.size, report.toString())
+        assertTrue(report.single().startsWith("The catalog has no schema number"), report.toString())
+    }
+
+    @Test
+    fun aCatalogOfAnotherSchemaNamesBothNumbers() {
+        val report = withCatalog(SampleEntries.all, CatalogCheck::report, schemaVersion = 2)
+        assertEquals(listOf(CatalogCheck.schemaProblem(2)), report)
+        assertTrue("schema is 2, and the app reads ${Catalog.SCHEMA}" in report.single(), report.toString())
+    }
+
+    @Test
+    fun theSampleCatalogHasTheSchemaTheAppReads() {
+        val version = withCatalog(SampleEntries.all, { path -> Catalog(path).use { it.schemaVersion() } })
+        assertEquals(Catalog.SCHEMA, version)
+        assertEquals(null, CatalogCheck.schemaProblem(Catalog.SCHEMA))
+    }
+
+    @Test
     fun aMissingCatalogSaysHowToMakeOne() {
         val report = CatalogCheck.report("/nowhere/Generated/catalog.sqlite")
         assertEquals(listOf("No catalog at /nowhere/Generated/catalog.sqlite: run `make import` in the field-guide " +
@@ -55,14 +77,18 @@ class CatalogCheckTest {
     }
 
     private fun vocabulary(entries: List<SampleEntry>): CatalogVocabulary =
-        withCatalog(entries) { path -> Catalog(path).use { it.vocabulary() } }
+        withCatalog(entries, { path -> Catalog(path).use { it.vocabulary() } })
 
-    /** What `read` makes of a catalog file holding `entries`, which is deleted afterward. */
-    private fun <Result> withCatalog(entries: List<SampleEntry>, read: (String) -> Result): Result {
+    /** What `read` makes of a catalog file holding `entries`, of schema `schemaVersion`, deleted afterward. */
+    private fun <Result> withCatalog(
+        entries: List<SampleEntry>,
+        read: (String) -> Result,
+        schemaVersion: Int = Catalog.SCHEMA,
+    ): Result {
         val folder = createTempDirectory("catalog-check")
         val path = folder.resolve("catalog.sqlite")
         try {
-            SampleCatalog.write(path.absolutePathString(), entries)
+            SampleCatalog.write(path.absolutePathString(), entries, schemaVersion = schemaVersion)
             return read(path.absolutePathString())
         } finally {
             path.deleteIfExists()

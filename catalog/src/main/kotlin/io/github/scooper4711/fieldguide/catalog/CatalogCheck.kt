@@ -30,11 +30,25 @@ object CatalogCheck {
         if (!File(path).isFile) {
             return listOf("No catalog at $path: run `make import` in the field-guide checkout first")
         }
-        val problems = try {
-            Catalog(path).use { problems(it.vocabulary()) }
+        return try {
+            Catalog(path).use(::problemsIn)
         } catch (failure: CatalogException) {
-            return listOf("${failure.message}: ${failure.cause?.message}")
+            listOf("${failure.message}: ${failure.cause?.message}")
         }
+    }
+
+    /** Why a catalog of schema `version` can't be read by this app, or null when it can. */
+    fun schemaProblem(version: Int): String? = when (version) {
+        Catalog.SCHEMA -> null
+        0 -> "The catalog has no schema number: it was imported before Field Guide wrote one. " +
+            "Run `make import` in the field-guide checkout again."
+        else -> "The catalog's schema is $version, and the app reads ${Catalog.SCHEMA}: build with the Field Guide " +
+            "version it was written for, or port the change and raise Catalog.SCHEMA."
+    }
+
+    private fun problemsIn(catalog: Catalog): List<String> {
+        schemaProblem(catalog.schemaVersion())?.let { return listOf(it) }
+        val problems = problems(catalog.vocabulary())
         return if (problems.isEmpty()) problems else problems + ADVICE
     }
 
