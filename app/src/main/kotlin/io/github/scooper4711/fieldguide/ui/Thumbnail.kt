@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.browser.Initials
 import io.github.scooper4711.fieldguide.catalog.EntrySummary
@@ -50,13 +51,20 @@ fun Thumbnail(entry: EntrySummary, modifier: Modifier = Modifier) {
 private fun InitialsDisc(name: String, modifier: Modifier) {
     Box(modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center) {
-        Text(Initials.of(name), color = MaterialTheme.colorScheme.onSecondaryContainer,
+        // Sized with the disc, not the reader's font size, so two wide letters stay inside it; and silent, since
+        // the row reads the whole name.
+        Text(Initials.of(name), Modifier.clearAndSetSemantics {},
+             color = MaterialTheme.colorScheme.onSecondaryContainer,
+             fontSize = with(LocalDensity.current) { LETTERS.toSp() },
              style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
 /** How large a list shows a picture. */
 private val SIDE = 40.dp
+
+/** How tall the initials are in a disc of that size. */
+private val LETTERS = 14.dp
 
 /**
  * The lists' pictures, decoded at about the size they are shown and kept while they fit in an eighth of the app's
