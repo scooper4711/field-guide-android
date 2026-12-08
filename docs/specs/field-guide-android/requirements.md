@@ -56,6 +56,8 @@ on Android, and what Android adds.
   it to an entry opens that entry in full, and one to a trait shows the trait in its place.
 - A2.10 A trait's description shows only so, with Done where an entry has Open, not as a page of its own. So Back
   has no pages followed to go through (R5.3), only entries.
+- A2.11 A page's tabs (Overview and Details, Stats and Lore) are Android's own tabs under the entry's name, on the
+  painted panel too, not the iPad's segmented control in the toolbar (Stephen, 2026-12-08).
 
 ## A3 The catalog
 
