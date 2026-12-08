@@ -30,8 +30,18 @@ internal class EverythingSearch(
         mutableState.value = state.value.copy(isOpen = true)
     }
 
+    /** Opens the search ready for typing, as a keyboard shortcut does. */
+    fun openForTyping() {
+        mutableState.value = state.value.copy(isOpen = true, wantsFocus = true)
+    }
+
     fun close() {
-        mutableState.value = state.value.copy(isOpen = false)
+        mutableState.value = state.value.copy(isOpen = false, wantsFocus = false)
+    }
+
+    /** Notes that the search's field has the keyboard's input now. */
+    fun focused() {
+        mutableState.value = state.value.copy(wantsFocus = false)
     }
 
     /** Drops the matches, which are of the system left. */

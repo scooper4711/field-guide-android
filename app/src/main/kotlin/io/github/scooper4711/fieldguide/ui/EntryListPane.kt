@@ -158,11 +158,11 @@ private fun PaneTitle(title: String, subtitle: String, modifier: Modifier) {
 }
 
 @Composable
-fun SearchField(text: String, hint: String, onText: (String) -> Unit) {
+fun SearchField(text: String, hint: String, modifier: Modifier = Modifier, onText: (String) -> Unit) {
     OutlinedTextField(
         value = text,
         onValueChange = onText,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         placeholder = { Text(hint) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {

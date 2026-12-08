@@ -3,4 +3,9 @@
     <string name="app_name">Field Guide</string>
     <!-- The button that opens the sidebar where it is hidden. -->
     <string name="categories">Categories</string>
+    <!-- The keyboard shortcuts, as the system lists them. -->
+    <string name="shortcut_search_everything">Search Everything</string>
+    <string name="shortcut_back">Back</string>
+    <string name="shortcut_pathfinder" translatable="false">Pathfinder</string>
+    <string name="shortcut_starfinder" translatable="false">Starfinder</string>
 </resources>

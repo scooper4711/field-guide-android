@@ -261,6 +261,11 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
 
     fun openSearch() = everything.open()
 
+    /** Opens Search Everything with its field ready for typing. */
+    fun searchFromKeyboard() = everything.openForTyping()
+
+    fun searchFocused() = everything.focused()
+
     fun closeSearch() = everything.close()
 
     fun searchEverything(text: String, searchesText: Boolean) = everything.look(text, searchesText)

@@ -12,8 +12,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.catalog.GlobalSearch
@@ -33,7 +37,15 @@ fun GlobalSearchPane(
     val open = if (onBack != null) model.browser::openMatch else model.browser::open
     Column(modifier) {
         PaneBar(title = "Search ${model.browse.system.title}", onBack = onBack, onCategories = onCategories)
-        SearchField(search.text, hint = if (search.searchesText) "Search text" else "Search names") {
+        val field = remember { FocusRequester() }
+        LaunchedEffect(search.wantsFocus) {
+            if (search.wantsFocus) {
+                field.requestFocus()
+                model.browser.searchFocused()
+            }
+        }
+        val hint = if (search.searchesText) "Search text" else "Search names"
+        SearchField(search.text, hint, Modifier.focusRequester(field)) {
             model.browser.searchEverything(it, search.searchesText)
         }
         SearchTextToo(search.searchesText) { model.browser.searchEverything(search.text, it) }

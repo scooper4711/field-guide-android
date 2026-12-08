@@ -55,6 +55,8 @@ data class SearchState(
     /** When true, the entries' whole text is searched instead of their names. */
     val searchesText: Boolean = false,
     val groups: List<GlobalSearch.Group> = emptyList(),
+    /** Whether the search's field is to take the keyboard's input, until it has. */
+    val wantsFocus: Boolean = false,
 ) {
     /** The same search in one category's list, for a group's "All": the list then shows what the group counted. */
     val listQuery: EntryQuery get() = EntryQuery(text = text, searchesText = searchesText)
