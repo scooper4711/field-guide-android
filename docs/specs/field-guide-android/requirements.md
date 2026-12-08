@@ -46,8 +46,13 @@ on Android, and what Android adds.
   above the list. Opening a match or a category's All closes it, so Back from the entry shows the list. On a
   tablet it takes the list's column and stays while its matches are read. A match doesn't change the category
   chosen, as on the iPad: only a link's Open and Back move the list to another entry's category (R5.3).
-- A2.9 A trait's description shows in a dialog over the page, not as a page of its own, so Back has no pages
-  followed to go through (R5.3), only entries.
+- A2.9 A link to an entry or a trait (R5.3, R5.5) shows its page over the open one: on a tablet in a popover at
+  the place tapped, under it or over it, whichever has the room, as tall as its page up to 460 by 560 dp, in which
+  a longer page scrolls; on a phone in a sheet from the foot of the screen. A tap outside it or Back closes it.
+  An entry's has Open, which shows the entry in full as the link names it (its Details, a heading). A link inside
+  it to an entry opens that entry in full, and one to a trait shows the trait in its place.
+- A2.10 A trait's description shows only so, with Done where an entry has Open, not as a page of its own. So Back
+  has no pages followed to go through (R5.3), only entries.
 
 ## A3 The catalog
 

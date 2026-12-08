@@ -40,9 +40,11 @@ fun FieldGuideScreen(holder: CatalogViewModel = viewModel()) {
 @Composable
 private fun Panes(model: ScreenModel) {
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-        if (maxWidth >= sideBySideWidth) SideBySide(model) else OneAtATime(model)
+        val isSideBySide = maxWidth >= sideBySideWidth
+        if (isSideBySide) SideBySide(model) else OneAtATime(model)
+        // A linked page shows beside its link where there is room for it, else in a sheet.
+        model.peek?.let { if (isSideBySide) PeekPopover(it, model) else PeekSheet(it, model) }
     }
-    model.trait?.let { TraitDialog(it, onLink = linkFollower(model), onDismiss = model.browser::closeTrait) }
 }
 
 /** A tablet in landscape: the sidebar, the list and the page in three columns. */

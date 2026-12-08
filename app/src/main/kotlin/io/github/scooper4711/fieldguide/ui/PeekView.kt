@@ -1,0 +1,116 @@
+package io.github.scooper4711.fieldguide.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import io.github.scooper4711.fieldguide.browser.Peek
+import io.github.scooper4711.fieldguide.browser.PeekPlacement
+
+/** The most a link's popover measures, as on the iPad. */
+private val peekWidth = 460.dp
+private val peekHeight = 560.dp
+
+/** How far a popover keeps from the place tapped, so the link stays readable, and from the window's edges. */
+private val peekGap = 16.dp
+
+/**
+ * A linked page in a popover beside the place its link was tapped, as tall as its page up to a limit. A tap
+ * outside it or Back closes it.
+ */
+@Composable
+fun PeekPopover(peek: Peek, model: ScreenModel) {
+    val placement = placement(model.linkPlace, LocalWindowInfo.current.containerSize, LocalDensity.current)
+    val position = remember(placement) { PeekPosition(placement) }
+    Popup(position, onDismissRequest = model.browser::closePeek, properties = PopupProperties(focusable = true)) {
+        val size = with(LocalDensity.current) { placement.size.width.toDp() to placement.size.height.toDp() }
+        Surface(Modifier.widthIn(max = size.first).heightIn(max = size.second), shape = MaterialTheme.shapes.large,
+                tonalElevation = 3.dp, shadowElevation = 8.dp) {
+            PeekPage(peek, model)
+        }
+    }
+}
+
+/** A linked page in a sheet from the foot of the screen, where a popover has no room: on a phone. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PeekSheet(peek: Peek, model: ScreenModel) {
+    // The page scrolls by itself, so a drag inside the sheet mustn't move the sheet: it opens whole, and a tap
+    // above it or Back closes it.
+    val whole = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
+    ModalBottomSheet(
+        onDismissRequest = model.browser::closePeek,
+        sheetState = whole,
+        sheetGesturesEnabled = false,
+        dragHandle = null,
+    ) {
+        PeekPage(peek, model)
+    }
+}
+
+/** The page, under a bar with Open for an entry. A trait's description has no page to open, so its bar closes it. */
+@Composable
+private fun PeekPage(peek: Peek, model: ScreenModel) {
+    Column {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
+            if (peek.opens) {
+                TextButton(onClick = model.browser::openPeek) { Text("Open") }
+            } else {
+                TextButton(onClick = model.browser::closePeek) { Text("Done") }
+            }
+        }
+        HorizontalDivider()
+        PageWebView(peek.html, peek.anchor, onLink = peekLinkFollower(model),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 60.dp))
+    }
+}
+
+@Composable
+private fun placement(tap: IntOffset, window: IntSize, density: Density): PeekPlacement =
+    remember(tap, window, density) { density.placement(tap, window) }
+
+private fun Density.placement(tap: IntOffset, window: IntSize) = PeekPlacement(
+    tap = PeekPlacement.Point(tap.x, tap.y),
+    window = PeekPlacement.Size(window.width, window.height),
+    limit = PeekPlacement.Size(peekWidth.roundToPx(), peekHeight.roundToPx()),
+    gap = peekGap.roundToPx(),
+)
+
+/** Puts the popover where its placement says, whatever it measures as its page loads. */
+private class PeekPosition(private val placement: PeekPlacement) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val corner = placement.corner(PeekPlacement.Size(popupContentSize.width, popupContentSize.height))
+        return IntOffset(corner.x, corner.y)
+    }
+}
