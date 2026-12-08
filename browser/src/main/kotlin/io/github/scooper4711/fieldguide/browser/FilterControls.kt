@@ -32,12 +32,6 @@ enum class FacetControl {
             return others + fields
         }
 
-        /** What a menu says of its choices: "Any" while nothing is chosen, the value when one is, else how many. */
-        fun menuLabel(chosen: Set<String>): String = when (chosen.size) {
-            0 -> "Any"
-            1 -> chosen.first()
-            else -> "${chosen.size} Chosen"
-        }
     }
 }
 

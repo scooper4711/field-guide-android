@@ -35,13 +35,6 @@ class FilterControlsTest {
     }
 
     @Test
-    fun aMenusLabelIsAnyTheOneValueChosenOrHowManyAre() {
-        assertEquals("Any", FacetControl.menuLabel(emptySet()))
-        assertEquals("Medium", FacetControl.menuLabel(setOf("Medium")))
-        assertEquals("2 Chosen", FacetControl.menuLabel(setOf("Medium", "Small")))
-    }
-
-    @Test
     fun facetsWithAFieldComeLastAndTheRestKeepTheirOrder() {
         // Rarity has 4 values (pills), size 8 (a menu), traits 16 (a field); source has none.
         val options = FacetOptions(creatures, listOf(Facet.RARITY, Facet.TRAITS, Facet.SOURCE, Facet.SIZE))
