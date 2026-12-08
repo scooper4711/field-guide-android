@@ -42,7 +42,7 @@ object SkinCheck {
         }
         if (art.isEmpty()) return emptyList()
         return painted.flatMap { id ->
-            missingFaces(catalog, id) + framedFaces(catalog, id) + unreadablePages(catalog, id) +
+            missingFaces(catalog, id) + undrawableFaces(catalog, id) + unreadablePages(catalog, id) +
                 missingArt(catalog, id, art)
         }
     }
@@ -53,11 +53,24 @@ object SkinCheck {
             .map { "The ${id.rawName} skin has no face for \"${it.rawName}\", which the app draws" }
     }
 
-    /** The app draws no frames yet: none of the faces it paints has one today. Port the kit's frames first. */
-    private fun framedFaces(catalog: SkinCatalog, id: SkinId): List<String> {
+    /**
+     * What the app doesn't draw yet, as none of the faces it paints has it today: frames, words placed in an area
+     * (a standing's) and paint that runs under the system's bars. Port the kit's drawing of it first.
+     */
+    private val undrawable = listOf<Pair<String, (SkinFace) -> Boolean>>(
+        "a frame" to { it.frame != null },
+        "words placed in an area" to { it.wordsArea != null },
+        "paint that runs under the system's bars" to { it.runsUnderSafeArea },
+    )
+
+    private fun undrawableFaces(catalog: SkinCatalog, id: SkinId): List<String> {
         val faces = catalog.tables[id]?.faces.orEmpty()
-        return SkinSlot.drawn(id).filter { faces[it]?.frame != null }
-            .map { "The ${id.rawName} skin's face for \"${it.rawName}\" has a frame, which the app can't draw yet" }
+        return SkinSlot.drawn(id).flatMap { slot ->
+            val face = faces[slot] ?: return@flatMap emptyList()
+            undrawable.filter { (_, has) -> has(face) }.map { (what, _) ->
+                "The ${id.rawName} skin's face for \"${slot.rawName}\" has $what, which the app can't draw yet"
+            }
+        }
     }
 
     /**

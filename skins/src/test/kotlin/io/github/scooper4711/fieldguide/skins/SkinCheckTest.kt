@@ -1,6 +1,7 @@
 package io.github.scooper4711.fieldguide.skins
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -53,6 +54,20 @@ class SkinCheckTest {
     }
 
     @Test
+    fun refusesWordsInAnAreaAndPaintUnderTheBars() {
+        val changes = mapOf(
+            "wordsArea" to Json.parseToJsonElement("""{"x": 1, "y": 2, "width": 3, "height": 4}"""),
+            "runsUnderSafeArea" to JsonPrimitive(true),
+        )
+        writeSkins(parchment = drawn, starship = drawn + "fieldGuideHeading", changes = changes)
+        writeArt("fixture-front", "fixture-row")
+        val report = SkinCheck.report(folder)
+        val level = "The parchment skin's face for \"level\" has"
+        assertTrue("$level words placed in an area, which the app can't draw yet" in report, "$report")
+        assertTrue("$level paint that runs under the system's bars, which the app can't draw yet" in report)
+    }
+
+    @Test
     fun refusesAPageWhoseInkDoesNotReadOnItsPanel() {
         writeSkins(parchment = drawn, starship = drawn + "fieldGuideHeading", ground = "#808080")
         writeArt("fixture-front", "fixture-rail", "fixture-stud-inside", "fixture-row", "fixture-ring", "fixture-stud")
@@ -90,13 +105,14 @@ class SkinCheckTest {
 
     /**
      * The format fixture with, in each skin, a face of its own under every slot named, without its frame unless
-     * [framed] says so, and on [ground] when one is given.
+     * [framed] says so, on [ground] when one is given, and with the [changes] to its keys.
      */
     private fun writeSkins(
         parchment: List<String>,
         starship: List<String>,
         framed: Boolean = false,
         ground: String? = null,
+        changes: Map<String, JsonElement> = emptyMap(),
     ) {
         val root = Json.parseToJsonElement(fixture("skin-format.json")).jsonObject
         val faces = root.getValue("skins").jsonObject.getValue("parchment").jsonObject.getValue("faces").jsonObject
@@ -104,7 +120,9 @@ class SkinCheckTest {
             val face = faces.getValue(name).jsonObject
             val frame = if (framed) face.getValue("frame") else JsonNull
             val grounds = ground?.let { mapOf("ground" to JsonPrimitive(it)) }.orEmpty()
-            return JsonObject(face + ("frame" to frame) + grounds)
+            // The fixture's row has every field the app doesn't draw yet: the app's faces have none of them.
+            val drawable = mapOf("frame" to frame, "wordsArea" to JsonNull, "runsUnderSafeArea" to JsonPrimitive(false))
+            return JsonObject(face + drawable + grounds + changes)
         }
         // The row names pictures, and its ink reads on its ground.
         fun table(slots: List<String>, face: String) =

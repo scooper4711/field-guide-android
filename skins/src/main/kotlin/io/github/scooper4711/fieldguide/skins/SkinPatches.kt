@@ -96,6 +96,9 @@ object SkinPatches {
     /** What a tile may be short of a whole one and still not need another: rounding, not a sliver. */
     private const val EPSILON = 1e-6
 
-    /** A guard against a piece's middle a pixel wide repeated across a whole screen. */
-    private const val MOST_TILES = 2048
+    /**
+     * A guard against a piece's middle a pixel wide repeated across a whole screen: at most this many tiles along an
+     * axis, so a layer draws no more than its square. Starship's panel on a tablet has 31 by 24.
+     */
+    private const val MOST_TILES = 256
 }
