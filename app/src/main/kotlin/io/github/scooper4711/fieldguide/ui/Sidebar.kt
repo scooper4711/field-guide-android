@@ -1,12 +1,16 @@
 package io.github.scooper4711.fieldguide.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.SegmentedButton
@@ -18,14 +22,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.catalog.GameSystem
+import io.github.scooper4711.fieldguide.skins.SkinStyle
+import io.github.scooper4711.fieldguide.ui.skin.LocalStylePicker
+import io.github.scooper4711.fieldguide.ui.skin.StylePicker
 import kotlinx.coroutines.flow.first
 
 /** Pathfinder or Starfinder, the search across everything, the categories and About. */
@@ -60,9 +69,38 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier) {
                 )
             }
         }
-        TextButton(onClick = { showsAbout = true }) { Text("About Field Guide") }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { showsAbout = true }, Modifier.weight(1f)) { Text("About Field Guide") }
+            StyleMenu(LocalStylePicker.current)
+        }
     }
-    if (showsAbout) AboutDialog(onDismiss = { showsAbout = false })
+    if (showsAbout) SystemLook { AboutDialog(onDismiss = { showsAbout = false }) }
+}
+
+/** Painted or Flat, offered only when a painted skin's art is all there: Field Guide's `StylePicker`. */
+@Composable
+private fun StyleMenu(picker: StylePicker) {
+    if (!picker.isOffered) return
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { isOpen = true }) { Text("Style: ${picker.chosen.title}") }
+        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            SkinStyle.entries.forEach { style ->
+                DropdownMenuItem(
+                    text = { Text(style.title) },
+                    onClick = {
+                        isOpen = false
+                        picker.choose(style)
+                    },
+                    trailingIcon = {
+                        if (style == picker.chosen) {
+                            Icon(painterResource(R.drawable.ic_check), contentDescription = "Chosen")
+                        }
+                    },
+                )
+            }
+        }
+    }
 }
 
 /** Whether the row at `index` shows from its top to its foot. */

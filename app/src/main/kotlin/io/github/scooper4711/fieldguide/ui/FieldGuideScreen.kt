@@ -1,6 +1,8 @@
 package io.github.scooper4711.fieldguide.ui
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -15,11 +17,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.scooper4711.fieldguide.CatalogViewModel
+import io.github.scooper4711.fieldguide.skins.SkinSlot
+import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
+import io.github.scooper4711.fieldguide.ui.skin.LocalStylePicker
+import io.github.scooper4711.fieldguide.ui.skin.Skin
+import io.github.scooper4711.fieldguide.ui.skin.SkinInked
+import io.github.scooper4711.fieldguide.ui.skin.StylePicker
+import io.github.scooper4711.fieldguide.ui.skin.skinFace
 
 /** From this width the sidebar, the list and the page show side by side, as on the iPad. */
 private val sideBySideWidth = 900.dp
@@ -30,13 +44,47 @@ private val popoverHeight = 600.dp
 @Composable
 fun FieldGuideScreen(holder: CatalogViewModel = viewModel()) {
     val model = rememberScreenModel(holder.browser)
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        val failure = model.failure
-        when {
-            failure != null -> Notice(failure)
-            model.browse.isLoading -> Loading()
-            else -> Panes(model)
+    val system = model.browse.system
+    val skin = remember(holder.style, system) { holder.skins.skin(holder.style, system) }
+    val styles = StylePicker(holder.skins.offersStyle, holder.style, holder::chooseStyle)
+    CompositionLocalProvider(LocalSkin provides skin, LocalStylePicker provides styles) {
+        Background(skin) {
+            val failure = model.failure
+            when {
+                failure != null -> Notice(failure)
+                model.browse.isLoading -> Loading()
+                else -> Panes(model)
+            }
         }
+    }
+}
+
+/**
+ * The skin's background behind every pane, under the system's bars too, with its ink for what lies on it: Field
+ * Guide's `skinScreen`. The app's own in Flat.
+ */
+@Composable
+private fun Background(skin: Skin, content: @Composable () -> Unit) {
+    val face = skin.face(SkinSlot.BACKGROUND)
+    SystemBarIcons(isLight = face?.isDark?.not())
+    if (face == null) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+    } else {
+        Box(Modifier.fillMaxSize().skinFace(face, skin.pictures)) { SkinInked(face, content) }
+    }
+}
+
+/** Dark icons in the system's bars over a light background, light ones over a dark; null follows the device. */
+@Composable
+private fun SystemBarIcons(isLight: Boolean?) {
+    val view = LocalView.current
+    val isDeviceLight = !isSystemInDarkTheme()
+    if (view.isInEditMode) return
+    SideEffect {
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        val bars = WindowCompat.getInsetsController(window, view)
+        bars.isAppearanceLightStatusBars = isLight ?: isDeviceLight
+        bars.isAppearanceLightNavigationBars = isLight ?: isDeviceLight
     }
 }
 
