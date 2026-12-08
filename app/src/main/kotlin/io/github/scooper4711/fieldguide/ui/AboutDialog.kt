@@ -37,7 +37,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
     var shown by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.about_done)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
         title = { Text(stringResource(R.string.app_name)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -117,7 +117,7 @@ private fun OutsideLink(label: Int, address: Int) {
 private fun LicenseDialog(title: String, text: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.about_done)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
         title = { Text(title) },
         text = {
             Text(text, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall)

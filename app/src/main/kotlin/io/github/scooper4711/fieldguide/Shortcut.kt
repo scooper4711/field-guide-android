@@ -10,8 +10,8 @@ import io.github.scooper4711.fieldguide.catalog.GameSystem
 
 /** What a hardware keyboard does with Ctrl: the Mac app's Go menu, with Ctrl for Command. */
 enum class Shortcut(private val keyCode: Int, @StringRes private val title: Int) {
-    SEARCH_EVERYTHING(KeyEvent.KEYCODE_F, R.string.shortcut_search_everything),
-    BACK(KeyEvent.KEYCODE_LEFT_BRACKET, R.string.shortcut_back),
+    SEARCH_EVERYTHING(KeyEvent.KEYCODE_F, R.string.search_everything),
+    BACK(KeyEvent.KEYCODE_LEFT_BRACKET, R.string.back),
     PATHFINDER(KeyEvent.KEYCODE_1, R.string.shortcut_pathfinder),
     STARFINDER(KeyEvent.KEYCODE_2, R.string.shortcut_starfinder);
 
