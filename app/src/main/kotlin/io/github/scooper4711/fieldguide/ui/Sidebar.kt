@@ -40,6 +40,7 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier) {
             items(browse.categories, key = { it.id }) { category ->
                 NavigationDrawerItem(
                     label = { Text(category.title) },
+                    icon = { CategoryIcon(category, browse.system) },
                     selected = category == browse.category && !model.search.isOpen,
                     onClick = { model.browser.chooseCategory(category) },
                 )
