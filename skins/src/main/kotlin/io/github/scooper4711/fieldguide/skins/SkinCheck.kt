@@ -12,15 +12,7 @@ object SkinCheck {
 
     private const val ADVICE = "Run `make import` in the field-guide checkout, or add to the app what it lacks."
 
-    private val drawnInEverySkin = listOf(
-        SkinSlot.BACKGROUND, SkinSlot.PANEL, SkinSlot.POPOVER, SkinSlot.LEVEL, SkinSlot.BANNER_ROW,
-        SkinSlot.BANNER_ROW_SELECTED,
-    )
-
-    private val drawn = mapOf(
-        SkinId.PARCHMENT to drawnInEverySkin,
-        SkinId.STARSHIP to drawnInEverySkin + SkinSlot.HEADING,
-    )
+    private val painted = listOf(SkinId.PARCHMENT, SkinId.STARSHIP)
 
     /** The names of the pieces in an art folder: its pictures without their extension. */
     fun art(folder: File): Set<String> =
@@ -49,14 +41,45 @@ object SkinCheck {
             return listOf("${file.path}: ${failure.message}")
         }
         if (art.isEmpty()) return emptyList()
-        return drawn.flatMap { (id, slots) -> missingFaces(catalog, id, slots) + missingArt(catalog, id, art) }
+        return painted.flatMap { id ->
+            missingFaces(catalog, id) + framedFaces(catalog, id) + unreadablePages(catalog, id) +
+                missingArt(catalog, id, art)
+        }
     }
 
-    private fun missingFaces(catalog: SkinCatalog, id: SkinId, slots: List<SkinSlot>): List<String> {
+    private fun missingFaces(catalog: SkinCatalog, id: SkinId): List<String> {
         val faces = catalog.tables[id]?.faces.orEmpty()
-        return slots.filterNot { it in faces }
+        return SkinSlot.drawn(id).filterNot { it in faces }
             .map { "The ${id.rawName} skin has no face for \"${it.rawName}\", which the app draws" }
     }
+
+    /** The app draws no frames yet: none of the faces it paints has one today. Port the kit's frames first. */
+    private fun framedFaces(catalog: SkinCatalog, id: SkinId): List<String> {
+        val faces = catalog.tables[id]?.faces.orEmpty()
+        return SkinSlot.drawn(id).filter { faces[it]?.frame != null }
+            .map { "The ${id.rawName} skin's face for \"${it.rawName}\" has a frame, which the app can't draw yet" }
+    }
+
+    /**
+     * A page's text, muted text and links must read on the panel and the popover it is drawn on, and a light panel's
+     * stronger diagram lines must stand out from it (3:1). `entry.css`'s own colors aren't checked here: Field
+     * Guide's tests check them.
+     */
+    private fun unreadablePages(catalog: SkinCatalog, id: SkinId): List<String> {
+        val faces = catalog.tables[id]?.faces.orEmpty()
+        return listOf(SkinSlot.PANEL, SkinSlot.POPOVER).flatMap { slot ->
+            val face = faces[slot] ?: return@flatMap emptyList()
+            val colors = PageColors(face)
+            val inks = listOf(colors.text, colors.muted, colors.link)
+                .filter { Contrast.ratio(it, face.ground) < Contrast.READABLE }
+            val edges = if (colors.isDark) emptyList() else PageColors.LIGHT_DIAGRAM_EDGES.values
+                .filter { Contrast.ratio(it, face.ground) < DIAGRAM_EDGE_CONTRAST }
+            (inks + edges).map { "The ${id.rawName} skin's \"${slot.rawName}\" doesn't read in ${it.hexString}" }
+        }
+    }
+
+    /** What a diagram's lines need against what they are drawn on (WCAG 1.4.11). */
+    private const val DIAGRAM_EDGE_CONTRAST = 3.0
 
     private fun missingArt(catalog: SkinCatalog, id: SkinId, art: Set<String>): List<String> =
         catalog.missingPieces(id, art).map { "The ${id.rawName} skin names the piece \"$it\", which has no picture" }

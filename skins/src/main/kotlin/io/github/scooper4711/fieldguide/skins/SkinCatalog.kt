@@ -14,6 +14,15 @@ value class SkinSlot(val rawName: String) {
 
         /** Field Guide's own: an entry's name over its page. Only Starship has a face for it. */
         val HEADING = SkinSlot("fieldGuideHeading")
+
+        private val drawnInEverySkin = listOf(BACKGROUND, PANEL, POPOVER, LEVEL, BANNER_ROW, BANNER_ROW_SELECTED)
+
+        /** The slots the app paints in a skin: the screens draw these, and the build checks they have faces. */
+        fun drawn(id: SkinId): List<SkinSlot> = when (id) {
+            SkinId.FLAT -> emptyList()
+            SkinId.PARCHMENT -> drawnInEverySkin
+            SkinId.STARSHIP -> drawnInEverySkin + HEADING
+        }
     }
 }
 

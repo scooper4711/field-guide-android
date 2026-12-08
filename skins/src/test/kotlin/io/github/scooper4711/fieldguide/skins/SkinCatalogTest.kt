@@ -85,4 +85,11 @@ class SkinCatalogTest {
     fun refusesAColorOutsideItsRange() {
         assertFailsWith<IllegalArgumentException> { HexColor(0x1000000) }
     }
+
+    @Test
+    fun paintsTheHeadingOnlyInStarshipAndNothingInFlat() {
+        assertEquals(emptyList(), SkinSlot.drawn(SkinId.FLAT))
+        assertFalse(SkinSlot.HEADING in SkinSlot.drawn(SkinId.PARCHMENT))
+        assertEquals(SkinSlot.drawn(SkinId.PARCHMENT) + SkinSlot.HEADING, SkinSlot.drawn(SkinId.STARSHIP))
+    }
 }
