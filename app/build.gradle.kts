@@ -5,8 +5,7 @@ plugins {
 
 /**
  * Copies what Field Guide's importer wrote on the Mac (`make import` in the field-guide checkout) into the app's
- * assets: the catalog, its pictures, fonts and licenses, the pages' stylesheet and the Society emblems. None of it
- * is in this repo.
+ * assets: the catalog, its pictures, fonts and licenses, and the pages' stylesheet. None of it is in this repo.
  */
 abstract class CatalogAssets : DefaultTask() {
     @get:Internal
@@ -19,11 +18,6 @@ abstract class CatalogAssets : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val stylesheet: RegularFileProperty
-
-    /** The Society emblems at their largest size; a Field Guide without them gives an app without them. */
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.NAME_ONLY)
-    abstract val emblems: ConfigurableFileCollection
 
     @get:OutputDirectory
     abstract val output: DirectoryProperty
@@ -43,18 +37,9 @@ abstract class CatalogAssets : DefaultTask() {
             from(generated.dir("Fonts")) { into("fonts") }
             from(generated.dir("Licenses")) { into("licenses") }
             from(stylesheet) { into("style") }
-            from(emblems) {
-                into("emblems")
-                rename { it.replace(EMBLEM_SIZE, "") }
-            }
         }
         // The app copies the catalog out of its assets once per version of it.
         output.file("catalog.version").get().asFile.writeText("${catalog.length()}-${catalog.lastModified()}")
-    }
-
-    companion object {
-        /** What the name of an emblem's largest file ends in on the iPad; the app's files go without. */
-        const val EMBLEM_SIZE = "@3x"
     }
 }
 
@@ -80,10 +65,6 @@ val catalogAssets = tasks.register<CatalogAssets>("catalogAssets") {
         folder.asFileTree.matching { include("catalog.sqlite", "Images/**", "Fonts/**", "Licenses/**") }
     })
     stylesheet = fieldGuide.map { it.file("Sources/FieldGuideUI/Resources/entry.css") }
-    emblems.from(fieldGuide.map { folder ->
-        folder.dir("Sources/FieldGuideUI/Resources").asFileTree
-            .matching { include("organized-play-*${CatalogAssets.EMBLEM_SIZE}.png") }
-    })
     output = layout.buildDirectory.dir("catalogAssets")
 }
 
