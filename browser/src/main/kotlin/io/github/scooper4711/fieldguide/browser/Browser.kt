@@ -1,40 +1,21 @@
 package io.github.scooper4711.fieldguide.browser
 
-import io.github.scooper4711.fieldguide.catalog.Catalog
-import io.github.scooper4711.fieldguide.catalog.CatalogException
 import io.github.scooper4711.fieldguide.catalog.EntryCategory
 import io.github.scooper4711.fieldguide.catalog.EntryLink
 import io.github.scooper4711.fieldguide.catalog.EntryPage
 import io.github.scooper4711.fieldguide.catalog.EntryQuery
 import io.github.scooper4711.fieldguide.catalog.GameSystem
 import io.github.scooper4711.fieldguide.catalog.GlobalSearch
-import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-
-/** The threads the catalog is read on and the lists are worked out on. A test passes its own. */
-class BrowserDispatchers(
-    val reading: CoroutineDispatcher = Dispatchers.IO,
-    val computing: CoroutineDispatcher = Dispatchers.Default,
-)
-
-/**
- * What a browser is given: where the user's choices are kept, its threads, and `install`, which puts the catalog in
- * a file and gives its path. `install` runs once, off the caller's thread.
- */
-class BrowserEnvironment(
-    val choices: ChoiceStore = MemoryChoiceStore(),
-    val dispatchers: BrowserDispatchers = BrowserDispatchers(),
-    val install: () -> String,
-)
 
 /**
  * What the screens show and what the user does to it: the lists, the open pages and the search.
@@ -50,9 +31,17 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     private val mutableBrowse = MutableStateFlow(BrowseState(system = choices.system))
     val browse = mutableBrowse.asStateFlow()
 
-    /** The pages opened one from another; the last one shows. */
-    private val mutablePages = MutableStateFlow(emptyList<OpenPage>())
-    val pages = mutablePages.asStateFlow()
+    /** The entry that shows, as it shows. */
+    private val mutablePage = MutableStateFlow<OpenPage?>(null)
+    val page = mutablePage.asStateFlow()
+
+    /** Whether Back has an entry to go back to: one left for another by a link, in the list or in a search. */
+    private val mutableCanGoBack = MutableStateFlow(false)
+    val canGoBack = mutableCanGoBack.asStateFlow()
+
+    private val navigator = EntryNavigator()
+    /** One change of the page at a time, in the order asked for, though each reads the catalog first. */
+    private val pageChanges = Mutex()
 
     /** The trait whose description shows over the page. */
     private val mutableTrait = MutableStateFlow<EntryPage?>(null)
@@ -61,11 +50,11 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     private val mutableSearch = MutableStateFlow(SearchState())
     val search = mutableSearch.asStateFlow()
 
-    /** Why the catalog can't be read, for the user; null while it can. */
-    private val mutableFailure = MutableStateFlow<String?>(null)
-    val failure = mutableFailure.asStateFlow()
+    private val reader = CatalogReader(dispatchers.reading)
 
-    private var catalogs: OpenCatalogs? = null
+    /** Why the catalog can't be read, for the user; null while it can. */
+    val failure = reader.failure
+
     private var everything: Pair<GameSystem, GlobalSearch>? = null
     private var textMatches: Pair<TextSearch, Set<String>>? = null
     /** The system asked for last, which may not show yet. */
@@ -79,8 +68,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     fun start() {
         // Not kept as `systemJob`: a system chosen while the catalog opens mustn't stop the opening.
         scope.launch {
-            catalogs = withContext(dispatchers.reading) { open() }
-            if (catalogs != null) systemJob = scope.launch { show(wantedSystem, EntryQuery()) }
+            if (reader.open(install)) systemJob = scope.launch { show(wantedSystem, EntryQuery()) }
         }
     }
 
@@ -93,7 +81,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         wantedSystem = system
         choices.system = system
         // While the catalog opens, the choice is only noted: the opening shows the system wanted when it is done.
-        if (catalogs == null) return
+        if (!reader.isOpen) return
         val query = browse.value.query.let { EntryQuery(text = it.text, searchesText = it.searchesText) }
         // Two quick choices finish in the order they were made: the later one stops the earlier.
         systemJob?.cancel()
@@ -122,12 +110,14 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
      * category. That one is then the one chosen last, as on the iPad.
      */
     private suspend fun show(system: GameSystem, query: EntryQuery) {
-        val categories = read(emptyList()) { it.categories(system) }
+        val categories = reader.lists(emptyList()) { it.categories(system) }
         val category = choices.category.takeIf(categories::contains) ?: categories.firstOrNull()
         category?.let { choices.category = it }
         mutableBrowse.value = BrowseState(isLoading = false, system = system, categories = categories,
                                           isListOpen = browse.value.isListOpen)
-        mutablePages.value = emptyList()
+        // The other system's lists don't hold the entries left.
+        navigator.forget()
+        show(page = null)
         mutableSearch.value = search.value.copy(groups = emptyList())
         showCategory(category, query)
     }
@@ -141,7 +131,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         loadJob?.cancel()
         loadJob = scope.launch {
             val system = browse.value.system
-            val entries = if (category == null) emptyList() else read(emptyList()) { it.summaries(category, system) }
+            val entries = if (category == null) emptyList() else reader.lists(emptyList()) { it.summaries(category, system) }
             mutableBrowse.value = browse.value.copy(entries = entries)
             refreshResults()
         }
@@ -152,9 +142,9 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         refreshResults()
     }
 
-    /** Opens an entry from a list, in place of the pages that were open. */
+    /** Opens an entry from a list. The one that showed is left for Back to return to. */
     fun open(id: String) {
-        scope.launch { showPage(id) }
+        changePage { choose(id) }
     }
 
     /**
@@ -162,39 +152,41 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
      * away with it, so Back from the page shows the category's list. Nothing changes when there is no such entry.
      */
     fun openMatch(id: String) {
-        scope.launch {
-            if (!showPage(id)) return@launch
+        changePage {
+            if (!choose(id)) return@changePage
             mutableSearch.value = search.value.copy(isOpen = false)
             mutableBrowse.value = browse.value.copy(isListOpen = true)
         }
-    }
-
-    /** Shows the entry's page alone, in place of the pages open; false when there is no such entry. */
-    private suspend fun showPage(id: String): Boolean {
-        val page = read(null) { it.page(id) } ?: return false
-        mutablePages.value = listOf(OpenPage(page))
-        return true
     }
 
     /** Follows a link a page's reader tapped, when it leads somewhere in the app. The caller opens one that leaves. */
     fun follow(link: String): LinkDestination {
         val destination = LinkDestination.of(link)
         when (destination) {
-            is LinkDestination.Entry -> openLinked(destination.target)
+            is LinkDestination.Entry -> changePage { openLinked(destination.target) }
             is LinkDestination.Trait -> showTrait(destination.slug)
             is LinkDestination.Outside, LinkDestination.Ignored -> Unit
         }
         return destination
     }
 
-    /** Leaves the page that shows for the one it was opened from. */
+    /**
+     * Back like a browser's: to the entry left last, as it was, in its category's list. With none left, the page
+     * closes, which on a phone shows the list again.
+     */
     fun back() {
-        mutablePages.value = pages.value.dropLast(1)
+        changePage {
+            val visit = navigator.goBack()
+            val left = visit?.let { reader.lists(null) { catalog -> catalog.page(it.id) } }
+            if (left != null) reveal(left)
+            show(left?.let { OpenPage(it, visit.showsDetails, visit.anchor) })
+        }
     }
 
     fun showDetails(showsDetails: Boolean) {
-        val open = pages.value.lastOrNull() ?: return
-        mutablePages.value = pages.value.dropLast(1) + open.copy(showsDetails = showsDetails, anchor = "")
+        val open = page.value ?: return
+        navigator.showDetails(showsDetails)
+        mutablePage.value = open.copy(showsDetails = showsDetails, anchor = "")
     }
 
     fun closeTrait() {
@@ -217,7 +209,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
             val system = browse.value.system
             val all = everything(system)
             val groups = if (searchesText) {
-                all.byIDs(readSearch(emptyList()) { it.rankedSearch(text, system) })
+                all.byIDs(reader.search(emptyList()) { it.rankedSearch(text, system) })
             } else {
                 withContext(dispatchers.computing) { all.byName(text) }
             }
@@ -225,35 +217,57 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         }
     }
 
-    override fun close() {
-        catalogs?.close()
-        catalogs = null
+    override fun close() = reader.close()
+
+    private fun changePage(change: suspend () -> Unit) {
+        scope.launch { pageChanges.withLock { change() } }
     }
 
-    /** The installed catalog, opened; null, with `failure` set, when that can't be done. */
-    private fun open(): OpenCatalogs? = try {
-        val path = install()
-        OpenCatalogs(lists = Catalog(path), search = Catalog(path))
-    } catch (problem: IOException) {
-        mutableFailure.value = "Field Guide couldn't unpack its catalog: ${problem.message}"
-        null
-    } catch (problem: CatalogException) {
-        mutableFailure.value = problem.message
-        null
+    /** Shows the entry chosen in a list or a search, from its top; false when there is no such entry. */
+    private suspend fun choose(id: String): Boolean {
+        val chosen = reader.lists(null) { it.page(id) } ?: return false
+        navigator.choose(id)
+        show(OpenPage(chosen))
+        return true
     }
 
-    private fun openLinked(target: EntryLink.Target) {
-        scope.launch {
-            val page = read(null) { it.page(target.id) } ?: return@launch
-            mutableTrait.value = null
-            val showsDetails = target.isDetails && page.details.isNotEmpty()
-            mutablePages.value = pages.value + OpenPage(page, showsDetails = showsDetails, anchor = target.anchor)
+    /**
+     * Shows a linked entry as if chosen in the sidebar: its category's list with it among the results, and its
+     * page on the tab and at the heading the link names. Nothing changes when there is no such entry.
+     */
+    private suspend fun openLinked(target: EntryLink.Target) {
+        val linked = reader.lists(null) { it.page(target.id) } ?: return
+        reveal(linked)
+        val showsDetails = target.isDetails && linked.details.isNotEmpty()
+        navigator.open(EntryNavigator.Visit(target.id, showsDetails, target.anchor))
+        mutableTrait.value = null
+        show(OpenPage(linked, showsDetails, target.anchor))
+    }
+
+    /**
+     * Shows the entry's category in place of the one that shows or of Search Everything, and drops a search or
+     * filter that hides the entry. An entry of the other system, which no list here holds, changes nothing.
+     */
+    private suspend fun reveal(entry: EntryPage) {
+        if (entry.system != browse.value.system) return
+        val category = reader.lists(null) { it.category(entry.id) } ?: return
+        mutableSearch.value = search.value.copy(isOpen = false)
+        if (category != browse.value.category) {
+            choices.category = category
+            showCategory(category, EntryQuery())
+        } else if (browse.value.results.none { it.id == entry.id }) {
+            update(EntryQuery())
         }
     }
 
+    private fun show(page: OpenPage?) {
+        mutablePage.value = page
+        mutableCanGoBack.value = navigator.canGoBack
+    }
+
     private fun showTrait(slug: String) {
-        val system = pages.value.lastOrNull()?.page?.system ?: browse.value.system
-        scope.launch { mutableTrait.value = read(null) { it.trait(slug, system) } }
+        val system = page.value?.page?.system ?: browse.value.system
+        scope.launch { mutableTrait.value = reader.lists(null) { it.trait(slug, system) } }
     }
 
     /** Shows the query's results; a newer query's replace an older one's that is still being worked out. */
@@ -278,7 +292,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     private suspend fun matches(wanted: TextSearch): Set<String> {
         textMatches?.takeIf { it.first == wanted }?.let { return it.second }
         if (wanted.text.isNotBlank()) delay(TEXT_SEARCH_DELAY)
-        val found = readSearch(emptySet()) { it.search(wanted.text, wanted.category, wanted.system) }
+        val found = reader.search(emptySet()) { it.search(wanted.text, wanted.category, wanted.system) }
         textMatches = wanted to found
         return found
     }
@@ -286,28 +300,9 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     /** Every entry of `system`, for the search across categories; read once per system. */
     private suspend fun everything(system: GameSystem): GlobalSearch {
         everything?.takeIf { it.first == system }?.let { return it.second }
-        val all = GlobalSearch(read(emptyList()) { it.summaries(system) })
+        val all = GlobalSearch(reader.lists(emptyList()) { it.summaries(system) })
         everything = system to all
         return all
-    }
-
-    private suspend fun <Result> read(fallback: Result, block: (Catalog) -> Result): Result =
-        reading(catalogs?.lists, fallback, block)
-
-    private suspend fun <Result> readSearch(fallback: Result, block: (Catalog) -> Result): Result =
-        reading(catalogs?.search, fallback, block)
-
-    /** What `block` reads from `source`, off the caller's thread; `fallback`, with `failure` set, when it can't. */
-    private suspend fun <Result> reading(source: Catalog?, fallback: Result, block: (Catalog) -> Result): Result {
-        if (source == null) return fallback
-        return withContext(dispatchers.reading) {
-            try {
-                block(source)
-            } catch (problem: CatalogException) {
-                mutableFailure.value = problem.message
-                fallback
-            }
-        }
     }
 
     companion object {
@@ -326,11 +321,4 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         }
     }
 
-    /** Two connections, so a slow text search never holds up a list or a page. */
-    private class OpenCatalogs(val lists: Catalog, val search: Catalog) : AutoCloseable {
-        override fun close() {
-            lists.close()
-            search.close()
-        }
-    }
 }

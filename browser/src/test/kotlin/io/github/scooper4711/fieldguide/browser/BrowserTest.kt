@@ -94,7 +94,7 @@ class BrowserTest {
         assertEquals(listOf(EntryCategory.SPELLS), browser.browse.value.categories)
         assertEquals(EntryCategory.SPELLS, browser.browse.value.category)
         assertEquals(listOf("Laser"), resultNames)
-        assertEquals(emptyList(), pageNames)
+        assertNull(pageName)
     }
 
     @Test
@@ -108,45 +108,39 @@ class BrowserTest {
     }
 
     @Test
-    fun openingFromAListReplacesThePagesAndLinksPushOne() = browserTest {
-        browser.open(SampleEntries.FIREBALL)
-        settle()
-        assertEquals(LinkDestination.of("entry:${SampleEntries.FRIGHTENED}"),
-                     browser.follow("entry:${SampleEntries.FRIGHTENED}"))
-        settle()
-        assertEquals(listOf("Fireball", "Frightened"), pageNames)
-
-        browser.back()
-        assertEquals(listOf("Fireball"), pageNames)
-
+    fun anEntryThatIsntThereOpensNothing() = browserTest {
         browser.open(SampleEntries.SPARK)
         browser.open("no such entry")
         browser.follow("entry:no such entry")
         settle()
-        assertEquals(listOf("Spark"), pageNames)
+        assertEquals("Spark", pageName)
+        assertFalse(browser.canGoBack.value)
     }
 
     @Test
     fun aLinkOpensDetailsOnlyWhereThereAreSomeAndKeepsItsHeading() = browserTest {
         browser.follow("entry:${SampleEntries.FIGHTER}#details")
+        settle()
+        assertEquals(OpenPage(browser.page.value!!.page, showsDetails = true), browser.page.value)
+
         browser.follow("entry:${SampleEntries.FIREBALL}#details")
+        settle()
+        assertEquals(false, browser.page.value?.showsDetails)
+
         browser.follow("entry:${SampleEntries.FIGHTER}#key-attribute")
         settle()
-        val pages = browser.pages.value
-        assertEquals(listOf(true, false, false), pages.map { it.showsDetails })
-        assertEquals(listOf("", "", "key-attribute"), pages.map { it.anchor })
+        assertEquals(OpenPage(browser.page.value!!.page, anchor = "key-attribute"), browser.page.value)
     }
 
     @Test
     fun theDetailsTabIsChosenOnThePageThatShows() = browserTest {
         browser.showDetails(true)
-        assertEquals(emptyList(), pageNames)
+        assertNull(pageName)
 
         browser.follow("entry:${SampleEntries.FIGHTER}#key-attribute")
         settle()
         browser.showDetails(true)
-        assertEquals(OpenPage(browser.pages.value.single().page, showsDetails = true, anchor = ""),
-                     browser.pages.value.single())
+        assertEquals(OpenPage(browser.page.value!!.page, showsDetails = true, anchor = ""), browser.page.value)
     }
 
     @Test
@@ -175,7 +169,7 @@ class BrowserTest {
         assertEquals(LinkDestination.Outside("https://example.com"), browser.follow("https://example.com"))
         assertEquals(LinkDestination.Ignored, browser.follow("javascript:alert(1)"))
         settle()
-        assertEquals(emptyList(), pageNames)
+        assertNull(pageName)
         assertNull(browser.trait.value)
     }
 
@@ -221,11 +215,11 @@ class BrowserTest {
         browser.openMatch("no such entry")
         settle()
         assertTrue(browser.search.value.isOpen)
-        assertEquals(emptyList(), pageNames)
+        assertNull(pageName)
 
         browser.openMatch(SampleEntries.EMBER)
         settle()
-        assertEquals(listOf("Ember"), pageNames)
+        assertEquals("Ember", pageName)
         assertFalse(browser.search.value.isOpen)
         assertTrue(browser.browse.value.isListOpen)
         assertEquals("ember", browser.search.value.text)
@@ -237,7 +231,7 @@ class BrowserTest {
         browser.openSearch()
         browser.open(SampleEntries.EMBER)
         settle()
-        assertEquals(listOf("Ember"), pageNames)
+        assertEquals("Ember", pageName)
         assertTrue(browser.search.value.isOpen)
         assertFalse(browser.browse.value.isListOpen)
     }
@@ -374,7 +368,7 @@ class BrowserTest {
         browser.open(SampleEntries.FIREBALL)
         browser.searchEverything("fire", searchesText = true)
         settle()
-        assertEquals(emptyList(), pageNames)
+        assertNull(pageName)
         assertEquals(emptyList(), browser.search.value.groups)
     }
 

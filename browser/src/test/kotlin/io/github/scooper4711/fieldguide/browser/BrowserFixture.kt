@@ -25,7 +25,8 @@ class BrowserFixture(val browser: Browser, val choices: Map<String, String>, pri
     }
 
     val resultNames: List<String> get() = browser.browse.value.results.map { it.name }
-    val pageNames: List<String> get() = browser.pages.value.map { it.page.name }
+    /** The name of the entry that shows; null when none does. */
+    val pageName: String? get() = browser.page.value?.page?.name
 }
 
 /**
