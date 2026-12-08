@@ -64,7 +64,7 @@ fun EntryListPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: (()
 private fun EntryRows(model: ScreenModel, modifier: Modifier) {
     val browse = model.browse
     val rows = remember(browse.results, browse.category) { ListRow.of(browse.results, browse.category?.sectionOrder) }
-    val openID = model.pages.firstOrNull()?.page?.id
+    val openID = model.page?.page?.id
     val place = model.listPlace(browse)
     // The open entry's row comes into view when another entry opens or another list has loaded, as after a search
     // group's All. Typing a search leaves the list where it is.

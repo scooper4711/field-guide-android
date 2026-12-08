@@ -17,7 +17,8 @@ import io.github.scooper4711.fieldguide.catalog.EntryPage
 @Stable
 class ScreenModel(val browser: Browser, states: States) {
     val browse by states.browse
-    val pages by states.pages
+    val page by states.page
+    val canGoBack by states.canGoBack
     val trait by states.trait
     val search by states.search
     val failure by states.failure
@@ -38,7 +39,8 @@ class ScreenModel(val browser: Browser, states: States) {
 
     class States(
         val browse: State<BrowseState>,
-        val pages: State<List<OpenPage>>,
+        val page: State<OpenPage?>,
+        val canGoBack: State<Boolean>,
         val trait: State<EntryPage?>,
         val search: State<SearchState>,
         val failure: State<String?>,
@@ -49,7 +51,8 @@ class ScreenModel(val browser: Browser, states: States) {
 fun rememberScreenModel(browser: Browser): ScreenModel {
     val states = ScreenModel.States(
         browse = browser.browse.collectAsState(),
-        pages = browser.pages.collectAsState(),
+        page = browser.page.collectAsState(),
+        canGoBack = browser.canGoBack.collectAsState(),
         trait = browser.trait.collectAsState(),
         search = browser.search.collectAsState(),
         failure = browser.failure.collectAsState(),
