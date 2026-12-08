@@ -46,7 +46,9 @@ fun FieldGuideScreen(holder: CatalogViewModel = viewModel()) {
     val model = rememberScreenModel(holder.browser)
     val system = model.browse.system
     val skin = remember(holder.style, system) { holder.skins.skin(holder.style, system) }
-    val styles = StylePicker(holder.skins.offersStyle, holder.style, holder::chooseStyle)
+    // Both go into static locals, which recompose all they hold when their value changes: they are made again only
+    // when the style or the system changes, not with every change of the browse state.
+    val styles = remember(holder.style) { StylePicker(holder.skins.offersStyle, holder.style, holder::chooseStyle) }
     CompositionLocalProvider(LocalSkin provides skin, LocalStylePicker provides styles) {
         Background(skin) {
             val failure = model.failure

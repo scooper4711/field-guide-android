@@ -7,10 +7,14 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.skins.SkinFace
 
 /**
@@ -20,7 +24,11 @@ import io.github.scooper4711.fieldguide.skins.SkinFace
  */
 @Composable
 fun SkinInked(face: SkinFace, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors(face), typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+    // Remembered: the color scheme is a static local, and a new one would recompose everything on the face.
+    val colors = remember(face) { colors(face) }
+    val density = LocalDensity.current
+    val shadow = remember(density) { shadow(density) }
+    MaterialTheme(colorScheme = colors, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
         val text = face.ink.primary.color
         val style = if (face.isTextShadowed) LocalTextStyle.current.copy(shadow = shadow) else LocalTextStyle.current
         CompositionLocalProvider(LocalContentColor provides text, LocalTextStyle provides style, content = content)
@@ -45,8 +53,10 @@ private fun colors(face: SkinFace) = face.run {
     )
 }
 
-/** The kit's text shadow: black at 60%, half a point soft, a point down. */
-private val shadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 2f), blurRadius = 1f)
+/** The kit's text shadow: black at 60%, half a point soft, a point down. A shadow is measured in pixels. */
+private fun shadow(density: Density) = with(density) {
+    Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1.dp.toPx()), blurRadius = 0.5.dp.toPx())
+}
 
 /** How strongly a chosen row or button shows the accent over the ground. */
 private const val CHOSEN_ALPHA = 0.25f
