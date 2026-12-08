@@ -57,6 +57,8 @@ class Browser(
 
     private var catalogs: OpenCatalogs? = null
     private var everything: Pair<GameSystem, GlobalSearch>? = null
+    private var textMatches: Pair<TextSearch, Set<String>>? = null
+    private var systemJob: Job? = null
     private var loadJob: Job? = null
     private var resultsJob: Job? = null
     private var searchJob: Job? = null
@@ -70,7 +72,9 @@ class Browser(
     }
 
     fun chooseSystem(system: GameSystem) {
-        scope.launch {
+        // Two quick choices finish in the order they were made: the later one stops the earlier.
+        systemJob?.cancel()
+        systemJob = scope.launch {
             val categories = read(emptyList()) { it.categories(system) }
             val category = browse.value.category?.takeIf(categories::contains)
             mutableBrowse.value = BrowseState(isLoading = false, system = system, categories = categories)
@@ -146,7 +150,7 @@ class Browser(
         mutableSearch.value = search.value.copy(text = text, searchesText = searchesText)
         searchJob?.cancel()
         searchJob = scope.launch {
-            if (searchesText) delay(TEXT_SEARCH_DELAY)
+            if (searchesText && text.isNotBlank()) delay(TEXT_SEARCH_DELAY)
             val system = browse.value.system
             val all = everything(system)
             val groups = if (searchesText) {
@@ -189,30 +193,31 @@ class Browser(
         scope.launch { mutableTrait.value = read(null) { it.trait(slug, system) } }
     }
 
-    /**
-     * Shows the query's results; a newer query's replace an older one's that is still being worked out. A search
-     * of the entries' text waits a moment first: SQLite can't be stopped once it runs, so a query for every letter
-     * typed would queue up behind the one before, and the first letters match most of the catalog.
-     */
+    /** Shows the query's results; a newer query's replace an older one's that is still being worked out. */
     private fun refreshResults() {
         resultsJob?.cancel()
-        resultsJob = scope.launch {
-            if (browse.value.query.searchesText) delay(TEXT_SEARCH_DELAY)
-            showResults()
-        }
+        resultsJob = scope.launch { showResults() }
     }
 
     /** Applies the query to the category's entries, with the catalog's matches when it searches their text. */
     private suspend fun showResults() {
         val state = browse.value
-        val category = state.category
-        val matches = if (state.query.searchesText && category != null) {
-            readSearch(emptySet()) { it.search(state.query.text, category, state.system) }
-        } else {
-            null
-        }
+        val matches = TextSearch.of(state)?.let { matches(it) }
         val results = withContext(dispatchers.computing) { state.query.apply(state.entries, matches) }
         mutableBrowse.value = browse.value.copy(results = results)
+    }
+
+    /**
+     * The entries whose text matches. A new search waits a moment first: SQLite can't be stopped once it runs, so a
+     * query for every letter typed would queue up behind the one before, and the first letters match most of the
+     * catalog. The last search's matches are kept, so a change of filter or sort asks nothing and waits for nothing.
+     */
+    private suspend fun matches(wanted: TextSearch): Set<String> {
+        textMatches?.takeIf { it.first == wanted }?.let { return it.second }
+        if (wanted.text.isNotBlank()) delay(TEXT_SEARCH_DELAY)
+        val found = readSearch(emptySet()) { it.search(wanted.text, wanted.category, wanted.system) }
+        textMatches = wanted to found
+        return found
     }
 
     /** Every entry of `system`, for the search across categories; read once per system. */
@@ -245,6 +250,17 @@ class Browser(
     companion object {
         /** How long a search of the entries' text waits for the next letter. */
         val TEXT_SEARCH_DELAY = 250.milliseconds
+    }
+
+    /** A list's search of its entries' text. */
+    private data class TextSearch(val text: String, val category: EntryCategory, val system: GameSystem) {
+        companion object {
+            /** The search `state` asks for; null when it searches names or shows no list. */
+            fun of(state: BrowseState): TextSearch? {
+                val category = state.category?.takeIf { state.query.searchesText } ?: return null
+                return TextSearch(state.query.text, category, state.system)
+            }
+        }
     }
 
     /** Two connections, so a slow text search never holds up a list or a page. */

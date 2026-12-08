@@ -30,6 +30,9 @@ flowchart LR
   `LinkDestination` says where a tapped link goes. It reads the catalog on dispatchers it is given, so its tests run
   on a test clock against the sample catalog. A search of the entries' text waits 250 ms for the next letter,
   since a query SQLite has started can't be stopped.
+  - What ships from `catalog/` and `browser/` is compiled against Java 8's library only (`-Xjdk-release=1.8`).
+    They run on Android back to version 10, which lacks most of what the JDK gained later, and neither their
+    tests, which run on the JDK, nor the app's Lint would notice such a method.
 - `app/` is the Android app: `CatalogViewModel` keeps the `Browser` across the activity's restarts, `ScreenModel`
   gives its state to the Compose screens (Material 3), and the web view shows the pages.
 
