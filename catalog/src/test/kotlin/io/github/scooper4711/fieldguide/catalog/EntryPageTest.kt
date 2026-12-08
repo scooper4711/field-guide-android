@@ -32,6 +32,22 @@ class EntryPageTest {
     }
 
     @Test
+    fun aPagesLoreIsItsDescriptionSectionWhichCanBeTakenOut() {
+        val lore = "<section class=\"description\"><section><p>Inner</p></section><p>Made up.</p></section>"
+        val page = EntryPage("id", "Ember", GameSystem.PATHFINDER, html = "<h1>Ember</h1>$lore<p>Source</p>")
+        assertEquals(lore, page.lore)
+        assertEquals("<h1>Ember</h1><p>Source</p>", PageDescription.removingSection(page.html))
+    }
+
+    @Test
+    fun aPageWithoutADescriptionSectionHasNoLoreAndStaysWhole() {
+        listOf("<h1>Spark</h1></section>", "</section><section class=\"description\"><p>Unclosed").forEach {
+            assertEquals("", PageDescription.section(it))
+            assertEquals(it, PageDescription.removingSection(it))
+        }
+    }
+
+    @Test
     fun anItemPathNamesItsSystemNameAndIcon() {
         val item = ItemArtPath.of("item/pf2e/Staff of Fire?fallback=rexard/staff_08_b.webp")
         assertEquals(ItemArtPath(GameSystem.PATHFINDER, "Staff of Fire", "rexard/staff_08_b.webp"), item)
