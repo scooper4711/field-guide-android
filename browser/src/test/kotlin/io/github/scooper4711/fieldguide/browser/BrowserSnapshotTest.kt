@@ -8,6 +8,7 @@ import io.github.scooper4711.fieldguide.catalog.SampleEntries
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -128,8 +129,14 @@ class BrowserSnapshotTest {
             written.replace("\"pf2e\"", "\"pf9e\""),
             written.replace("\"LEVEL\"", "\"COLOR\""),
             written.replace("\"traits\"", "\"smell\""),
+            written.replace("\"isListOpen\":true", "\"isListOpen\":\"yes\""),
+            written.replace("\"isListOpen\":true", "\"isListOpen\":null"),
+            written.replace("\"traits\":false", "\"traits\":null"),
         )
-        broken.forEach { assertNull(SnapshotText.read(it), it) }
+        broken.forEach {
+            assertNotEquals(written, it, "each case changes the text")
+            assertNull(SnapshotText.read(it), it)
+        }
     }
 
     @Test

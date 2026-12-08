@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
@@ -95,7 +95,7 @@ internal object SnapshotText {
         chosen = byFacet(saved.getValue("chosen").jsonObject) { values ->
             values.jsonArray.map { it.jsonPrimitive.content }.toSet()
         },
-        matchAll = byFacet(saved.getValue("matchAll").jsonObject) { it.jsonPrimitive.boolean },
+        matchAll = byFacet(saved.getValue("matchAll").jsonObject, ::flag),
         sort = EntryQuery.Sort.valueOf(saved.text("sort")),
     )
 
@@ -113,5 +113,9 @@ internal object SnapshotText {
 
     private fun JsonObject.textOrNull(key: String): String? = getValue(key).jsonPrimitive.contentOrNull
 
-    private fun JsonObject.flag(key: String): Boolean = getValue(key).jsonPrimitive.boolean
+    private fun JsonObject.flag(key: String): Boolean = flag(getValue(key))
+
+    /** The library's own `boolean` fails in a way `read` doesn't expect, so it isn't used. */
+    private fun flag(value: JsonElement): Boolean =
+        requireNotNull(value.jsonPrimitive.booleanOrNull) { "Reading a saved screen: $value isn't true or false" }
 }
