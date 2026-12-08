@@ -32,9 +32,12 @@ sealed interface LinkDestination {
             }
         }
 
-        /** The text with its percent escapes resolved; as it is when they are malformed. A plus stays a plus. */
+        /**
+         * The text with its percent escapes resolved; as it is when they are malformed. A plus stays a plus.
+         * The charset is given by name: Android has the overload that takes a `Charset` only from version 13.
+         */
         private fun decoded(text: String): String = try {
-            URLDecoder.decode(text.replace("+", "%2B"), Charsets.UTF_8)
+            URLDecoder.decode(text.replace("+", "%2B"), "UTF-8")
         } catch (_: IllegalArgumentException) {
             text
         }
