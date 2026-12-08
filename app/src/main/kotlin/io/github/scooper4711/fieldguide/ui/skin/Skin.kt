@@ -16,6 +16,7 @@ import io.github.scooper4711.fieldguide.skins.SkinId
 import io.github.scooper4711.fieldguide.skins.SkinSlot
 import io.github.scooper4711.fieldguide.skins.SkinStyle
 import io.github.scooper4711.fieldguide.skins.SkinTable
+import io.github.scooper4711.fieldguide.skins.outlined
 import java.io.IOException
 
 /** A skin's table and the pictures to draw it with. */
@@ -24,6 +25,9 @@ class Skin(val table: SkinTable, val pictures: SkinPictures?) {
 
     /** A slot's face; null where the skin leaves the slot to the app's own drawing, as everywhere in Flat. */
     fun face(slot: SkinSlot): SkinFace? = table.faces[slot]
+
+    /** The skin with every painted face outlined, for a device that asks for more contrast. */
+    fun outlined(): Skin = Skin(table.outlined(), pictures)
 
     companion object {
         /** The app's own look. */

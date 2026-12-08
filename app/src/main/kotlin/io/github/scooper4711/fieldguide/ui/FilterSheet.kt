@@ -73,7 +73,8 @@ fun FilterSheet(browse: BrowseState, onQuery: (EntryQuery) -> Unit, onDismiss: (
 private fun SheetTitle(browse: BrowseState, onQuery: (EntryQuery) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.filters), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.filters_count, browse.results.size, browse.entries.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val count = stringResource(R.string.filters_count, browse.results.size, browse.entries.size)
+        Text(count, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton(onClick = { onQuery(browse.query.unfiltered()) }, enabled = browse.query.isFiltered) {
             Text(stringResource(R.string.filters_clear))
         }
@@ -87,11 +88,13 @@ private fun LevelRange(query: EntryQuery, levels: IntRange, onQuery: (EntryQuery
     val upper = query.maximumLevel ?: levels.last
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         FacetTitle(stringResource(R.string.level), Modifier.weight(1f))
-        LevelMenu(LevelEnd(stringResource(R.string.level_lowest), lower, LevelBounds.lowerChoices(levels, upper)), levels) {
+        val lowest = LevelBounds.lowerChoices(levels, upper)
+        LevelMenu(LevelEnd(stringResource(R.string.level_lowest), lower, lowest), levels) {
             onQuery(query.copy(minimumLevel = LevelBounds.limit(it, unset = levels.first)))
         }
         Text("–", Modifier.padding(horizontal = 8.dp))
-        LevelMenu(LevelEnd(stringResource(R.string.level_highest), upper, LevelBounds.upperChoices(levels, lower)), levels) {
+        val highest = LevelBounds.upperChoices(levels, lower)
+        LevelMenu(LevelEnd(stringResource(R.string.level_highest), upper, highest), levels) {
             onQuery(query.copy(maximumLevel = LevelBounds.limit(it, unset = levels.last)))
         }
     }

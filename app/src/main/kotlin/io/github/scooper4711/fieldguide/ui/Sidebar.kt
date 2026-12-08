@@ -1,17 +1,20 @@
 package io.github.scooper4711.fieldguide.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -26,11 +29,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.catalog.GameSystem
 import io.github.scooper4711.fieldguide.skins.SkinStyle
@@ -80,8 +83,9 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onChosen: () -> U
                 )
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { showsAbout = true }, Modifier.weight(1f)) { Text(stringResource(R.string.about_button)) }
+        // Beside each other where they fit; with large text, one under the other.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { showsAbout = true }) { Text(stringResource(R.string.about_button)) }
             StyleMenu(LocalStylePicker.current)
         }
     }
@@ -94,7 +98,9 @@ private fun StyleMenu(picker: StylePicker) {
     if (!picker.isOffered) return
     var isOpen by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { isOpen = true }) { Text(stringResource(R.string.style_button, stringResource(picker.chosen.title))) }
+        TextButton(onClick = { isOpen = true }) {
+            Text(stringResource(R.string.style_button, stringResource(picker.chosen.title)))
+        }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             SkinStyle.entries.forEach { style ->
                 DropdownMenuItem(
@@ -125,7 +131,12 @@ private fun SystemPicker(chosen: GameSystem, onChoose: (GameSystem) -> Unit) {
                 onClick = { onChoose(system) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = GameSystem.entries.size),
                 icon = {},
-            ) { Text(system.title, maxLines = 1) }
+            ) {
+                // Large text shrinks to the button rather than being cut off.
+                val largest = LocalTextStyle.current.fontSize
+                Text(system.title, maxLines = 1,
+                     autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = largest))
+            }
         }
     }
 }

@@ -79,7 +79,8 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         // Closed again before the last screen came back: that one is still what the user left.
         return SnapshotText.write(
             unrestored
-                ?: Snapshot(shown.system, shown.category, shown.isListOpen, shown.query, search.value, navigator.visits),
+                ?: Snapshot(shown.system, shown.category, shown.isListOpen, shown.query, search.value,
+                            navigator.visits),
         )
     }
 

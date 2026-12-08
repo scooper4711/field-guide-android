@@ -3,7 +3,6 @@ package io.github.scooper4711.fieldguide.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,14 +17,11 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.browser.ScreenLayout
 import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
 import kotlinx.coroutines.launch
-
-private val sidebarWidth = 230.dp
-private val drawerWidth = 300.dp
-private val listWidth = 340.dp
 
 /** The screens in as many columns as the window has room for, and a linked page over them. */
 @Composable
@@ -49,9 +45,10 @@ fun Panes(model: ScreenModel) {
 private fun ThreePanes(model: ScreenModel) {
     BackHandler(enabled = model.canGoBack, onBack = model.browser::back)
     Row(Modifier.fillMaxSize()) {
-        Sidebar(model, Modifier.width(sidebarWidth).fillMaxHeight())
+        val width = ScreenLayout.sidebarWidth(LocalDensity.current.fontScale).dp
+        Sidebar(model, Modifier.width(width).fillMaxHeight())
         VerticalDivider()
-        ListAndPage(model)
+        ListAndPage(model, Modifier.weight(1f))
     }
 }
 
@@ -67,9 +64,7 @@ private fun TwoPanes(model: ScreenModel) {
         gesturesEnabled = drawer.isOpen,
         drawerContent = { CategoryDrawer(model, drawer) },
     ) {
-        Row(Modifier.fillMaxSize()) {
-            ListAndPage(model, onCategories = { scope.launch { drawer.open() } })
-        }
+        ListAndPage(model, Modifier.fillMaxSize(), onCategories = { scope.launch { drawer.open() } })
     }
 }
 
@@ -79,7 +74,8 @@ private fun CategoryDrawer(model: ScreenModel, drawer: DrawerState) {
     val scope = rememberCoroutineScope()
     BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
     // The drawer is inside the screen's own insets already.
-    ModalDrawerSheet(Modifier.width(drawerWidth), windowInsets = WindowInsets(0, 0, 0, 0)) {
+    val width = ScreenLayout.drawerWidth(LocalDensity.current.fontScale).dp
+    ModalDrawerSheet(Modifier.width(width), windowInsets = WindowInsets(0, 0, 0, 0)) {
         Background(LocalSkin.current) {
             Sidebar(model, Modifier.fillMaxSize(), onChosen = { scope.launch { drawer.close() } })
         }
@@ -88,13 +84,19 @@ private fun CategoryDrawer(model: ScreenModel, drawer: DrawerState) {
 
 /** The list's column and the page's; `onCategories` is given where the sidebar isn't beside them. */
 @Composable
-private fun RowScope.ListAndPage(
+private fun ListAndPage(
     model: ScreenModel,
+    modifier: Modifier,
     onCategories: (() -> Unit)? = null,
 ) {
-    ListPane(model, Modifier.width(listWidth).fillMaxHeight(), onCategories = onCategories)
-    VerticalDivider()
-    PagePane(model, Modifier.weight(1f).fillMaxHeight(), closes = false)
+    BoxWithConstraints(modifier) {
+        val listWidth = ScreenLayout.listWidth(maxWidth.value).dp
+        Row(Modifier.fillMaxSize()) {
+            ListPane(model, Modifier.width(listWidth).fillMaxHeight(), onCategories = onCategories)
+            VerticalDivider()
+            PagePane(model, Modifier.weight(1f).fillMaxHeight(), closes = false)
+        }
+    }
 }
 
 /** A phone: the sidebar, then the list, then the page, each on the whole screen. */

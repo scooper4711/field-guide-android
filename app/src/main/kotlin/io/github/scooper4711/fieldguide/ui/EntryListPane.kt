@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,11 +25,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.R
@@ -70,7 +70,9 @@ fun EntryListPane(
         }
         SearchField(
             text = browse.query.text,
-            hint = stringResource(if (browse.query.searchesText) R.string.search_hint_text else R.string.search_hint_names),
+            hint = stringResource(
+                if (browse.query.searchesText) R.string.search_hint_text else R.string.search_hint_names,
+            ),
             onText = { model.browser.update(browse.query.copy(text = it)) },
         )
         EntryRows(model, Modifier.weight(1f))
@@ -115,49 +117,6 @@ private fun SearchEverythingButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun Count(count: String) {
-    Text(count, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-/**
- * A pane's title, with `subtitle` under it when given, and buttons after it. Before it, a Back button when there is somewhere to go back to, or a
- * button for the categories where the sidebar is hidden.
- */
-@Composable
-fun PaneBar(
-    title: String,
-    onBack: (() -> Unit)?,
-    onCategories: (() -> Unit)? = null,
-    subtitle: String = "",
-    buttons: @Composable () -> Unit = {},
-) {
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) {
-            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back)) }
-        }
-        if (onCategories != null) {
-            IconButton(onClick = onCategories) {
-                Icon(painterResource(R.drawable.ic_menu), contentDescription = stringResource(R.string.categories))
-            }
-        }
-        PaneTitle(title, subtitle, Modifier.weight(1f))
-        buttons()
-    }
-}
-
-/** One line, or, over a subtitle, up to two, so a long category's name stays whole in a narrow bar. */
-@Composable
-private fun PaneTitle(title: String, subtitle: String, modifier: Modifier) {
-    val hasSubtitle = subtitle.isNotEmpty()
-    Column(modifier.padding(horizontal = if (hasSubtitle) 4.dp else 12.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = if (hasSubtitle) 2 else 1,
-             overflow = TextOverflow.Ellipsis)
-        if (hasSubtitle) Count(subtitle)
-    }
-}
-
-@Composable
 fun SearchField(text: String, hint: String, modifier: Modifier = Modifier, onText: (String) -> Unit) {
     OutlinedTextField(
         value = text,
@@ -168,7 +127,8 @@ fun SearchField(text: String, hint: String, modifier: Modifier = Modifier, onTex
         trailingIcon = {
             if (text.isNotEmpty()) {
                 IconButton(onClick = { onText("") }) {
-                    Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.search_clear))
+                    val description = stringResource(R.string.search_clear)
+                    Icon(painterResource(R.drawable.ic_close), contentDescription = description)
                 }
             }
         },
@@ -208,8 +168,12 @@ private fun SortMenu(browse: BrowseState, onQuery: (EntryQuery) -> Unit) {
                 }
             }
             HorizontalDivider()
-            CheckedItem(stringResource(R.string.search_names), !query.searchesText) { choose(query.copy(searchesText = false)) }
-            CheckedItem(stringResource(R.string.search_text), query.searchesText) { choose(query.copy(searchesText = true)) }
+            CheckedItem(stringResource(R.string.search_names), !query.searchesText) {
+                choose(query.copy(searchesText = false))
+            }
+            CheckedItem(stringResource(R.string.search_text), query.searchesText) {
+                choose(query.copy(searchesText = true))
+            }
         }
     }
 }
@@ -227,7 +191,8 @@ private fun CheckedItem(title: String, isChecked: Boolean, onClick: () -> Unit) 
 
 @Composable
 fun SectionTitle(title: String, modifier: Modifier = Modifier) {
-    Text(title, modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+    val place = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+    Text(title, place.semantics { heading() },
          style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
 }
 

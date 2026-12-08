@@ -111,8 +111,14 @@ flowchart LR
 
 ## Layout
 
-- At 900 dp or wider: the sidebar (230 dp), the list (340 dp) and the page.
-- Narrower: one screen at a time, with the system's Back between them.
+- At 900 dp or wider: the sidebar (230 dp), the list (up to 340 dp) and the page.
+- At least 600 dp wide and high: the list and the page, with the sidebar in a drawer.
+- Smaller: one screen at a time, with the system's Back between them.
+- The sidebar widens with the device's text size, and the list narrows in a small window so the page keeps the
+  larger part. A column too narrow for its title between the buttons puts the title under them
+  (`ScreenLayout` has the numbers and their tests).
+- Android's higher contrast setting (version 14 and later) outlines every painted face but the background in its
+  ink, as the kit's Increase Contrast does (`SkinTable.outlined`).
 
 ## Versions
 

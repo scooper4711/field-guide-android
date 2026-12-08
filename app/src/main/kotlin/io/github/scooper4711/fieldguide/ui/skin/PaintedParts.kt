@@ -83,8 +83,8 @@ private fun SkinLevel(level: Int, skin: Skin) {
                 // line as tall as its font, as on the iPad: the body text's line height would center them wrong.
                 val sizes = with(LocalDensity.current) { 9.dp.toSp() to 28.dp.toSp() }
                 val style = LocalTextStyle.current.copy(lineHeight = TextUnit.Unspecified)
-                Text(stringResource(R.string.level_badge), style = style.copy(fontSize = sizes.first, fontWeight = FontWeight.Bold),
-                     color = face.ink.secondary.color)
+                Text(stringResource(R.string.level_badge), color = face.ink.secondary.color,
+                     style = style.copy(fontSize = sizes.first, fontWeight = FontWeight.Bold))
                 Text("$level", style = style.copy(fontSize = sizes.second, fontWeight = FontWeight.Black), maxLines = 1)
             }
         }
