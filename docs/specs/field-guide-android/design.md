@@ -33,6 +33,8 @@ flowchart LR
   - What ships from `catalog/` and `browser/` is compiled against Java 8's library only (`-Xjdk-release=1.8`).
     They run on Android back to version 10, which lacks most of what the JDK gained later, and neither their
     tests, which run on the JDK, nor the app's Lint would notice such a method.
+  - `Choices` keeps the system and the category chosen last in a `ChoiceStore`: the app's settings on a device
+    (`DeviceChoiceStore`), a map in a test. The keys are Field Guide's own.
 - `app/` is the Android app: `CatalogViewModel` keeps the `Browser` across the activity's restarts, `ScreenModel`
   gives its state to the Compose screens (Material 3), and the web view shows the pages.
 
