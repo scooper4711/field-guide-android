@@ -6,10 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.IntOffset
 import io.github.scooper4711.fieldguide.browser.BrowseState
 import io.github.scooper4711.fieldguide.browser.Browser
 import io.github.scooper4711.fieldguide.browser.OpenPage
@@ -25,9 +22,6 @@ class ScreenModel(val browser: Browser, states: States) {
     val peek by states.peek
     val search by states.search
     val failure by states.failure
-
-    /** Where the link whose page shows over the open one was tapped: in the window, in pixels. */
-    var linkPlace by mutableStateOf(IntOffset.Zero)
 
     private var listed: Pair<Any, LazyListState>? = null
 

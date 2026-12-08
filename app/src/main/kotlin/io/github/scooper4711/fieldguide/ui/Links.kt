@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import io.github.scooper4711.fieldguide.browser.LinkDestination
+import io.github.scooper4711.fieldguide.browser.PeekPlacement
 
 /**
  * What a link tapped on the open page does: the catalog's links show their page over it, beside the place tapped
@@ -16,8 +17,7 @@ import io.github.scooper4711.fieldguide.browser.LinkDestination
 fun pageLinkFollower(model: ScreenModel): (PageLink) -> Unit {
     val context = LocalContext.current
     return { link ->
-        model.linkPlace = link.place
-        val destination = model.browser.peek(link.address)
+        val destination = model.browser.peek(link.address, PeekPlacement.Point(link.place.x, link.place.y))
         if (destination is LinkDestination.Outside) openOutside(context, destination.address)
     }
 }

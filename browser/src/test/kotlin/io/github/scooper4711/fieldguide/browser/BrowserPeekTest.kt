@@ -14,13 +14,14 @@ class BrowserPeekTest {
         browser.open(SampleEntries.FIREBALL)
         settle()
         val link = "entry:${SampleEntries.WYVERN}#tactics"
-        assertEquals(LinkDestination.of(link), browser.peek(link))
+        assertEquals(LinkDestination.of(link), browser.peek(link, PeekPlacement.Point(300, 200)))
         settle()
 
         val peek = browser.peek.value!!
         assertEquals("Wyvern", peek.page.name)
         assertEquals(peek.page.html, peek.html, "a creature's page shows whole, its lore under its stats")
         assertEquals("tactics", peek.anchor)
+        assertEquals(PeekPlacement.Point(300, 200), peek.place)
         assertTrue(peek.opens)
         assertEquals("Fireball", pageName)
         assertEquals(EntryCategory.SPELLS, browser.browse.value.category)
@@ -35,15 +36,16 @@ class BrowserPeekTest {
         assertEquals(browser.peek.value?.page?.detailsWithoutLore, browser.peek.value?.html)
 
         browser.openPeek()
+        assertNull(browser.peek.value, "it goes at the tap, before the entry is read")
+        browser.openPeek()
         settle()
-        assertNull(browser.peek.value)
         assertEquals(OpenPage(browser.page.value!!.page, EntryTab.DETAILS), browser.page.value)
         assertEquals("Fighter", pageName)
         assertEquals(EntryCategory.CLASSES, browser.browse.value.category)
 
         browser.back()
         settle()
-        assertEquals("Fireball", pageName)
+        assertEquals("Fireball", pageName, "a second tap on Open didn't open the entry twice")
     }
 
     @Test
@@ -55,12 +57,13 @@ class BrowserPeekTest {
 
     @Test
     fun anEntryLinkInsideOpensInFullAndATraitLinkTakesItsPlace() = browserTest {
-        browser.peek("entry:${SampleEntries.LASER}")
+        browser.peek("entry:${SampleEntries.LASER}", PeekPlacement.Point(300, 200))
         settle()
         browser.follow("trait:tech")
         settle()
         assertEquals("Tech", browser.peek.value?.page?.name, "the trait of the system of the page it is on")
         assertEquals(false, browser.peek.value?.opens)
+        assertEquals(PeekPlacement.Point(300, 200), browser.peek.value?.place, "where the page it is named on showed")
 
         browser.openPeek()
         settle()

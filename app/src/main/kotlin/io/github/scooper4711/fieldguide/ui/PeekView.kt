@@ -46,7 +46,7 @@ private val peekGap = 16.dp
  */
 @Composable
 fun PeekPopover(peek: Peek, model: ScreenModel) {
-    val placement = placement(model.linkPlace, LocalWindowInfo.current.containerSize, LocalDensity.current)
+    val placement = placement(peek.place, LocalWindowInfo.current.containerSize, LocalDensity.current)
     val position = remember(placement) { PeekPosition(placement) }
     Popup(position, onDismissRequest = model.browser::closePeek, properties = PopupProperties(focusable = true)) {
         val size = with(LocalDensity.current) { placement.size.width.toDp() to placement.size.height.toDp() }
@@ -92,11 +92,11 @@ private fun PeekPage(peek: Peek, model: ScreenModel) {
 }
 
 @Composable
-private fun placement(tap: IntOffset, window: IntSize, density: Density): PeekPlacement =
+private fun placement(tap: PeekPlacement.Point, window: IntSize, density: Density): PeekPlacement =
     remember(tap, window, density) { density.placement(tap, window) }
 
-private fun Density.placement(tap: IntOffset, window: IntSize) = PeekPlacement(
-    tap = PeekPlacement.Point(tap.x, tap.y),
+private fun Density.placement(tap: PeekPlacement.Point, window: IntSize) = PeekPlacement(
+    tap = tap,
     window = PeekPlacement.Size(window.width, window.height),
     limit = PeekPlacement.Size(peekWidth.roundToPx(), peekHeight.roundToPx()),
     gap = peekGap.roundToPx(),

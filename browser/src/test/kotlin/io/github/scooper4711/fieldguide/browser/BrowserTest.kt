@@ -179,8 +179,9 @@ class BrowserTest {
 
     @Test
     fun aTraitShowsInThePagesSystemAndAFollowedEntryClosesIt() = browserTest {
-        browser.follow("trait:fire")
+        browser.peek("trait:fire", PeekPlacement.Point(40, 60))
         settle()
+        assertEquals(PeekPlacement.Point(40, 60), browser.peek.value?.place)
         assertEquals("Fire", browser.peek.value?.page?.name)
         assertEquals(false, browser.peek.value?.opens)
 

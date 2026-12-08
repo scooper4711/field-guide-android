@@ -161,13 +161,13 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
 
     /**
      * Shows what a link tapped on the open page leads to over that page: an entry's page, to read there or to open,
-     * or a trait's description. The caller opens a link that leaves the app.
+     * or a trait's description, for a tap at `place` in the window. The caller opens a link that leaves the app.
      */
-    fun peek(link: String): LinkDestination {
+    fun peek(link: String, place: PeekPlacement.Point = PeekPlacement.Point(0, 0)): LinkDestination {
         val destination = LinkDestination.of(link)
         when (destination) {
-            is LinkDestination.Entry -> peeks.show(destination.target, link)
-            is LinkDestination.Trait -> showTrait(destination.slug)
+            is LinkDestination.Entry -> peeks.show(destination.target, link, place)
+            is LinkDestination.Trait -> showTrait(destination.slug, place)
             is LinkDestination.Outside, LinkDestination.Ignored -> Unit
         }
         return destination
@@ -181,15 +181,20 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         val destination = LinkDestination.of(link)
         when (destination) {
             is LinkDestination.Entry -> changePage { openLinked(destination.target) }
-            is LinkDestination.Trait -> showTrait(destination.slug)
+            // The trait shows where the page it is named on shows.
+            is LinkDestination.Trait -> showTrait(destination.slug, peek.value?.place ?: PeekPlacement.Point(0, 0))
             is LinkDestination.Outside, LinkDestination.Ignored -> Unit
         }
         return destination
     }
 
-    /** Opens the entry that shows over the page in full, as its link asked for it. */
+    /**
+     * Opens the entry that shows over the page in full, as its link asked for it. What shows over the page goes
+     * at once, so a second tap on Open while the entry is read can't open it twice.
+     */
     fun openPeek() {
         val link = peek.value?.link?.takeIf(String::isNotEmpty) ?: return
+        closePeek()
         follow(link)
     }
 
@@ -300,9 +305,9 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     }
 
     /** Shows a trait's description as its system has it: the system of the page the link is on. */
-    private fun showTrait(slug: String) {
+    private fun showTrait(slug: String, place: PeekPlacement.Point) {
         val system = (peek.value?.page ?: page.value?.page)?.system ?: browse.value.system
-        peeks.show(slug, system)
+        peeks.show(slug, system, place)
     }
 
     /** Shows the query's results; a newer query's replace an older one's that is still being worked out. */

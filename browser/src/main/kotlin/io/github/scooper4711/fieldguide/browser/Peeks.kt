@@ -15,14 +15,17 @@ internal class Peeks(private val scope: CoroutineScope, private val reader: Cata
     val shown = mutableShown.asStateFlow()
     private var job: Job? = null
 
-    /** Shows the entry `link` leads to; nothing when there is no such entry. */
-    fun show(target: EntryLink.Target, link: String) {
-        show { reader.lists(null) { it.page(target.id) }?.let { Peek(it, html(it, target), target.anchor, link) } }
+    /** Shows the entry `link` leads to, for a tap at `place`; nothing when there is no such entry. */
+    fun show(target: EntryLink.Target, link: String, place: PeekPlacement.Point) {
+        show {
+            val linked = reader.lists(null) { it.page(target.id) }
+            linked?.let { Peek(it, html(it, target), target.anchor, link, place) }
+        }
     }
 
-    /** Shows a trait's description as `system` has it; nothing when it has none. */
-    fun show(slug: String, system: GameSystem) {
-        show { reader.lists(null) { it.trait(slug, system) }?.let { Peek(it, it.html) } }
+    /** Shows a trait's description as `system` has it, for a tap at `place`; nothing when it has none. */
+    fun show(slug: String, system: GameSystem, place: PeekPlacement.Point) {
+        show { reader.lists(null) { it.trait(slug, system) }?.let { Peek(it, it.html, place = place) } }
     }
 
     fun close() {
