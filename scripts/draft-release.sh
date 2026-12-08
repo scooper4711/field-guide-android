@@ -14,7 +14,10 @@ MANIFEST="$2"
 VERSION="$(tr -d '[:space:]' < VERSION)"
 BUILD="$(git rev-list --count HEAD)"
 TAG="v$VERSION"
-gh release view "$TAG" >/dev/null 2>&1 && fail "$TAG exists: raise VERSION first"
+if STATE="$(gh release view "$TAG" --json isDraft -q .isDraft 2>/dev/null)"; then
+    [[ "$STATE" == "true" ]] && fail "a draft of $TAG is left from an earlier run: delete it, then run this again"
+    fail "$TAG is published: raise VERSION first"
+fi
 
 OUTPUT="$(mktemp -d)"
 trap 'rm -rf "$OUTPUT"' EXIT

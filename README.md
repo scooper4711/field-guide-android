@@ -36,10 +36,10 @@ or a tablet.
    without a connection, and it never asks for one.
 
 To update, install the newer release's APK the same way: it replaces the old one and keeps your place. Every
-release is signed with the same key, so Android refuses an APK of Field Guide that isn't.
+release is signed with the same key, so Android won't replace an installed Field Guide with an APK that isn't.
 
-To check a download, compare its SHA-256 with the `.sha256` file beside it on the release page
-(`sha256sum field-guide-*.apk`, or `shasum -a 256` on a Mac).
+To check a download, above all a first install, compare its SHA-256 with the `.sha256` file beside it on the
+release page (`sha256sum field-guide-*.apk`, or `shasum -a 256` on a Mac).
 
 ## Building
 
