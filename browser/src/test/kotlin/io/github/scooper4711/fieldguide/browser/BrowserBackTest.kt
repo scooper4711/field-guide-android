@@ -49,7 +49,17 @@ class BrowserBackTest {
 
         browser.chooseCategory(EntryCategory.BESTIARY)
         settle()
-        assertNull(browser.browse.value.inView, "a category chosen in the sidebar starts at its top")
+        assertNull(browser.browse.value.inView, "a category chosen with no entry showing starts at its top")
+    }
+
+    @Test
+    fun aCategoryChosenBesideAnOpenEntryBringsItsRowIntoView() = browserTest {
+        browser.open(SampleEntries.FIREBALL)
+        settle()
+        browser.chooseCategory(EntryCategory.BESTIARY)
+        browser.chooseCategory(EntryCategory.SPELLS, EntryQuery(text = "fire"))
+        settle()
+        assertEquals(SampleEntries.FIREBALL, browser.browse.value.inView, "as after a search group's All")
     }
 
     @Test
