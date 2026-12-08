@@ -4,12 +4,12 @@ import io.github.scooper4711.fieldguide.catalog.EntryCategory
 import io.github.scooper4711.fieldguide.catalog.EntryPage
 import io.github.scooper4711.fieldguide.catalog.PageDescription
 
-/** One side of an entry's page, by the title its tab has. */
-enum class EntryTab(val title: String) {
-    OVERVIEW("Overview"),
-    DETAILS("Details"),
-    STATS("Stats"),
-    LORE("Lore"),
+/** One side of an entry's page. */
+enum class EntryTab {
+    OVERVIEW,
+    DETAILS,
+    STATS,
+    LORE,
 }
 
 /**

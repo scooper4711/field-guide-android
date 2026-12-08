@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.skins.SkinSlot
 
 /**
@@ -65,9 +67,10 @@ private fun HeadingName(name: String, skin: Skin) {
 @Composable
 private fun SkinLevel(level: Int, skin: Skin) {
     val face = skin.face(SkinSlot.LEVEL) ?: return
+    val description = stringResource(R.string.level_badge_description, level)
     Box(
         Modifier.size(64.dp, 74.dp).skinFace(face, skin.pictures)
-            .clearAndSetSemantics { contentDescription = "Level $level" },
+            .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         SkinInked(face) {
@@ -80,7 +83,7 @@ private fun SkinLevel(level: Int, skin: Skin) {
                 // line as tall as its font, as on the iPad: the body text's line height would center them wrong.
                 val sizes = with(LocalDensity.current) { 9.dp.toSp() to 28.dp.toSp() }
                 val style = LocalTextStyle.current.copy(lineHeight = TextUnit.Unspecified)
-                Text("LEVEL", style = style.copy(fontSize = sizes.first, fontWeight = FontWeight.Bold),
+                Text(stringResource(R.string.level_badge), style = style.copy(fontSize = sizes.first, fontWeight = FontWeight.Bold),
                      color = face.ink.secondary.color)
                 Text("$level", style = style.copy(fontSize = sizes.second, fontWeight = FontWeight.Black), maxLines = 1)
             }

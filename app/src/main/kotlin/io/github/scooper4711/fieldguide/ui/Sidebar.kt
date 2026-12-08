@@ -36,6 +36,7 @@ import io.github.scooper4711.fieldguide.catalog.GameSystem
 import io.github.scooper4711.fieldguide.skins.SkinStyle
 import io.github.scooper4711.fieldguide.ui.skin.LocalStylePicker
 import io.github.scooper4711.fieldguide.ui.skin.StylePicker
+import io.github.scooper4711.fieldguide.ui.skin.title
 import kotlinx.coroutines.flow.first
 
 /**
@@ -49,7 +50,7 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onChosen: () -> U
     Column(modifier.padding(horizontal = 8.dp)) {
         SystemPicker(browse.system, model.browser::chooseSystem)
         NavigationDrawerItem(
-            label = { Text("Search Everything") },
+            label = { Text(stringResource(R.string.search_everything)) },
             icon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
             selected = model.search.isOpen,
             onClick = {
@@ -93,20 +94,16 @@ private fun StyleMenu(picker: StylePicker) {
     if (!picker.isOffered) return
     var isOpen by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { isOpen = true }) { Text("Style: ${picker.chosen.title}") }
+        TextButton(onClick = { isOpen = true }) { Text(stringResource(R.string.style_button, stringResource(picker.chosen.title))) }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             SkinStyle.entries.forEach { style ->
                 DropdownMenuItem(
-                    text = { Text(style.title) },
+                    text = { Text(stringResource(style.title)) },
                     onClick = {
                         isOpen = false
                         picker.choose(style)
                     },
-                    trailingIcon = {
-                        if (style == picker.chosen) {
-                            Icon(painterResource(R.drawable.ic_check), contentDescription = "Chosen")
-                        }
-                    },
+                    trailingIcon = { if (style == picker.chosen) Check() },
                 )
             }
         }

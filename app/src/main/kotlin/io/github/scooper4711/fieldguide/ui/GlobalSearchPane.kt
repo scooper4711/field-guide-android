@@ -18,8 +18,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.catalog.GlobalSearch
 
 /**
@@ -36,7 +38,7 @@ fun GlobalSearchPane(
     val search = model.search
     val open = if (onBack != null) model.browser::openMatch else model.browser::open
     Column(modifier) {
-        PaneBar(title = "Search ${model.browse.system.title}", onBack = onBack, onCategories = onCategories)
+        PaneBar(title = stringResource(R.string.search_system, model.browse.system.title), onBack = onBack, onCategories = onCategories)
         val field = remember { FocusRequester() }
         LaunchedEffect(search.wantsFocus) {
             if (search.wantsFocus) {
@@ -44,7 +46,7 @@ fun GlobalSearchPane(
                 model.browser.searchFocused()
             }
         }
-        val hint = if (search.searchesText) "Search text" else "Search names"
+        val hint = stringResource(if (search.searchesText) R.string.search_hint_text else R.string.search_hint_names)
         SearchField(search.text, hint, Modifier.focusRequester(field)) {
             model.browser.searchEverything(it, search.searchesText)
         }
@@ -70,7 +72,7 @@ private fun SearchTextToo(isOn: Boolean, onChange: (Boolean) -> Unit) {
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Search Text Too", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.search_text_too), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         // The row takes the tap, so TalkBack reads the label and the state as one switch.
         Switch(checked = isOn, onCheckedChange = null)
     }
@@ -82,7 +84,7 @@ private fun GroupTitle(group: GlobalSearch.Group, onShowAll: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onShowAll), verticalAlignment = Alignment.CenterVertically) {
         SectionTitle(group.category.title, Modifier.weight(1f))
         if (group.total > group.entries.size) {
-            Text("All ${group.total}", Modifier.padding(end = 16.dp, top = 12.dp),
+            Text(stringResource(R.string.show_all, group.total), Modifier.padding(end = 16.dp, top = 12.dp),
                  style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
     }

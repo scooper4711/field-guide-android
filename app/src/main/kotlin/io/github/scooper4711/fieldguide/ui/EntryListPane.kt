@@ -70,7 +70,7 @@ fun EntryListPane(
         }
         SearchField(
             text = browse.query.text,
-            hint = if (browse.query.searchesText) "Search text" else "Search names",
+            hint = stringResource(if (browse.query.searchesText) R.string.search_hint_text else R.string.search_hint_names),
             onText = { model.browser.update(browse.query.copy(text = it)) },
         )
         EntryRows(model, Modifier.weight(1f))
@@ -109,7 +109,7 @@ private fun EntryRows(model: ScreenModel, modifier: Modifier) {
 @Composable
 private fun SearchEverythingButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
-        Icon(painterResource(R.drawable.ic_search), contentDescription = "Search Everything",
+        Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search_everything),
              tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -134,7 +134,7 @@ fun PaneBar(
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Back") }
+            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back)) }
         }
         if (onCategories != null) {
             IconButton(onClick = onCategories) {
@@ -168,7 +168,7 @@ fun SearchField(text: String, hint: String, modifier: Modifier = Modifier, onTex
         trailingIcon = {
             if (text.isNotEmpty()) {
                 IconButton(onClick = { onText("") }) {
-                    Icon(painterResource(R.drawable.ic_close), contentDescription = "Clear the search")
+                    Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.search_clear))
                 }
             }
         },
@@ -179,7 +179,8 @@ fun SearchField(text: String, hint: String, modifier: Modifier = Modifier, onTex
 @Composable
 private fun FilterButton(isOn: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
-        Icon(painterResource(R.drawable.ic_filter), contentDescription = if (isOn) "Filters, on" else "Filters",
+        val description = stringResource(if (isOn) R.string.filters_on else R.string.filters)
+        Icon(painterResource(R.drawable.ic_filter), contentDescription = description,
              tint = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -195,20 +196,20 @@ private fun SortMenu(browse: BrowseState, onQuery: (EntryQuery) -> Unit) {
     }
     Box {
         IconButton(onClick = { isOpen = true }) {
-            Icon(painterResource(R.drawable.ic_sort), contentDescription = "Sort and search options")
+            Icon(painterResource(R.drawable.ic_sort), contentDescription = stringResource(R.string.sort_options))
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-            CheckedItem("Sort by Name", query.sort == EntryQuery.Sort.NAME) {
+            CheckedItem(stringResource(R.string.sort_by_name), query.sort == EntryQuery.Sort.NAME) {
                 choose(query.copy(sort = EntryQuery.Sort.NAME))
             }
             if (browse.category?.hasLevels == true) {
-                CheckedItem("Sort by Level", query.sort == EntryQuery.Sort.LEVEL) {
+                CheckedItem(stringResource(R.string.sort_by_level), query.sort == EntryQuery.Sort.LEVEL) {
                     choose(query.copy(sort = EntryQuery.Sort.LEVEL))
                 }
             }
             HorizontalDivider()
-            CheckedItem("Search Names", !query.searchesText) { choose(query.copy(searchesText = false)) }
-            CheckedItem("Search Text", query.searchesText) { choose(query.copy(searchesText = true)) }
+            CheckedItem(stringResource(R.string.search_names), !query.searchesText) { choose(query.copy(searchesText = false)) }
+            CheckedItem(stringResource(R.string.search_text), query.searchesText) { choose(query.copy(searchesText = true)) }
         }
     }
 }
@@ -219,7 +220,7 @@ private fun CheckedItem(title: String, isChecked: Boolean, onClick: () -> Unit) 
         text = { Text(title) },
         onClick = onClick,
         trailingIcon = {
-            if (isChecked) Icon(painterResource(R.drawable.ic_check), contentDescription = "Chosen")
+            if (isChecked) Check()
         },
     )
 }

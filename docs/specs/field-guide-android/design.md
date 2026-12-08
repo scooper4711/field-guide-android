@@ -86,6 +86,10 @@ flowchart LR
   Guide's largest renderings, so nothing breaks when Field Guide moves its own. `CategoryIcon` draws Organized Play's
   in the row's color; every other category has a Material Symbol as a vector drawable, the one nearest the iPad's
   SF Symbol (R3.7). Tabletop-kit's `scripts/emblems` holds the drawings and the script that renders them.
+- The launcher icon is adaptive: the Apple icon's red and cream, with a Material Symbols book. The Apple icon's
+  own glyph is an SF Symbol, which Apple's license keeps on Apple's platforms.
+- The screens' words are string resources of the app. The names of systems, categories and filters are the
+  catalog's, in `catalog/`, as in `FieldGuideKit`.
 - Before the files are copied, `:catalog:checkCatalog` reads the catalog's systems, categories and filter keys and
   fails the build on one that `GameSystem`, `EntryCategory` or `Facet` lacks (A3.3). Without it the app would leave
   such entries and filters out without a word.

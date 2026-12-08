@@ -3,9 +3,68 @@
     <string name="app_name">Field Guide</string>
     <!-- The button that opens the sidebar where it is hidden. -->
     <string name="categories">Categories</string>
+    <string name="back">Back</string>
+    <string name="done">Done</string>
+    <string name="open">Open</string>
+    <string name="remove">Remove</string>
+    <!-- Read by a screen reader at the mark beside what is chosen in a menu. -->
+    <string name="chosen">Chosen</string>
+    <string name="choose_entry">Choose an entry to read it here.</string>
+
+    <!-- Searching a list, and everything. -->
+    <string name="search_everything">Search Everything</string>
+    <!-- The game's name: "Search Pathfinder". -->
+    <string name="search_system">Search %1$s</string>
+    <string name="search_hint_names">Search names</string>
+    <string name="search_hint_text">Search text</string>
+    <string name="search_names">Search Names</string>
+    <string name="search_text">Search Text</string>
+    <string name="search_text_too">Search Text Too</string>
+    <string name="search_clear">Clear the search</string>
+    <!-- Over a category's first matches: how many it has in all. -->
+    <string name="show_all">All %1$d</string>
+    <string name="sort_options">Sort and search options</string>
+    <string name="sort_by_name">Sort by Name</string>
+    <string name="sort_by_level">Sort by Level</string>
+
+    <!-- The filters. -->
+    <string name="filters">Filters</string>
+    <string name="filters_on">Filters, on</string>
+    <!-- How many entries the filters leave, of how many there are. -->
+    <string name="filters_count">%1$d of %2$d</string>
+    <string name="filters_clear">Clear Filters</string>
+    <string name="level">Level</string>
+    <string name="level_lowest">Lowest level</string>
+    <string name="level_highest">Highest level</string>
+    <!-- One end of the level range for a screen reader: "Lowest level: 3". -->
+    <string name="level_end">%1$s: %2$d</string>
+    <string name="all_of_these">All of These</string>
+    <string name="any_of_these">Any of These</string>
+    <!-- A filter's value and how many entries have it: "Medium (12)". -->
+    <string name="value_count">%1$s (%2$d)</string>
+    <!-- A filter's field, with what it takes: "Type a trait". -->
+    <string name="type_a">Type a %1$s</string>
+    <string name="menu_any">Any</string>
+    <plurals name="menu_chosen">
+        <item quantity="one">%1$d Chosen</item>
+        <item quantity="other">%1$d Chosen</item>
+    </plurals>
+
+    <!-- An entry's page. -->
+    <string name="tab_overview">Overview</string>
+    <string name="tab_details">Details</string>
+    <string name="tab_stats">Stats</string>
+    <string name="tab_lore">Lore</string>
+    <!-- Over the number on a painted page's level badge. -->
+    <string name="level_badge">LEVEL</string>
+    <string name="level_badge_description">Level %1$d</string>
+
+    <!-- The look. -->
+    <string name="style_button">Style: %1$s</string>
+    <string name="style_painted">Painted</string>
+    <string name="style_flat">Flat</string>
+
     <!-- The keyboard shortcuts, as the system lists them. -->
-    <string name="shortcut_search_everything">Search Everything</string>
-    <string name="shortcut_back">Back</string>
     <string name="shortcut_pathfinder" translatable="false">Pathfinder</string>
     <string name="shortcut_starfinder" translatable="false">Starfinder</string>
 </resources>

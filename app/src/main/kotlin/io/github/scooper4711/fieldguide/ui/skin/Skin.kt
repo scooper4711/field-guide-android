@@ -2,7 +2,9 @@ package io.github.scooper4711.fieldguide.ui.skin
 
 import android.content.res.AssetManager
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.compose.runtime.staticCompositionLocalOf
+import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.browser.ChoiceStore
 import io.github.scooper4711.fieldguide.catalog.GameSystem
 import io.github.scooper4711.fieldguide.skins.SkinCatalog
@@ -70,6 +72,13 @@ class AppSkins(assets: AssetManager) {
         const val TAG = "AppSkins"
     }
 }
+
+/** What a menu calls a Style. */
+val SkinStyle.title: Int
+    @StringRes get() = when (this) {
+        SkinStyle.PAINTED -> R.string.style_painted
+        SkinStyle.FLAT -> R.string.style_flat
+    }
 
 /** The user's Style, kept on the device under Field Guide's own key; Painted until chosen. */
 class StyleChoice(private val store: ChoiceStore) {
