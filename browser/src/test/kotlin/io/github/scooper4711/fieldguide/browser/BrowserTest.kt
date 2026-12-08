@@ -214,6 +214,35 @@ class BrowserTest {
     }
 
     @Test
+    fun aMatchOpenedOnAPhoneClosesTheSearchAndLeavesTheListBehindIt() = browserTest {
+        browser.openSearch()
+        browser.searchEverything("ember", searchesText = false)
+        settle()
+        browser.openMatch("no such entry")
+        settle()
+        assertTrue(browser.search.value.isOpen)
+        assertEquals(emptyList(), pageNames)
+
+        browser.openMatch(SampleEntries.EMBER)
+        settle()
+        assertEquals(listOf("Ember"), pageNames)
+        assertFalse(browser.search.value.isOpen)
+        assertTrue(browser.browse.value.isListOpen)
+        assertEquals("ember", browser.search.value.text)
+        assertEquals(EntryCategory.SPELLS, browser.browse.value.category)
+    }
+
+    @Test
+    fun aMatchOpenedBesideTheSearchLeavesItOpen() = browserTest {
+        browser.openSearch()
+        browser.open(SampleEntries.EMBER)
+        settle()
+        assertEquals(listOf("Ember"), pageNames)
+        assertTrue(browser.search.value.isOpen)
+        assertFalse(browser.browse.value.isListOpen)
+    }
+
+    @Test
     fun aCategoryChosenFromTheSearchClosesItAndCarriesItsText() = browserTest {
         browser.openSearch()
         browser.searchEverything("fire", searchesText = false)
@@ -337,7 +366,9 @@ class BrowserTest {
     }
 
     @Test
-    fun aCatalogThatCantBeUnpackedIsReported() = browserTest(BrowserSetup(install = { throw IOException("disk full") })) {
+    fun aCatalogThatCantBeUnpackedIsReported() = browserTest(
+        BrowserSetup(install = { throw IOException("disk full") }),
+    ) {
         assertEquals("Field Guide couldn't unpack its catalog: disk full", browser.failure.value)
         assertTrue(browser.browse.value.isLoading)
         browser.open(SampleEntries.FIREBALL)

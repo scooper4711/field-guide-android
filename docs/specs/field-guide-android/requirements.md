@@ -32,6 +32,10 @@ on Android, and what Android adds.
   (search text, filters, the open entry) survives the system closing the app in the background.
 - A2.7 The filters (R4.3) open in a sheet from the foot of the screen on a tablet too, not in a popover. A tap on a
   chosen value's chip removes it.
+- A2.8 Search Everything (R4.6) is a screen of its own on a phone, reached from the sidebar and from a button
+  above the list. Opening a match or a category's All closes it, so Back from the entry shows the list. On a
+  tablet it takes the list's column and stays while its matches are read. A match doesn't change the category
+  chosen, as on the iPad: only a link's Open and Back move the list to another entry's category (R5.3).
 
 ## A3 The catalog
 

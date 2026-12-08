@@ -16,10 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.catalog.GlobalSearch
 
-/** The search across every category of the system: each category's best matches under its name. */
+/**
+ * The search across every category of the system: each category's best matches under its name. `onBack` is given
+ * where the search has the whole screen, as on a phone: there a match takes the search away with it.
+ */
 @Composable
 fun GlobalSearchPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     val search = model.search
+    val open = if (onBack != null) model.browser::openMatch else model.browser::open
     Column(modifier) {
         PaneBar(title = "Search ${model.browse.system.title}", onBack = onBack) {
             FilterChip(
@@ -38,7 +42,7 @@ fun GlobalSearchPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: 
                     GroupTitle(group) { model.browser.chooseCategory(group.category, search.listQuery) }
                 }
                 items(group.entries, key = { it.id }) { entry ->
-                    EntryRow(entry, isOpen = entry.id == model.pages.firstOrNull()?.page?.id, model.browser::open)
+                    EntryRow(entry, isOpen = entry.id == model.pages.firstOrNull()?.page?.id, open)
                 }
             }
         }

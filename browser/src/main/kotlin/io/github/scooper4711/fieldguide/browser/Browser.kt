@@ -154,10 +154,26 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
 
     /** Opens an entry from a list, in place of the pages that were open. */
     fun open(id: String) {
+        scope.launch { showPage(id) }
+    }
+
+    /**
+     * Opens a match of Search Everything where the search has the whole screen, as on a phone: the search goes
+     * away with it, so Back from the page shows the category's list. Nothing changes when there is no such entry.
+     */
+    fun openMatch(id: String) {
         scope.launch {
-            val page = read(null) { it.page(id) } ?: return@launch
-            mutablePages.value = listOf(OpenPage(page))
+            if (!showPage(id)) return@launch
+            mutableSearch.value = search.value.copy(isOpen = false)
+            mutableBrowse.value = browse.value.copy(isListOpen = true)
         }
+    }
+
+    /** Shows the entry's page alone, in place of the pages open; false when there is no such entry. */
+    private suspend fun showPage(id: String): Boolean {
+        val page = read(null) { it.page(id) } ?: return false
+        mutablePages.value = listOf(OpenPage(page))
+        return true
     }
 
     /** Follows a link a page's reader tapped, when it leads somewhere in the app. The caller opens one that leaves. */

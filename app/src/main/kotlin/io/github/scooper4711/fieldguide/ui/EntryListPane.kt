@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -20,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,8 +30,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.browser.BrowseState
+import io.github.scooper4711.fieldguide.browser.ListRow
 import io.github.scooper4711.fieldguide.R
-import io.github.scooper4711.fieldguide.catalog.EntryGroup
 import io.github.scooper4711.fieldguide.catalog.EntryQuery
 import io.github.scooper4711.fieldguide.catalog.EntrySummary
 
@@ -42,6 +42,8 @@ fun EntryListPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: (()
     var showsFilters by remember { mutableStateOf(false) }
     Column(modifier) {
         PaneBar(title = browse.category?.title.orEmpty(), onBack = onBack) {
+            // Where the list has the whole screen the sidebar's search is a screen away.
+            if (onBack != null) SearchEverythingButton(model.browser::openSearch)
             Text("${browse.results.size}", style = MaterialTheme.typography.labelLarge,
                  color = MaterialTheme.colorScheme.onSurfaceVariant)
             SortMenu(browse, model.browser::update)
@@ -52,11 +54,40 @@ fun EntryListPane(model: ScreenModel, modifier: Modifier = Modifier, onBack: (()
             hint = if (browse.query.searchesText) "Search text" else "Search names",
             onText = { model.browser.update(browse.query.copy(text = it)) },
         )
-        LazyColumn(Modifier.weight(1f)) {
-            entryRows(browse, openID = model.pages.firstOrNull()?.page?.id, onOpen = model.browser::open)
-        }
+        EntryRows(model, Modifier.weight(1f))
     }
     if (showsFilters) FilterSheet(browse, onQuery = model.browser::update, onDismiss = { showsFilters = false })
+}
+
+/** The results as rows: under their sections where the category has them, else in one flat list. */
+@Composable
+private fun EntryRows(model: ScreenModel, modifier: Modifier) {
+    val browse = model.browse
+    val rows = remember(browse.results, browse.category) { ListRow.of(browse.results, browse.category?.sectionOrder) }
+    val openID = model.pages.firstOrNull()?.page?.id
+    val place = model.listPlace(browse)
+    // The open entry's row comes into view when another entry opens or another list has loaded, as after a search
+    // group's All. Typing a search leaves the list where it is.
+    LaunchedEffect(openID, browse.entries, rows.isEmpty(), place) {
+        val position = openID?.let { ListRow.position(it, rows) } ?: return@LaunchedEffect
+        if (place.layoutInfo.visibleItemsInfo.none { it.index == position }) place.scrollToItem(position)
+    }
+    LazyColumn(modifier, state = place) {
+        items(rows, key = { it.key }, contentType = { it::class }) { row ->
+            when (row) {
+                is ListRow.Title -> SectionTitle(row.text)
+                is ListRow.Entry -> EntryRow(row.entry, isOpen = row.entry.id == openID, model.browser::open)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchEverythingButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(painterResource(R.drawable.ic_search), contentDescription = "Search Everything",
+             tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 /** A pane's title with a Back button before it, when there is somewhere to go back to, and buttons after it. */
@@ -138,19 +169,6 @@ private fun CheckedItem(title: String, isChecked: Boolean, onClick: () -> Unit) 
             if (isChecked) Icon(painterResource(R.drawable.ic_check), contentDescription = "Chosen")
         },
     )
-}
-
-/** The results as rows: under their sections where the category has them, else in one flat list. */
-private fun LazyListScope.entryRows(browse: BrowseState, openID: String?, onOpen: (String) -> Unit) {
-    val order = browse.category?.sectionOrder
-    if (order == null) {
-        items(browse.results, key = { it.id }) { EntryRow(it, isOpen = it.id == openID, onOpen) }
-        return
-    }
-    EntryGroup.bySection(browse.results, order).forEach { group ->
-        if (group.title.isNotEmpty()) item(key = "section:${group.title}") { SectionTitle(group.title) }
-        items(group.entries, key = { it.id }) { EntryRow(it, isOpen = it.id == openID, onOpen) }
-    }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package io.github.scooper4711.fieldguide.ui
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -20,6 +21,20 @@ class ScreenModel(val browser: Browser, states: States) {
     val trait by states.trait
     val search by states.search
     val failure by states.failure
+
+    private var listed: Pair<Any, LazyListState>? = null
+
+    /**
+     * How far the list of `browse`'s category is scrolled. It is kept here, not in the list's pane, so a phone's
+     * list is where it was left when Back returns to it from a page. Another category or system starts at its
+     * top, whatever was drawn in between.
+     */
+    fun listPlace(browse: BrowseState): LazyListState {
+        val list = browse.system to browse.category
+        val kept = listed?.takeIf { it.first == list } ?: (list to LazyListState())
+        listed = kept
+        return kept.second
+    }
 
     class States(
         val browse: State<BrowseState>,
