@@ -34,11 +34,18 @@ flowchart LR
   `LinkDestination` says where a tapped link goes. It reads the catalog on dispatchers it is given, so its tests run
   on a test clock against the sample catalog. A search of the entries' text waits 250 ms for the next letter, since
   a query SQLite has started can't be stopped.
-  - What ships from `catalog/` and `browser/` is compiled against Java 8's library only (`-Xjdk-release=1.8`).
+  - What ships from `catalog/`, `browser/` and `skins/` is compiled against Java 8's library only (`-Xjdk-release=1.8`).
     They run on Android back to version 10, which lacks most of what the JDK gained later, and neither their
     tests, which run on the JDK, nor the app's Lint would notice such a method.
   - `Choices` keeps the system, the category and a creature's side chosen last in a `ChoiceStore`: the app's
     settings on a device (`DeviceChoiceStore`), a map in a test. The keys are Field Guide's own.
+- `skins/` is plain Kotlin as well: the painted look's data and arithmetic, ported from tabletop-kit's
+  `PaintedSkins`. `SkinData` reads the skins file an app writes from its own tables (the kit's
+  `skin-data-format.md`, format 1) and refuses anything the format doesn't have: an unknown key or kind that it
+  skipped would be drawn wrong. `SkinFace` picks the ink for a tint, `SkinSlice` says how a piece fits a view, and
+  `SkinCatalog` gives Flat unless every piece of a skin is there. Its tests read the kit's own fixtures
+  (`scripts/update-skin-fixtures.sh <kit version>`), so the port is checked against the values the Swift works out.
+  Nothing draws a skin yet.
 - `app/` is the Android app: `CatalogViewModel` keeps the `Browser` across the activity's restarts, `ScreenModel`
   gives its state to the Compose screens (Material 3), and the web view shows the pages. The web view notes where it
   was touched last, which is where a tapped link is: no script on the page reports it, as the iPad's does. It also
