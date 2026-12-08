@@ -34,6 +34,14 @@ object SkinCheck {
         return if (problems.isEmpty()) problems else problems + ADVICE
     }
 
+    /**
+     * What stops a release from shipping the art folder: as [report], and a release is never Flat. Without the art a
+     * bundle would make a Flat app that passes every other check, with one line of output to say so.
+     */
+    fun releaseReport(folder: File): List<String> =
+        if (art(folder).isEmpty()) listOf("No skin art in ${folder.path}: a release must not be Flat", ADVICE)
+        else report(folder)
+
     private fun problemsIn(file: File, art: Set<String>): List<String> {
         val catalog = try {
             SkinData.read(file.readText())
@@ -98,13 +106,20 @@ object SkinCheck {
         catalog.missingPieces(id, art).map { "The ${id.rawName} skin names the piece \"$it\", which has no picture" }
 }
 
-/** Checks the art folder at the path given and fails with what it found: `./gradlew :skins:checkSkins` runs it. */
+/**
+ * Checks the art folder at the path given and fails with what it found: `./gradlew :skins:checkSkins` runs it.
+ * A second argument, `release`, also fails a folder without art (`-PreleaseSkins`).
+ */
 fun main(arguments: Array<String>) {
     val folder = File(requireNotNull(arguments.firstOrNull()) { "Checking skins needs the art folder's path" })
-    val report = SkinCheck.report(folder)
+    val isRelease = arguments.getOrNull(1) == RELEASE_ARGUMENT
+    val report = if (isRelease) SkinCheck.releaseReport(folder) else SkinCheck.report(folder)
     if (report.isNotEmpty()) {
         report.forEach(System.err::println)
         exitProcess(1)
     }
     if (SkinCheck.art(folder).isEmpty()) println("No skin art in ${folder.path}: the app will be Flat")
 }
+
+/** The argument that makes [main] check for a release. */
+const val RELEASE_ARGUMENT = "release"
