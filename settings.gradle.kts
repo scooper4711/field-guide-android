@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "field-guide-android"
-include(":catalog", ":browser", ":app")
+include(":catalog", ":browser", ":skins", ":app")
