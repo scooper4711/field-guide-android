@@ -17,6 +17,11 @@ on Android, and what Android adds.
   creature has no picture, and an item shows the icon stored with it.
 - A1.4 A deity or a creature whose page has a description section shows it on a Lore tab, as Field Guide does
   without any sourcebook: Overview and Lore for a deity, Stats and Lore for a creature.
+- A1.5 An entry without a picture shows its initials in a list: the first letter or digit of its name's first two
+  words ("AG" for "Aapoph Granitescale"), skipping quotation marks and other signs. Field Guide shows the
+  category's symbol there.
+- A1.6 Quotation marks in a name don't count in its order: `'Zombie' Flesh Golem` stands where "Zombie Flesh Golem"
+  would, in the lists, among a level's entries, and among text matches that rank alike.
 
 ## A2 What differs on Android
 

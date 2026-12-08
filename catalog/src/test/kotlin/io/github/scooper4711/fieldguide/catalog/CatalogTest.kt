@@ -53,6 +53,24 @@ class CatalogTest {
     }
 
     @Test
+    fun namesAreOrderedAsIfTheyHadNoQuotationMarks() {
+        val path = folder.resolve("quoted.sqlite").absolutePathString()
+        val names = listOf("Mote", "\"Lucky\"", "\u2018Moth\u2019", "Abbot")
+        val quoted = names.mapIndexed { index, name ->
+            SampleEntry("quoted.$index", category = "bestiary", name = name, text = "ember")
+        }
+        // With its quotation mark, "Mot'z" would come before "Mote".
+        SampleCatalog.write(path, quoted + SampleEntry("inner", category = "bestiary", name = "Mot'z", text = "cinder"))
+        Catalog(path).use { catalog ->
+            assertEquals(listOf("Abbot", "\"Lucky\"", "Mote", "\u2018Moth\u2019", "Mot'z"),
+                         catalog.summaries(EntryCategory.BESTIARY, GameSystem.PATHFINDER).names())
+            // The four texts match alike, so the names break the tie.
+            assertEquals(listOf("quoted.3", "quoted.1", "quoted.0", "quoted.2"),
+                         catalog.rankedSearch("ember", GameSystem.PATHFINDER))
+        }
+    }
+
+    @Test
     fun aSystemsSummariesSpanItsCategoriesAndSkipUnknownOnes() {
         assertEquals(listOf("Index", "Fighter", "Fireball", "Wyvern", "élan"),
                      catalog.summaries(GameSystem.PATHFINDER).names())

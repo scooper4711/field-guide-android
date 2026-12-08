@@ -77,7 +77,7 @@ class Catalog(private val path: String) : AutoCloseable {
                 SELECT rowid, bm25(search, 10.0, 1.0) AS score FROM search WHERE search MATCH ?
             )
             SELECT entries.id FROM matches JOIN entries ON entries.rowid = matches.rowid
-            WHERE entries.system = ? ORDER BY matches.score, entries.name COLLATE NOCASE
+            WHERE entries.system = ? ORDER BY matches.score, ${TextOrder.sqlOrder("entries.name")}
             """
         return query(sql, match, system.id) { it.getText(0) }
     }
@@ -102,7 +102,7 @@ class Catalog(private val path: String) : AutoCloseable {
     private fun summaries(condition: String, vararg values: String): List<EntrySummary> {
         val sql = """
             SELECT id, system, category, name, level, subtitle, image, facets FROM entries
-            WHERE $condition ORDER BY sort_name COLLATE NOCASE, name COLLATE NOCASE
+            WHERE $condition ORDER BY ${TextOrder.sqlOrder("sort_name")}, name COLLATE NOCASE
             """
         return query(sql, *values, read = ::summary)
     }

@@ -66,7 +66,7 @@ data class EntryQuery(
     private companion object {
         /** Lowest level first, entries without a level last, then by name. */
         val byLevel: Comparator<EntrySummary> =
-            compareBy<EntrySummary> { it.level ?: Int.MAX_VALUE }.thenBy(TextOrder.natural) { it.name }
+            compareBy<EntrySummary> { it.level ?: Int.MAX_VALUE }.thenBy(TextOrder.names) { it.name }
     }
 }
 

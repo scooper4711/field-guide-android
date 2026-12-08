@@ -29,6 +29,17 @@ class TextOrderTest {
     }
 
     @Test
+    fun namesOrderAsIfTheyHadNoQuotationMarks() {
+        val names = listOf("Zombie Warhorse", "\u201CLucky\u201D Lanks", "'Zombie' Golem", "Zombie Dragon", "Abbot")
+        assertEquals(
+            listOf("Abbot", "\u201CLucky\u201D Lanks", "Zombie Dragon", "'Zombie' Golem", "Zombie Warhorse"),
+            names.sortedWith(TextOrder.names),
+        )
+        assertEquals("Lucky Lanks", TextOrder.unquoted("\"Lucky\" Lanks"))
+        assertEquals("287s Ghost", TextOrder.unquoted("287's Ghost"))
+    }
+
+    @Test
     fun aNumberComesBeforeALetter() {
         assertEquals(listOf("a1", "ab"), listOf("ab", "a1").sortedWith(TextOrder.natural))
     }
