@@ -26,10 +26,10 @@ fun PagePane(model: ScreenModel, modifier: Modifier = Modifier, closes: Boolean)
         PaneBar(title = open.page.name, onBack = if (canGoBack) model.browser::back else null)
         if (open.tabs.isNotEmpty()) PageTabRow(open.tabs, open.tab, model.browser::showTab)
         PageWebView(
-            html = open.html,
-            anchor = open.anchor,
+            content = PageContent(open.html, open.anchor, open.scroll),
             onLink = pageLinkFollower(model),
             modifier = Modifier.weight(1f).fillMaxWidth(),
+            onScroll = model.browser::scrolled,
         )
     }
 }

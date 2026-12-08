@@ -21,5 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The system and the category you chose last are remembered; a first launch shows Pathfinder's Spells
 - An entry without a picture shows two initials, and a name in quotation marks is sorted by its first letter
 - A link shows its page in a popover beside it, or in a sheet on a phone, with Open to go there
-- Open shows the entry in its own category's list, and Back returns to each entry you left, as a browser does
+- Open shows the entry in its own category's list, and Back returns to each entry you left, at the place you
+  were reading, as a browser does
 - A deity or a creature with a description shows it on a Lore tab; a creature's Stats or Lore choice is remembered

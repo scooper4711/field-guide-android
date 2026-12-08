@@ -207,7 +207,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
             val visit = navigator.goBack()
             val left = visit?.let { reader.lists(null) { catalog -> catalog.page(it.id) } }
             if (left != null) reveal(left)
-            show(left?.let { opened(it, visit.tab, visit.anchor) })
+            show(left?.let { opened(it, visit) })
         }
     }
 
@@ -216,8 +216,11 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         val open = page.value?.takeIf { tab in it.tabs } ?: return
         if (PageTabs(open.page).areCreatures) choices.creatureTab = tab
         navigator.showTab(tab)
-        mutablePage.value = open.copy(tab = tab, anchor = "")
+        mutablePage.value = open.copy(tab = tab, anchor = "", scroll = 0)
     }
+
+    /** Notes how far the page that shows is scrolled, as its view counts it, so Back returns to it there. */
+    fun scrolled(to: Int) = navigator.scrolled(to)
 
     fun closePeek() = peeks.close()
 
@@ -255,7 +258,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     private suspend fun choose(id: String): Boolean {
         val chosen = reader.lists(null) { it.page(id) } ?: return false
         navigator.choose(id)
-        show(opened(chosen))
+        show(opened(chosen, EntryNavigator.Visit(id)))
         return true
     }
 
@@ -267,19 +270,22 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         val linked = reader.lists(null) { it.page(target.id) } ?: return
         reveal(linked)
         val tab = EntryTab.DETAILS.takeIf { target.isDetails && it in PageTabs(linked).tabs }
-        navigator.open(EntryNavigator.Visit(target.id, tab, target.anchor))
+        val visit = EntryNavigator.Visit(target.id, tab, target.anchor)
+        navigator.open(visit)
         closePeek()
-        show(opened(linked, tab, target.anchor))
+        show(opened(linked, visit))
     }
 
     /**
-     * `entry`'s page on the tab `wanted`, or on its first without one. A creature's is on the side last chosen for
-     * any creature, whichever it was left on, as on the iPad.
+     * `entry`'s page as `visit` has it: on its tab, or on its first without one, and where its reader was. A
+     * creature's is on the side last chosen for any creature, whichever it was left on, as on the iPad.
      */
-    private fun opened(entry: EntryPage, wanted: EntryTab? = null, anchor: String = ""): OpenPage {
+    private fun opened(entry: EntryPage, visit: EntryNavigator.Visit): OpenPage {
         val tabs = PageTabs(entry)
         val kept = choices.creatureTab.takeIf { tabs.areCreatures }
-        return OpenPage(entry, tabs.tab(kept ?: wanted), anchor)
+        // A reader who had scrolled returns to that place, not to the heading the page first opened at.
+        val anchor = if (visit.scroll == 0) visit.anchor else ""
+        return OpenPage(entry, tabs.tab(kept ?: visit.tab), anchor, visit.scroll)
     }
 
     /**

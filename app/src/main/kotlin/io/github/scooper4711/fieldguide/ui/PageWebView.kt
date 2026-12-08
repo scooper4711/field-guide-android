@@ -28,24 +28,41 @@ import kotlin.math.roundToInt
 data class PageLink(val address: String, val place: IntOffset)
 
 /**
+ * What a page's view shows: the page's HTML, and where it opens: at the heading `anchor` names, if any, or `scroll`
+ * pixels down, where its reader was.
+ */
+data class PageContent(val html: String, val anchor: String = "", val scroll: Int = 0)
+
+/**
  * Shows an entry page's HTML with the app's stylesheet. Images, fonts and the stylesheet come from the app's
  * assets; every link the user taps is handed to `onLink` instead of loading, except a link to a heading on the
- * page, which scrolls to it. The page opens scrolled to the heading `anchor` names, if any.
+ * page, which scrolls to it. `onScroll` hears how far down the page is, in pixels, whenever that changes.
  */
 @Composable
-fun PageWebView(html: String, anchor: String, onLink: (PageLink) -> Unit, modifier: Modifier = Modifier) {
-    val document = remember(html, anchor) { PageTemplate.document(html, anchor) }
+fun PageWebView(
+    content: PageContent,
+    onLink: (PageLink) -> Unit,
+    modifier: Modifier = Modifier,
+    onScroll: (Int) -> Unit = {},
+) {
+    val document = remember(content.html, content.anchor) { PageTemplate.document(content.html, content.anchor) }
     val followLink by rememberUpdatedState(onLink)
+    val hearScroll by rememberUpdatedState(onScroll)
     // A web view takes light or dark from its context's theme. A sheet's or a dialog's own context is dark whatever
     // the device says, so the page there would be light text on a light sheet: the activity's follows the device.
     val activity = LocalActivity.current
     AndroidView(
         modifier = modifier,
-        factory = { context -> pageView(activity ?: context) { followLink(it) } },
+        factory = { context ->
+            pageView(activity ?: context) { followLink(it) }.apply {
+                setOnScrollChangeListener { _, _, down, _, _ -> hearScroll(down) }
+            }
+        },
         update = { view ->
             // The tag remembers what the view shows, so drawing the screen again doesn't load the page again.
             if (view.tag != document) {
                 view.tag = document
+                (view.webViewClient as? PageClient)?.opensAt = content.scroll
                 view.loadDataWithBaseURL(PageTemplate.ORIGIN, document, "text/html", "utf-8", null)
             }
         },
@@ -80,6 +97,17 @@ private class TouchedWebView(context: Context) : WebView(context) {
 
 /** Answers a page's requests from the app's assets and hands its links to the app. */
 private class PageClient(private val assets: AssetManager, private val onLink: (PageLink) -> Unit) : WebViewClient() {
+    /** How far down the page being loaded opens, in pixels: where its reader was when they left it. */
+    var opensAt = 0
+
+    override fun onPageFinished(view: WebView, url: String?) {
+        val place = opensAt.takeIf { it > 0 } ?: return
+        // The page has no height to scroll through until it is laid out and ready to draw.
+        view.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+            override fun onComplete(requestId: Long) = view.scrollTo(0, place)
+        })
+    }
+
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
         // The page itself is the text the view was given: only what it refers to is answered here.
         if (request.isForMainFrame) return null
