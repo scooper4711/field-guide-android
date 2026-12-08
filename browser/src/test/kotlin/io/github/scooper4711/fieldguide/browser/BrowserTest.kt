@@ -2,6 +2,7 @@ package io.github.scooper4711.fieldguide.browser
 
 import io.github.scooper4711.fieldguide.catalog.EntryCategory
 import io.github.scooper4711.fieldguide.catalog.EntryQuery
+import io.github.scooper4711.fieldguide.catalog.Facet
 import io.github.scooper4711.fieldguide.catalog.GameSystem
 import io.github.scooper4711.fieldguide.catalog.SampleEntries
 import java.io.IOException
@@ -16,12 +17,38 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class BrowserTest {
     @Test
-    fun startShowsTheFirstSystemsCategories() = browserTest {
+    fun aFirstLaunchShowsPathfindersSpells() = browserTest {
         val browse = browser.browse.value
         assertFalse(browse.isLoading)
         assertEquals(GameSystem.PATHFINDER, browse.system)
         assertEquals(EntryCategory.GM_SCREEN, browse.categories.first())
+        assertEquals(EntryCategory.SPELLS, browse.category)
+        assertEquals(listOf("Fireball", "Spark"), resultNames)
         assertNull(browser.failure.value)
+    }
+
+    @Test
+    fun aLaterLaunchShowsWhatWasChosenLast() = browserTest(
+        kept = mapOf(Choices.SYSTEM to "pf2e", Choices.CATEGORY to "deities"),
+    ) {
+        assertEquals(EntryCategory.DEITIES, browser.browse.value.category)
+        assertEquals(listOf("Ember"), resultNames)
+
+        browser.chooseCategory(EntryCategory.CLASSES)
+        browser.chooseSystem(GameSystem.STARFINDER)
+        settle()
+        assertEquals(mapOf(Choices.SYSTEM to "sf2e", Choices.CATEGORY to "spells"), choices)
+    }
+
+    @Test
+    fun aKeptCategoryTheSystemLacksGivesItsFirstAndUnknownChoicesTheFirstLaunchs() = browserTest(
+        kept = mapOf(Choices.SYSTEM to "sf2e", Choices.CATEGORY to "deities"),
+    ) {
+        assertEquals(GameSystem.STARFINDER, browser.browse.value.system)
+        assertEquals(EntryCategory.SPELLS, browser.browse.value.category)
+        assertEquals(listOf("Laser"), resultNames)
+        assertEquals(GameSystem.PATHFINDER, Choices(MemoryChoiceStore(mutableMapOf(Choices.SYSTEM to "d20"))).system)
+        assertEquals(EntryCategory.SPELLS, Choices(MemoryChoiceStore(mutableMapOf(Choices.CATEGORY to "x"))).category)
     }
 
     @Test
@@ -40,14 +67,21 @@ class BrowserTest {
     }
 
     @Test
-    fun noCategoryShowsNoListWhateverTheQuery() = browserTest {
+    fun aSystemSwitchKeepsTheSearchTextAndDropsTheFilters() = browserTest {
+        val query = EntryQuery(text = "s", minimumLevel = 2).toggling("Fire", Facet.TRAITS)
+        browser.update(query)
+        settle()
+        assertEquals(emptyList(), resultNames)
+
+        browser.chooseSystem(GameSystem.STARFINDER)
+        settle()
+        assertEquals(EntryQuery(text = "s"), browser.browse.value.query)
+        assertEquals(listOf("Laser"), resultNames)
+
+        browser.chooseSystem(GameSystem.STARFINDER)
         browser.chooseCategory(EntryCategory.SPELLS)
         settle()
-        browser.chooseCategory(null)
-        browser.update(EntryQuery(text = "roaring", searchesText = true))
-        settle()
-        assertNull(browser.browse.value.category)
-        assertEquals(emptyList(), resultNames)
+        assertEquals(EntryQuery(), browser.browse.value.query)
     }
 
     @Test
@@ -64,12 +98,13 @@ class BrowserTest {
     }
 
     @Test
-    fun aSystemSwitchDropsACategoryTheSystemLacks() = browserTest {
+    fun aSystemSwitchShowsTheFirstCategoryWhenTheSystemLacksTheOneChosen() = browserTest {
         browser.chooseCategory(EntryCategory.DEITIES)
         settle()
         browser.chooseSystem(GameSystem.STARFINDER)
         settle()
-        assertNull(browser.browse.value.category)
+        assertEquals(EntryCategory.SPELLS, browser.browse.value.category)
+        assertEquals("spells", choices[Choices.CATEGORY])
     }
 
     @Test
@@ -170,11 +205,12 @@ class BrowserTest {
         settle()
         assertEquals(emptyList(), browser.search.value.groups)
 
+        browser.openSearch()
         browser.chooseSystem(GameSystem.STARFINDER)
         settle()
-        browser.searchEverything("laser", searchesText = false)
-        settle()
         assertEquals(listOf("Laser"), browser.search.value.groups.flatMap { it.entries }.map { it.name })
+        assertEquals("laser", browser.search.value.text)
+        assertTrue(browser.search.value.isOpen)
     }
 
     @Test
@@ -288,5 +324,10 @@ class BrowserTest {
     ) {
         assertTrue(browser.failure.value.orEmpty().contains("SELECT"), browser.failure.value)
         assertEquals(emptyList(), browser.browse.value.categories)
+        assertNull(browser.browse.value.category)
+
+        browser.update(EntryQuery(text = "roaring", searchesText = true))
+        settle()
+        assertEquals(emptyList(), resultNames)
     }
 }

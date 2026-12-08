@@ -14,7 +14,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 /** A browser on the test's own clock, and the folder its catalog is in. */
-class BrowserFixture(val browser: Browser, val folder: Path, private val scope: TestScope) {
+class BrowserFixture(val browser: Browser, val choices: Map<String, String>, private val scope: TestScope) {
     /** Lets everything the browser started finish. */
     fun settle() = scope.testScheduler.advanceUntilIdle()
 
@@ -29,18 +29,24 @@ class BrowserFixture(val browser: Browser, val folder: Path, private val scope: 
 }
 
 /**
- * Runs `body` on a started browser. It reads the sample catalog, or whatever `install` gives for the test's folder.
+ * Runs `body` on a started browser. It reads the sample catalog, or whatever `install` gives for the test's folder,
+ * and starts from the choices in `kept`, as if an earlier launch had made them.
  */
-fun browserTest(install: (Path) -> String = ::installSample, body: BrowserFixture.() -> Unit) = runTest {
+fun browserTest(
+    install: (Path) -> String = ::installSample,
+    kept: Map<String, String> = emptyMap(),
+    body: BrowserFixture.() -> Unit,
+) = runTest {
+    val choices = kept.toMutableMap()
     val folder = createTempDirectory("browser-test")
     // A scope of its own, not the test's background scope, whose work the scheduler doesn't wait for. Reading and
     // computing get dispatchers of their own, as in the app, so the browser really leaves its thread for them.
     val scope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
     val dispatchers = BrowserDispatchers(StandardTestDispatcher(testScheduler), StandardTestDispatcher(testScheduler))
-    val browser = Browser(scope, dispatchers) { install(folder) }
+    val browser = Browser(scope, BrowserEnvironment(MemoryChoiceStore(choices), dispatchers) { install(folder) })
     try {
         browser.start()
-        BrowserFixture(browser, folder, this).apply { settle() }.body()
+        BrowserFixture(browser, choices, this).apply { settle() }.body()
     } finally {
         scope.cancel()
         browser.close()
