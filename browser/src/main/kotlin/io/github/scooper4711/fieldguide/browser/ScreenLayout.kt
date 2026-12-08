@@ -38,8 +38,8 @@ enum class ScreenLayout {
          */
         fun listWidth(room: Float): Float = (room * LIST_SHARE).coerceIn(list)
 
-        /** Whether a pane's bar this wide has no room for its title between the buttons. */
-        fun stacksPaneTitle(barWidth: Float): Boolean = barWidth < NARROW_BAR
+        /** Whether a pane's bar this wide has no room for its title, at this text size, between the buttons. */
+        fun stacksPaneTitle(barWidth: Float, fontScale: Float): Boolean = barWidth / fontScale < NARROW_BAR
 
         /** The layout of a window of this size, in density-independent pixels. */
         fun of(width: Float, height: Float): ScreenLayout = when {

@@ -53,7 +53,8 @@ class ScreenLayoutTest {
 
     @Test
     fun aNarrowColumnPutsItsTitleUnderTheButtons() {
-        assertTrue(ScreenLayout.stacksPaneTitle(244f))
-        assertFalse(ScreenLayout.stacksPaneTitle(332f))
+        assertTrue(ScreenLayout.stacksPaneTitle(244f, fontScale = 1f))
+        assertFalse(ScreenLayout.stacksPaneTitle(332f, fontScale = 1f))
+        assertTrue(ScreenLayout.stacksPaneTitle(332f, fontScale = 2f))
     }
 }
