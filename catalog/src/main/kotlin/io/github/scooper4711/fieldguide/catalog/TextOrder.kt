@@ -16,7 +16,7 @@ object TextOrder {
     const val QUOTES = "\"'\u201C\u201D\u2018\u2019"
 
     /** `ORDER BY` for a name in `column`, as `names` orders it within what SQLite's `NOCASE` can do. */
-    fun sqlOrder(column: String): String {
+    internal fun sqlOrder(column: String): String {
         val unquoted = QUOTES.fold(column) { sql, quote -> "replace($sql, '${sqlText(quote)}', '')" }
         return "$unquoted COLLATE NOCASE"
     }
