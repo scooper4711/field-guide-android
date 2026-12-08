@@ -11,10 +11,12 @@ class BrowserDispatchers(
 
 /**
  * What a browser is given: where the user's choices are kept, its threads, and `install`, which puts the catalog in
- * a file and gives its path. `install` runs once, off the caller's thread.
+ * a file and gives its path. `install` runs once, off the caller's thread. `saved` is what `Browser.snapshot` gave
+ * before the system closed the app, if it did.
  */
 class BrowserEnvironment(
     val choices: ChoiceStore = MemoryChoiceStore(),
     val dispatchers: BrowserDispatchers = BrowserDispatchers(),
+    val saved: String? = null,
     val install: () -> String,
 )

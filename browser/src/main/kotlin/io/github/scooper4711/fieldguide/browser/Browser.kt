@@ -39,9 +39,10 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     val canGoBack = mutableCanGoBack.asStateFlow()
 
     private val navigator = EntryNavigator()
+    /** What the system kept of the screen it closed, until it shows again. */
+    private var unrestored = environment.saved?.let(SnapshotText::read)
     /** One change of the page at a time, in the order asked for, though each reads the catalog first. */
     private val pageChanges = Mutex()
-
 
     private val mutableSearch = MutableStateFlow(SearchState())
     val search = mutableSearch.asStateFlow()
@@ -62,12 +63,25 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     private var resultsJob: Job? = null
     private var searchJob: Job? = null
 
-    /** Installs and opens the catalog, then shows the system and the category the user chose last. */
+    /**
+     * Installs and opens the catalog, then shows the system and the category the user chose last, with what was on
+     * screen when the system closed the app.
+     */
     fun start() {
         // Not kept as `systemJob`: a system chosen while the catalog opens mustn't stop the opening.
         scope.launch {
-            if (reader.open(install)) systemJob = scope.launch { show(wantedSystem, EntryQuery()) }
+            if (reader.open(install)) systemJob = scope.launch { showFirst() }
         }
+    }
+
+    /** What is on screen, for the system to keep and give back as `BrowserEnvironment.saved`. */
+    fun snapshot(): String {
+        val shown = browse.value
+        // Closed again before the last screen came back: that one is still what the user left.
+        return SnapshotText.write(
+            unrestored
+                ?: Snapshot(shown.system, shown.category, shown.isListOpen, shown.query, search.value, navigator.visits),
+        )
     }
 
     /**
@@ -78,13 +92,15 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         if (system == wantedSystem) return
         wantedSystem = system
         choices.system = system
+        // The screen that was closed was the other system's.
+        unrestored = null
         // While the catalog opens, the choice is only noted: the opening shows the system wanted when it is done.
         if (!reader.isOpen) return
         val query = browse.value.query.let { EntryQuery(text = it.text, searchesText = it.searchesText) }
         // Two quick choices finish in the order they were made: the later one stops the earlier.
         systemJob?.cancel()
         systemJob = scope.launch {
-            show(system, query)
+            show(system) { query }
             // Only a search there is: with no text it would read every entry of the system for nothing.
             if (search.value.text.isNotBlank()) searchEverything(search.value.text, search.value.searchesText)
         }
@@ -105,11 +121,32 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         mutableBrowse.value = browse.value.copy(isListOpen = false)
     }
 
+    private suspend fun showFirst() {
+        val saved = unrestored?.takeIf { it.system == wantedSystem }
+        // A search and filters belong to their category's list.
+        show(wantedSystem) { category -> saved?.query?.takeIf { category == saved.category } ?: EntryQuery() }
+        if (saved != null) restore(saved)
+        unrestored = null
+    }
+
+    private suspend fun restore(saved: Snapshot) {
+        mutableBrowse.value = browse.value.copy(isListOpen = saved.isListOpen)
+        mutableSearch.value = saved.search
+        if (saved.search.text.isNotBlank()) searchEverything(saved.search.text, saved.search.searchesText)
+        pageChanges.withLock {
+            val visit = saved.visits.lastOrNull() ?: return
+            // The catalog may be a newer one, without the entry.
+            val entry = reader.lists(null) { it.page(visit.id) } ?: return
+            navigator.restore(saved.visits)
+            show(opened(entry, visit))
+        }
+    }
+
     /**
      * Lists `system`'s categories and shows the one chosen last, or the system's first when it has no such
      * category. That one is then the one chosen last, as on the iPad.
      */
-    private suspend fun show(system: GameSystem, query: EntryQuery) {
+    private suspend fun show(system: GameSystem, query: (EntryCategory?) -> EntryQuery) {
         val categories = reader.lists(emptyList()) { it.categories(system) }
         val category = choices.category.takeIf(categories::contains) ?: categories.firstOrNull()
         category?.let { choices.category = it }
@@ -119,7 +156,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         navigator.forget()
         show(page = null)
         mutableSearch.value = search.value.copy(groups = emptyList())
-        showCategory(category, query)
+        showCategory(category, query(category))
     }
 
     /** Loads `category`'s entries and applies `query`; null, in a system without categories, shows no list. */

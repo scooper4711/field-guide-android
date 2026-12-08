@@ -46,6 +46,15 @@ class EntryNavigator {
         return current
     }
 
+    /** Every entry left, the most recent last, then the one that shows: what `restore` takes. */
+    val visits: List<Visit> get() = history + listOfNotNull(current)
+
+    /** Brings back what `visits` held: the last one shows and the others were left for it. */
+    fun restore(visits: List<Visit>) {
+        history = visits.dropLast(1)
+        current = visits.lastOrNull()
+    }
+
     /** Forgets the entry that shows and those left, for a switch of system, whose lists don't hold them. */
     fun forget() {
         current = null
