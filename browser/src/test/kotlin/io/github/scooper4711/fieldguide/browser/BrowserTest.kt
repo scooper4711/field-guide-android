@@ -227,6 +227,34 @@ class BrowserTest {
     }
 
     @Test
+    fun aTextSearchDoesntWaitForAFilterOrAnEmptyText() = browserTest {
+        browser.chooseCategory(EntryCategory.SPELLS)
+        settle()
+        val search = EntryQuery(text = "flame", searchesText = true)
+        browser.update(search)
+        settle()
+        assertEquals(listOf("Spark"), resultNames)
+
+        browser.update(search.copy(minimumLevel = 2))
+        advance(1.milliseconds)
+        assertEquals(emptyList(), resultNames)
+
+        browser.update(EntryQuery(searchesText = true))
+        browser.searchEverything("", searchesText = true)
+        advance(1.milliseconds)
+        assertEquals(listOf("Fireball", "Spark"), resultNames)
+    }
+
+    @Test
+    fun theLaterOfTwoQuickSystemChoicesWins() = browserTest {
+        browser.chooseSystem(GameSystem.STARFINDER)
+        browser.chooseSystem(GameSystem.PATHFINDER)
+        settle()
+        assertEquals(GameSystem.PATHFINDER, browser.browse.value.system)
+        assertEquals(EntryCategory.GM_SCREEN, browser.browse.value.categories.first())
+    }
+
+    @Test
     fun aSearchStillRunningForTheCategoryLeftShowsNothingInTheNext() = browserTest {
         browser.chooseCategory(EntryCategory.SPELLS)
         settle()
