@@ -32,4 +32,14 @@ class ScreenLayoutTest {
         assertFalse(ScreenLayout.THREE_PANES.hasRoomForPopover(400f))
         assertFalse(ScreenLayout.ONE_PANE.hasRoomForPopover(1000f))
     }
+
+    @Test
+    fun theSidebarWidensWithTheTextUpToALimit() {
+        assertEquals(230f, ScreenLayout.sidebarWidth(0.85f))
+        assertEquals(230f, ScreenLayout.sidebarWidth(1f))
+        assertEquals(276f, ScreenLayout.sidebarWidth(1.2f))
+        assertEquals(320f, ScreenLayout.sidebarWidth(2f))
+        assertEquals(300f, ScreenLayout.drawerWidth(1f))
+        assertEquals(360f, ScreenLayout.drawerWidth(2f))
+    }
 }

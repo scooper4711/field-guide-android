@@ -17,9 +17,17 @@ enum class ScreenLayout {
 
     companion object {
         private const val THREE_PANE_WIDTH = 900f
+        private val sidebar = 230f..320f
+        private val drawer = 300f..360f
 
         /** A tablet's shorter side is at least this; a phone's is less, however it is held. */
         private const val TABLET_SIDE = 600f
+
+        /** The sidebar's width beside the list: wider for larger text, so its words don't break. */
+        fun sidebarWidth(fontScale: Float): Float = (sidebar.start * fontScale).coerceIn(sidebar)
+
+        /** The sidebar's width as a drawer, which also grows with the text. */
+        fun drawerWidth(fontScale: Float): Float = (drawer.start * fontScale).coerceIn(drawer)
 
         /** The layout of a window of this size, in density-independent pixels. */
         fun of(width: Float, height: Float): ScreenLayout = when {

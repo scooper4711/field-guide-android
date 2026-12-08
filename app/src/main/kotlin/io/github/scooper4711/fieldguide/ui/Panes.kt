@@ -18,13 +18,12 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.browser.ScreenLayout
 import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
 import kotlinx.coroutines.launch
 
-private val sidebarWidth = 230.dp
-private val drawerWidth = 300.dp
 private val listWidth = 340.dp
 
 /** The screens in as many columns as the window has room for, and a linked page over them. */
@@ -49,7 +48,8 @@ fun Panes(model: ScreenModel) {
 private fun ThreePanes(model: ScreenModel) {
     BackHandler(enabled = model.canGoBack, onBack = model.browser::back)
     Row(Modifier.fillMaxSize()) {
-        Sidebar(model, Modifier.width(sidebarWidth).fillMaxHeight())
+        val width = ScreenLayout.sidebarWidth(LocalDensity.current.fontScale).dp
+        Sidebar(model, Modifier.width(width).fillMaxHeight())
         VerticalDivider()
         ListAndPage(model)
     }
@@ -79,7 +79,8 @@ private fun CategoryDrawer(model: ScreenModel, drawer: DrawerState) {
     val scope = rememberCoroutineScope()
     BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
     // The drawer is inside the screen's own insets already.
-    ModalDrawerSheet(Modifier.width(drawerWidth), windowInsets = WindowInsets(0, 0, 0, 0)) {
+    val width = ScreenLayout.drawerWidth(LocalDensity.current.fontScale).dp
+    ModalDrawerSheet(Modifier.width(width), windowInsets = WindowInsets(0, 0, 0, 0)) {
         Background(LocalSkin.current) {
             Sidebar(model, Modifier.fillMaxSize(), onChosen = { scope.launch { drawer.close() } })
         }
