@@ -3,46 +3,19 @@ package io.github.scooper4711.fieldguide.ui.skin
 import android.content.res.AssetManager
 import android.util.Log
 import androidx.annotation.StringRes
-import androidx.compose.runtime.staticCompositionLocalOf
 import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.browser.ChoiceStore
 import io.github.scooper4711.fieldguide.catalog.GameSystem
-import io.github.scooper4711.fieldguide.skins.SkinCatalog
-import io.github.scooper4711.fieldguide.skins.SkinDataException
-import io.github.scooper4711.fieldguide.skins.SkinData
-import io.github.scooper4711.fieldguide.skins.SkinFace
-import io.github.scooper4711.fieldguide.skins.SkinGame
-import io.github.scooper4711.fieldguide.skins.SkinId
-import io.github.scooper4711.fieldguide.skins.SkinSlot
-import io.github.scooper4711.fieldguide.skins.SkinStyle
-import io.github.scooper4711.fieldguide.skins.SkinTable
-import io.github.scooper4711.fieldguide.skins.outlined
+import io.github.scooper4711.tabletopkit.skins.SkinCatalog
+import io.github.scooper4711.tabletopkit.skins.SkinDataException
+import io.github.scooper4711.tabletopkit.skins.SkinData
+import io.github.scooper4711.tabletopkit.skins.SkinGame
+import io.github.scooper4711.tabletopkit.skins.SkinId
+import io.github.scooper4711.tabletopkit.skins.SkinStyle
+import io.github.scooper4711.tabletopkit.skins.SkinTable
+import io.github.scooper4711.tabletopkit.skins.compose.Skin
+import io.github.scooper4711.tabletopkit.skins.compose.SkinPictures
 import java.io.IOException
-
-/** A skin's table and the pictures to draw it with. */
-class Skin(val table: SkinTable, val pictures: SkinPictures?) {
-    val id: SkinId get() = table.id
-
-    /** A slot's face; null where the skin leaves the slot to the app's own drawing, as everywhere in Flat. */
-    fun face(slot: SkinSlot): SkinFace? = table.faces[slot]
-
-    /** The skin with every painted face outlined, for a device that asks for more contrast. */
-    fun outlined(): Skin = Skin(table.outlined(), pictures)
-
-    companion object {
-        /** The app's own look. */
-        val FLAT = Skin(SkinTable.FLAT, null)
-    }
-}
-
-/** The skin the screens wear: Flat unless the app sets one. */
-val LocalSkin = staticCompositionLocalOf { Skin.FLAT }
-
-/** What the Style menu offers and does. It shows only when a painted skin's art is all there. */
-class StylePicker(val isOffered: Boolean, val chosen: SkinStyle, val choose: (SkinStyle) -> Unit)
-
-/** The Style menu's state, for the sidebar. */
-val LocalStylePicker = staticCompositionLocalOf { StylePicker(false, SkinStyle.FLAT) {} }
 
 /** Field Guide's skins, from the skins file and the pieces the build put in its assets, read once. */
 class AppSkins(assets: AssetManager) {

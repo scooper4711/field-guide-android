@@ -24,7 +24,12 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.scooper4711.fieldguide.R
-import io.github.scooper4711.fieldguide.skins.SkinSlot
+import io.github.scooper4711.fieldguide.skins.HEADING
+import io.github.scooper4711.tabletopkit.skins.SkinSlot
+import io.github.scooper4711.tabletopkit.skins.compose.Skin
+import io.github.scooper4711.tabletopkit.skins.compose.SkinInked
+import io.github.scooper4711.tabletopkit.skins.compose.color
+import io.github.scooper4711.tabletopkit.skins.compose.skinFace
 
 /**
  * The entry's name on its plate (Starship) or on the panel (Parchment), and its level on a pennant or a hexagon,
