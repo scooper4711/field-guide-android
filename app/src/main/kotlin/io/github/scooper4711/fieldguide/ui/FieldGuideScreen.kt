@@ -20,13 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.scooper4711.fieldguide.CatalogViewModel
-import io.github.scooper4711.fieldguide.skins.SkinSlot
-import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
-import io.github.scooper4711.fieldguide.ui.skin.LocalStylePicker
-import io.github.scooper4711.fieldguide.ui.skin.Skin
-import io.github.scooper4711.fieldguide.ui.skin.SkinInked
-import io.github.scooper4711.fieldguide.ui.skin.StylePicker
-import io.github.scooper4711.fieldguide.ui.skin.skinFace
+import io.github.scooper4711.tabletopkit.skins.SkinSlot
+import io.github.scooper4711.tabletopkit.skins.compose.LocalSkin
+import io.github.scooper4711.tabletopkit.skins.compose.LocalStylePicker
+import io.github.scooper4711.tabletopkit.skins.compose.Skin
+import io.github.scooper4711.tabletopkit.skins.compose.SkinInked
+import io.github.scooper4711.tabletopkit.skins.compose.StylePicker
+import io.github.scooper4711.tabletopkit.skins.compose.skinFace
 
 @Composable
 fun FieldGuideScreen(holder: CatalogViewModel = viewModel()) {

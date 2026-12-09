@@ -43,23 +43,21 @@ flowchart LR
     is a `Snapshot`, which `Browser.snapshot` gives as text and a new browser takes back (A2.6). The app hands it to
     the system through the view model's `SavedStateHandle`, only when the system asks, and it holds no more than the
     last 50 entries, since the system limits what an app may keep there. Text this version can't read is dropped.
-- `skins/` is plain Kotlin as well: the painted look's data and arithmetic, ported from tabletop-kit's
-  `PaintedSkins`. `SkinData` reads the skins file an app writes from its own tables (the kit's
-  `skin-data-format.md`, format 1) and refuses anything the format doesn't have: an unknown key or kind that it
-  skipped would be drawn wrong. `SkinFace` picks the ink for a tint, `SkinSlice` says how a piece fits a view, and
-  `SkinCatalog` gives Flat unless every piece of a skin is there. Its tests read the kit's own fixtures
-  (`scripts/update-skin-fixtures.sh <kit version>`), so the port is checked against the values the Swift works out.
-  What the drawing needs is worked out here too, so it is tested without a device: `SkinPatches` cuts a piece into
-  the patches that cover, stretch or repeat it in a view and as far past it as the layer reaches, `SkinOutline`
-  gives the corners of the shapes a face cuts to, `SkinShading` recolors a shading piece for a tint, and
-  `PageColors` writes a face's ink as the page's stylesheet. `SkinSlot.drawn` lists the slots the app paints, which
-  the screens and the check share.
+- The painted look's data and arithmetic are tabletop-kit-android's, which this repository takes as the git
+  submodule `kit` and builds as its own projects `:kit-skins` and `:kit-skin-compose`, with this build's versions
+  (the kit's `docs/specs/tabletop-kit-android/design.md` says how they work and why they aren't a build of their
+  own). The plain Kotlin modules here take their Gradle conventions from it too (`tabletopkit.kotlin-module`).
+- `skins/` is what Field Guide adds, as plain Kotlin: `FieldGuideSkins` lists the slots the app paints, which the
+  screens and the check share, with its own slot `SkinSlot.HEADING`, and refuses a skin whose panel or popover a
+  page wouldn't read on; `PageColors` writes a face's ink as the page's stylesheet. Its `main` runs the kit's
+  `SkinCheck` with those demands (`:skins:checkSkins`).
 - `app/` is the Android app: `CatalogViewModel` keeps the `Browser` across the activity's restarts, `ScreenModel`
   gives its state to the Compose screens (Material 3), and the web view shows the pages. The web view notes where it
   was touched last, which is where a tapped link is: no script on the page reports it, as the iPad's does. It also
   tells the browser how far the open page is scrolled, which the navigator keeps with the entry, and scrolls a page
   that Back returns to once it is laid out.
-- The painted look is drawn in `app/`'s `ui/skin`: `AppSkins` reads `assets/skins/skins.json` once and gives the
+- The painted look is drawn by the kit's `skin-compose`; `app/`'s `ui/skin` holds what is Field Guide's.
+  `AppSkins` reads `assets/skins/skins.json` once and gives the
   skin of the system shown in the user's Style (`StyleChoice`, Field Guide's key `style`), Flat when the art isn't
   all there. `Modifier.skinFace` draws a face's layers behind and its front layers over what follows it, worked out
   once per size (`drawWithCache`) from `SkinPatches` and `SkinPixels`; `SkinInked` gives what lies on a face its ink

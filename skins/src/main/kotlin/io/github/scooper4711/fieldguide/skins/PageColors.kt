@@ -1,5 +1,8 @@
 package io.github.scooper4711.fieldguide.skins
 
+import io.github.scooper4711.tabletopkit.skins.HexColor
+import io.github.scooper4711.tabletopkit.skins.SkinFace
+
 /**
  * A face's ink as a page's colors, set after `entry.css` so they win in dark mode too: Field Guide's `PageColors`.
  */

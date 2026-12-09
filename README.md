@@ -48,6 +48,7 @@ The catalog isn't in this repository. Build it once in a Field Guide checkout be
 small sample catalog that needs no import.
 
 ```sh
+git submodule update --init   # tabletop-kit-android, in kit/
 brew install openjdk@21
 brew install --cask android-commandlinetools
 sdkmanager "platform-tools" "platforms;android-37.2" "emulator" "system-images;android-37.0;google_apis;arm64-v8a"

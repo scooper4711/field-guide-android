@@ -1,5 +1,8 @@
 package io.github.scooper4711.fieldguide.skins
 
+import io.github.scooper4711.tabletopkit.skins.HexColor
+import io.github.scooper4711.tabletopkit.skins.SkinFace
+import io.github.scooper4711.tabletopkit.skins.SkinInk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
