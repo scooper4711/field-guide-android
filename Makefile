@@ -11,11 +11,11 @@ PACKAGE := io.github.scooper4711.fieldguide
 .PHONY: test check app release install run try stop emulator avd clean
 
 test: ## The unit tests of the catalog, the browser and the skins, on this Mac (no emulator)
-	./gradlew :catalog:test :browser:test :skins:test
+	./gradlew :catalog:test :browser:test :skins:test :kit-skins:test
 
 check: ## What CI runs: tests, coverage, Lint and a build with the sample catalog (no Field Guide import)
-	./gradlew :catalog:check :browser:check :skins:check :app:lintDebug :app:assembleDebug :app:assembleRelease \
-		-PfieldGuide=sample
+	./gradlew :catalog:check :browser:check :skins:check :kit-skins:test :app:lintDebug :app:assembleDebug \
+		:app:assembleRelease -PfieldGuide=sample
 
 app: ## Build the debug APK
 	./gradlew :app:assembleDebug

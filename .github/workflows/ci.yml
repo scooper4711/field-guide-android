@@ -36,8 +36,10 @@ jobs:
       - name: Check the Gradle wrapper
         run: scripts/check-gradle-wrapper.sh
 
-      - name: Test the catalog, the browser and the skins, with coverage
-        run: ./gradlew :catalog:check :browser:check :skins:check --console=plain
+      # The kit's skins are built with this build's versions of Kotlin and its libraries, so their tests run here
+      # too; their coverage gate is the kit's own business.
+      - name: Test the catalog, the browser and the skins, with coverage, and the kit's skins
+        run: ./gradlew :catalog:check :browser:check :skins:check :kit-skins:test --console=plain
 
       - name: Lint and build the app with the sample catalog
         run: ./gradlew :app:lintDebug :app:assembleDebug -PfieldGuide=sample --console=plain
