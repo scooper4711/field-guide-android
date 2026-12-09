@@ -61,14 +61,23 @@ make stop   # shut the emulator down
 
 ## Releasing
 
-A release is built by the Release workflow on GitHub (Actions, Release, Run workflow, from `main`), never on a Mac:
+Each pull request a user would notice adds its line under `## [Unreleased]` in `CHANGELOG.md`. To release:
+
+1. On an up-to-date `main`, `scripts/write-release-notes.sh` writes `tmp/release-notes.md`: the Unreleased section
+   and the rules data of the pinned catalog bundle.
+2. The release script turns Unreleased into the new version's section, sets `VERSION`, pushes a signed `v<VERSION>`
+   tag on that commit, and makes a draft release whose description is that file.
+3. The Release workflow (Actions, Release, Run workflow, from `main`) builds the APK and attaches it to the draft.
+4. Publish the draft.
+
+The workflow builds on GitHub, never on a Mac:
 
 - It fetches the catalog bundle that `catalog-bundle.pin` names (the bundle's release tag and its SHA-256) from the
   private repository `field-guide-bundle`, where Field Guide uploads one per import, and checks it before unpacking.
 - It builds the signed APK with R8 and refuses one without the painted skins' art.
 - It checks the APK's signer against `release-key.sha256`, the release certificate's SHA-256.
-- It puts the APK and its SHA-256 on a draft release `v<VERSION>`, with the changelog's Unreleased section as notes.
-  Publishing the draft makes the tag.
+- It puts the APK and its SHA-256 on the draft release `v<VERSION>`, and refuses when that tag isn't on the commit it
+  built, the release is published, or the description names other rules data than the bundle it built with.
 
 Its secrets are in the `release` environment, which only `main` can use: `FIELD_GUIDE_BUNDLE_TOKEN` (read-only, the
 bundle's repository), `RELEASE_KEYSTORE` (the keystore in base64) and `RELEASE_KEYSTORE_PASSWORD`.
