@@ -1,7 +1,7 @@
 name: Release
 
-# Builds the signed APK from main with the pinned catalog bundle, and puts it on a draft GitHub release. Stephen
-# publishes the draft, which makes its tag: this workflow's token makes no tag.
+# Builds the signed APK from main with the pinned catalog bundle, and puts it on the draft release that the release
+# script made with its signed tag on main's head. Stephen publishes the draft. This workflow's token makes no tag.
 on:
   workflow_dispatch:
 
@@ -66,7 +66,9 @@ jobs:
       - name: Check the APK's signer against the pinned key
         run: scripts/check-release-signer.sh app/build/outputs/apk/release/app-release.apk
 
-      - name: Draft the release
+      - name: Attach the APK to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/draft-release.sh app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/bundle/manifest.json"
+        run: >-
+          scripts/attach-release-apk.sh app/build/outputs/apk/release/app-release.apk
+          "$RUNNER_TEMP/bundle/manifest.json"
