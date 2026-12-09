@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Puts the APK given on a draft GitHub release v<VERSION> of this commit, with its SHA-256 and the changelog's
-# Unreleased section as notes. Publishing the draft (Stephen) makes the tag. Refuses when v<VERSION> exists.
+# Unreleased section as notes, ending in one line that names the rules data from the bundle's manifest (the full
+# manifest stays in the private bundle, which catalog-bundle.pin names). Publishing the draft (Stephen) makes the
+# tag. Refuses when v<VERSION> exists.
 #
 # Usage: scripts/draft-release.sh <apk> <bundle manifest.json>
 set -euo pipefail
@@ -24,11 +26,16 @@ trap 'rm -rf "$OUTPUT"' EXIT
 NAME="field-guide-$VERSION-$BUILD.apk"
 cp "$APK" "$OUTPUT/$NAME"
 (cd "$OUTPUT" && sha256sum "$NAME" > "$NAME.sha256")
+RULES="$(jq -er '[.pf2eRelease.releases[]
+    | if startswith("pf2e-") then "Pathfinder " + .[5:]
+      elif startswith("sf2e-") then "Starfinder " + .[5:]
+      else error("unknown rules release \(.)") end]
+    | sort | if length == 0 then error("no rules release") else join(" and ") end' "$MANIFEST")" ||
+    fail "can't read the rules releases from $MANIFEST"
+FIELD_GUIDE="$(jq -er .fieldGuideVersion "$MANIFEST")" || fail "no fieldGuideVersion in $MANIFEST"
 {
     scripts/release-notes.sh
-    printf '\n---\n\nBuild %s. Catalog bundle:\n\n```json\n' "$BUILD"
-    cat "$MANIFEST"
-    printf '\n```\n'
+    printf '\n---\n\nBuild %s. Rules data: %s, from Field Guide %s.\n' "$BUILD" "$RULES" "$FIELD_GUIDE"
 } > "$OUTPUT/notes.md"
 
 gh release create "$TAG" --draft --target "$(git rev-parse HEAD)" --title "Field Guide for Android $VERSION" \
