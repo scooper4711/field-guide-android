@@ -22,6 +22,14 @@ updates:
         applies-to: security-updates
         patterns:
           - "*"
+  # tabletop-kit-android, the `kit` submodule: its catalog entries are this repository's to keep in step.
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly
+      day: friday
+    commit-message:
+      prefix: chore
   - package-ecosystem: github-actions
     directory: /
     schedule:

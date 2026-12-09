@@ -23,6 +23,8 @@ jobs:
         with:
           # The build's number is the number of commits.
           fetch-depth: 0
+          # tabletop-kit-android, at the commit this repository pins.
+          submodules: true
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
