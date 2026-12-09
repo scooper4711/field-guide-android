@@ -18,14 +18,14 @@ import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.browser.EntryTab
 import io.github.scooper4711.fieldguide.browser.OpenPage
 import io.github.scooper4711.fieldguide.skins.PageColors
-import io.github.scooper4711.fieldguide.skins.SkinFace
-import io.github.scooper4711.fieldguide.skins.SkinId
-import io.github.scooper4711.fieldguide.skins.SkinSlot
+import io.github.scooper4711.tabletopkit.skins.SkinFace
+import io.github.scooper4711.tabletopkit.skins.SkinId
+import io.github.scooper4711.tabletopkit.skins.SkinSlot
 import io.github.scooper4711.fieldguide.ui.skin.EntryHeading
-import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
-import io.github.scooper4711.fieldguide.ui.skin.Skin
-import io.github.scooper4711.fieldguide.ui.skin.SkinInked
-import io.github.scooper4711.fieldguide.ui.skin.skinFace
+import io.github.scooper4711.tabletopkit.skins.compose.LocalSkin
+import io.github.scooper4711.tabletopkit.skins.compose.Skin
+import io.github.scooper4711.tabletopkit.skins.compose.SkinInked
+import io.github.scooper4711.tabletopkit.skins.compose.skinFace
 
 /**
  * The open entry's page: its name, its tabs when it has more than one side, and the page itself; painted, on the

@@ -11,7 +11,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.scooper4711.fieldguide.browser.Browser
 import io.github.scooper4711.fieldguide.browser.BrowserEnvironment
-import io.github.scooper4711.fieldguide.skins.SkinStyle
+import io.github.scooper4711.tabletopkit.skins.SkinStyle
 import io.github.scooper4711.fieldguide.ui.skin.AppSkins
 import io.github.scooper4711.fieldguide.ui.skin.StyleChoice
 

@@ -7,8 +7,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
-import io.github.scooper4711.fieldguide.ui.skin.Skin
+import io.github.scooper4711.tabletopkit.skins.compose.LocalSkin
+import io.github.scooper4711.tabletopkit.skins.compose.Skin
 
 // The pages' own ink (entry.css): the link and trait reds on light, the pale link red on dark.
 private val light = lightColorScheme(

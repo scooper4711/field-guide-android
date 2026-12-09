@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.browser.ScreenLayout
-import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
+import io.github.scooper4711.tabletopkit.skins.compose.LocalSkin
 import kotlinx.coroutines.launch
 
 /** The screens in as many columns as the window has room for, and a linked page over them. */

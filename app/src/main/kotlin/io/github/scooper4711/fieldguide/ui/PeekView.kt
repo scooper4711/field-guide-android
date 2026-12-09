@@ -37,11 +37,11 @@ import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.browser.Peek
 import io.github.scooper4711.fieldguide.browser.PeekPlacement
 import io.github.scooper4711.fieldguide.skins.PageColors
-import io.github.scooper4711.fieldguide.skins.SkinSlot
-import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
-import io.github.scooper4711.fieldguide.ui.skin.SkinInked
-import io.github.scooper4711.fieldguide.ui.skin.color
-import io.github.scooper4711.fieldguide.ui.skin.skinFace
+import io.github.scooper4711.tabletopkit.skins.SkinSlot
+import io.github.scooper4711.tabletopkit.skins.compose.LocalSkin
+import io.github.scooper4711.tabletopkit.skins.compose.SkinInked
+import io.github.scooper4711.tabletopkit.skins.compose.color
+import io.github.scooper4711.tabletopkit.skins.compose.skinFace
 
 /** The most a link's popover measures, as on the iPad. */
 private val peekWidth = 460.dp

@@ -36,9 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.catalog.GameSystem
-import io.github.scooper4711.fieldguide.skins.SkinStyle
-import io.github.scooper4711.fieldguide.ui.skin.LocalStylePicker
-import io.github.scooper4711.fieldguide.ui.skin.StylePicker
+import io.github.scooper4711.tabletopkit.skins.SkinStyle
+import io.github.scooper4711.tabletopkit.skins.compose.LocalStylePicker
+import io.github.scooper4711.tabletopkit.skins.compose.StylePicker
 import io.github.scooper4711.fieldguide.ui.skin.title
 import kotlinx.coroutines.flow.first
 

@@ -38,13 +38,13 @@ import io.github.scooper4711.fieldguide.browser.BrowseState
 import io.github.scooper4711.fieldguide.browser.ListRow
 import io.github.scooper4711.fieldguide.catalog.EntryQuery
 import io.github.scooper4711.fieldguide.catalog.EntrySummary
-import io.github.scooper4711.fieldguide.skins.SkinFace
-import io.github.scooper4711.fieldguide.skins.SkinSlot
-import io.github.scooper4711.fieldguide.ui.skin.LocalSkin
-import io.github.scooper4711.fieldguide.ui.skin.Skin
-import io.github.scooper4711.fieldguide.ui.skin.SkinInked
-import io.github.scooper4711.fieldguide.ui.skin.color
-import io.github.scooper4711.fieldguide.ui.skin.skinFace
+import io.github.scooper4711.tabletopkit.skins.SkinFace
+import io.github.scooper4711.tabletopkit.skins.SkinSlot
+import io.github.scooper4711.tabletopkit.skins.compose.LocalSkin
+import io.github.scooper4711.tabletopkit.skins.compose.Skin
+import io.github.scooper4711.tabletopkit.skins.compose.SkinInked
+import io.github.scooper4711.tabletopkit.skins.compose.color
+import io.github.scooper4711.tabletopkit.skins.compose.skinFace
 import kotlinx.coroutines.flow.first
 
 /** A category's entries, with the search field and the sort and filter buttons above them. */
