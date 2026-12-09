@@ -20,6 +20,12 @@ if STATE="$(gh release view "$TAG" --json isDraft -q .isDraft 2>/dev/null)"; the
     [[ "$STATE" == "true" ]] && fail "a draft of $TAG is left from an earlier run: delete it, then run this again"
     fail "$TAG is published: raise VERSION first"
 fi
+# An existing tag decides the release's commit (gh ignores --target then), so it must be what was built.
+TAGGED="$(git ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}" | sort -k2 | tail -1 | cut -f1)" ||
+    fail "can't ask origin for $TAG"
+if [[ -n "$TAGGED" && "$TAGGED" != "$(git rev-parse HEAD)" ]]; then
+    fail "$TAG is on ${TAGGED:0:7}, but this build is of $(git rev-parse --short HEAD): build the tagged commit"
+fi
 
 OUTPUT="$(mktemp -d)"
 trap 'rm -rf "$OUTPUT"' EXIT
