@@ -27,7 +27,8 @@ TAGGED="$(git ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}" | sor
 STATE="$(gh release view "$TAG" --json isDraft -q .isDraft)" || fail "there is no release $TAG to attach to"
 [[ "$STATE" == "true" ]] || fail "$TAG is published already"
 RULES="$(scripts/rules-data.sh "$MANIFEST")"
-BODY="$(gh release view "$TAG" --json body -q .body)"
+# A description edited on GitHub's web page comes back with CRLF line ends.
+BODY="$(gh release view "$TAG" --json body -q .body | tr -d '\r')"
 grep -qxF "$RULES" <<<"$BODY" ||
     fail "the description of $TAG doesn't say \"$RULES\": write it with scripts/write-release-notes.sh"
 
