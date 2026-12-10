@@ -1,5 +1,13 @@
 # Field Guide for Android
 
+[![CI](https://github.com/scooper4711/field-guide-android/actions/workflows/ci.yml/badge.svg)](https://github.com/scooper4711/field-guide-android/actions/workflows/ci.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=scooper4711_field-guide-android&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=scooper4711_field-guide-android)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=scooper4711_field-guide-android&metric=coverage)](https://sonarcloud.io/summary/new_code?id=scooper4711_field-guide-android)
+[![GitHub Release](https://img.shields.io/github/v/release/scooper4711/field-guide-android)](https://github.com/scooper4711/field-guide-android/releases)
+[![GitHub Downloads](https://img.shields.io/github/downloads/scooper4711/field-guide-android/total)](https://github.com/scooper4711/field-guide-android/releases)
+[![Platforms](https://img.shields.io/badge/platforms-Android%2010%2B%20%28phones%20%7C%20tablets%29-informational)](./app/build.gradle.kts)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 A proof of concept: [Field Guide](https://github.com/scooper4711/field-guide), the offline Pathfinder and Starfinder
 compendium for the iPad, iPhone and Mac, on Android phones and tablets.
 
