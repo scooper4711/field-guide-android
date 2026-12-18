@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Makes the key that signs every release of Field Guide for Android, once. Android installs an update only when it is
+# Makes the key that signs every release of an Android app, once (Field Guide for Android by default). Android installs an update only when it is
 # signed with the same key as the installed app: a lost key means nobody's copy can ever be updated, so back it up.
 #
 # KEYSTORE chooses where the keystore goes; a folder the script makes for it gets mode 700. Its password, made at
 # random, goes to the login keychain, where `make release` reads it, and to a file beside the keystore (mode 600), so
 # a backup of the folder holds both. Neither is printed. It refuses to replace a keystore or a password that exists.
 # SERVICE names the keychain item: give a trial run with a throwaway KEYSTORE a SERVICE of its own too.
+# ALIAS names the key in the keystore. Another app gives all three, such as Chronicle Keeper for Android:
+#   KEYSTORE=.../chronicle-keeper-android.p12 SERVICE=chronicle-keeper-android-release ALIAS=chronicle-keeper
 #
 # Usage: scripts/make-release-key.sh
 set -euo pipefail
@@ -13,7 +15,7 @@ set -euo pipefail
 KEYSTORE="${KEYSTORE:-$HOME/git/signing/android-key/field-guide-android.p12}"
 PASSWORD_FILE="${KEYSTORE%.p12}.password"
 SERVICE="${SERVICE:-field-guide-android-release}"
-ALIAS="field-guide"
+ALIAS="${ALIAS:-field-guide}"
 KEYTOOL="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}/bin/keytool"
 
 fail() { echo "make-release-key: $*" >&2; exit 1; }
