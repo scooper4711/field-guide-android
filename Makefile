@@ -20,7 +20,7 @@ check: ## What CI runs: tests, coverage, code limits, Lint and a build with the 
 limits: ## The code limits (the Swift repos' SwiftLint limits) of every module, as the pre-commit hook runs them
 	./gradlew --quiet codeLimits -PfieldGuide=sample
 
-hooks: ## Use the repo's git hooks (.githooks): the pre-commit hook runs `make limits`
+hooks: ## Use the repo's git hooks (.githooks): before a commit with Kotlin in it, `make limits`
 	git config core.hooksPath .githooks
 
 app: ## Build the debug APK
