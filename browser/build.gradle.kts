@@ -1,6 +1,7 @@
 // What the screens show and what the user does to it, as plain Kotlin: no Android here, so its tests run anywhere.
 plugins {
     id("tabletopkit.kotlin-module")
+    id("tabletopkit.code-limits")
 }
 
 dependencies {

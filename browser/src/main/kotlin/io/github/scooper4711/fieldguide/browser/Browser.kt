@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 /**
  * What the screens show and what the user does to it: the lists, the open pages and the search.
@@ -51,16 +50,17 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     /** Why the catalog can't be read, for the user; null while it can. */
     val failure = reader.failure
 
-    private val searches = SearchMemory(reader)
-    private val everything =
-        EverythingSearch(scope, SearchSources(reader, searches, dispatchers)) { browse.value.system }
+    private val sources = SearchSources(reader, SearchMemory(reader), dispatchers)
+    private val everything = EverythingSearch(scope, sources) { browse.value.system }
+    private val list = CategoryList(scope, sources, mutableBrowse)
+    private val links = LinkTaps(peeks, { page.value?.page?.system ?: browse.value.system }) { target ->
+        changePage { openLinked(target) }
+    }
     /** Search Everything: whether it shows, what it looks for and what it found. */
     val search = everything.state
     /** The system asked for last, which may not show yet. */
     private var wantedSystem = choices.system
     private var systemJob: Job? = null
-    private var loadJob: Job? = null
-    private var resultsJob: Job? = null
 
     /**
      * Installs and opens the catalog, then shows the system and the category the user chose last, with what was on
@@ -109,7 +109,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     fun chooseCategory(category: EntryCategory, query: EntryQuery = EntryQuery()) {
         choices.category = category
         everything.close()
-        showCategory(category, query)
+        list.show(category, query)
         // The list starts at its top, unless an entry shows beside it, whose row it then brings into view.
         val shown = page.value?.page?.id
         mutableBrowse.value = browse.value.copy(isListOpen = true, inView = shown)
@@ -154,28 +154,10 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         navigator.forget()
         show(page = null)
         everything.clearMatches()
-        showCategory(category, query(category))
+        list.show(category, query(category))
     }
 
-    /** Loads `category`'s entries and applies `query`; null, in a system without categories, shows no list. */
-    private fun showCategory(category: EntryCategory?, query: EntryQuery) {
-        mutableBrowse.value = browse.value.copy(category = category, entries = emptyList(), results = emptyList(),
-                                                query = query)
-        // A search still running for the category left mustn't show its results under this one.
-        resultsJob?.cancel()
-        loadJob?.cancel()
-        loadJob = scope.launch {
-            val system = browse.value.system
-            val entries = category?.let { reader.lists(emptyList()) { catalog -> catalog.summaries(it, system) } }
-            mutableBrowse.value = browse.value.copy(entries = entries.orEmpty())
-            refreshResults()
-        }
-    }
-
-    fun update(query: EntryQuery) {
-        mutableBrowse.value = browse.value.copy(query = query)
-        refreshResults()
-    }
+    fun update(query: EntryQuery) = list.update(query)
 
     /** Opens an entry from a list. The one that showed is left for Back to return to. */
     fun open(id: String) {
@@ -194,44 +176,14 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         }
     }
 
-    /**
-     * Shows what a link tapped on the open page leads to over that page: an entry's page, to read there or to open,
-     * or a trait's description, for a tap at `place` in the window. The caller opens a link that leaves the app.
-     */
-    fun peek(link: String, place: PeekPlacement.Point = PeekPlacement.Point(0, 0)): LinkDestination {
-        val destination = LinkDestination.of(link)
-        when (destination) {
-            is LinkDestination.Entry -> peeks.show(destination.target, link, place)
-            is LinkDestination.Trait -> showTrait(destination.slug, place)
-            is LinkDestination.Outside, LinkDestination.Ignored -> Unit
-        }
-        return destination
-    }
+    /** Shows what a link tapped on the open page leads to over that page, for a tap at `place` in the window. */
+    fun peek(link: String, place: PeekPlacement.Point = PeekPlacement.Point(0, 0)) = links.peek(link, place)
 
-    /**
-     * Follows a link tapped on a page that shows over the open one: an entry opens in full, a trait's description
-     * takes the place of what shows. The caller opens a link that leaves the app.
-     */
-    fun follow(link: String): LinkDestination {
-        val destination = LinkDestination.of(link)
-        when (destination) {
-            is LinkDestination.Entry -> changePage { openLinked(destination.target) }
-            // The trait shows where the page it is named on shows.
-            is LinkDestination.Trait -> showTrait(destination.slug, peek.value?.place ?: PeekPlacement.Point(0, 0))
-            is LinkDestination.Outside, LinkDestination.Ignored -> Unit
-        }
-        return destination
-    }
+    /** Follows a link tapped on a page that shows over the open one. */
+    fun follow(link: String) = links.follow(link)
 
-    /**
-     * Opens the entry that shows over the page in full, as its link asked for it. What shows over the page goes
-     * at once, so a second tap on Open while the entry is read can't open it twice.
-     */
-    fun openPeek() {
-        val link = peek.value?.link?.takeIf(String::isNotEmpty) ?: return
-        closePeek()
-        follow(link)
-    }
+    /** Opens the entry that shows over the page in full. */
+    fun openPeek() = links.openPeek()
 
     /**
      * Back like a browser's: to the entry left last, as it was, in its category's list. With none left, the page
@@ -320,7 +272,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         everything.close()
         if (category != browse.value.category) {
             choices.category = category
-            showCategory(category, EntryQuery())
+            list.show(category, EntryQuery())
         } else if (browse.value.results.none { it.id == entry.id }) {
             update(EntryQuery())
         }
@@ -330,26 +282,6 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         mutablePage.value = page
         mutableCanGoBack.value = navigator.canGoBack
         if (page != null) mutableBrowse.value = browse.value.copy(inView = page.page.id)
-    }
-
-    /** Shows a trait's description as its system has it: the system of the page the link is on. */
-    private fun showTrait(slug: String, place: PeekPlacement.Point) {
-        val system = (peek.value?.page ?: page.value?.page)?.system ?: browse.value.system
-        peeks.show(slug, system, place)
-    }
-
-    /** Shows the query's results; a newer query's replace an older one's that is still being worked out. */
-    private fun refreshResults() {
-        resultsJob?.cancel()
-        resultsJob = scope.launch { showResults() }
-    }
-
-    /** Applies the query to the category's entries, with the catalog's matches when it searches their text. */
-    private suspend fun showResults() {
-        val state = browse.value
-        val matches = TextSearch.of(state)?.let { searches.matches(it) }
-        val results = withContext(dispatchers.computing) { state.query.apply(state.entries, matches) }
-        mutableBrowse.value = browse.value.copy(results = results)
     }
 
     companion object {

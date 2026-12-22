@@ -2,6 +2,7 @@
 // the build's check. The skins themselves are tabletop-kit-android's (`kit/skins`). No Android here.
 plugins {
     id("tabletopkit.kotlin-module")
+    id("tabletopkit.code-limits")
 }
 
 dependencies {

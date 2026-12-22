@@ -38,7 +38,7 @@ jobs:
 
       # The kit's skins are built with this build's versions of Kotlin and its libraries, so their tests run here
       # too; their coverage gate is the kit's own business.
-      - name: Test the catalog, the browser and the skins, with coverage, and the kit's skins
+      - name: Test the catalog, the browser and the skins, with coverage and code limits, and the kit's skins
         run: ./gradlew :catalog:check :browser:check :skins:check :kit-skins:test --console=plain
 
       # Sonar reads the coverage of the modules the build holds to a gate, as JaCoCo's XML; the folders are kept.
@@ -52,8 +52,8 @@ jobs:
             skins/build/reports/jacoco/test/jacocoTestReport.xml
           if-no-files-found: error
 
-      - name: Lint and build the app with the sample catalog
-        run: ./gradlew :app:lintDebug :app:assembleDebug -PfieldGuide=sample --console=plain
+      - name: Code limits, Lint and a build of the app with the sample catalog
+        run: ./gradlew :app:codeLimits :app:lintDebug :app:assembleDebug -PfieldGuide=sample --console=plain
 
       # Unsigned, from the sample: R8 shrinks the app the way a release does, and fails here on what it would break.
       - name: Build a release with the sample catalog

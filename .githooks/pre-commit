@@ -1,0 +1,4 @@
+#!/bin/sh
+# The code limits before each commit: the Swift repos' SwiftLint limits, through detekt and a file-length check.
+# Opt in with `make hooks`; CI runs the same check on every pull request.
+exec make limits
