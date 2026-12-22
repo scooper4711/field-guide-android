@@ -62,7 +62,9 @@ brew install --cask android-commandlinetools
 sdkmanager "platform-tools" "platforms;android-37.2" "emulator" "system-images;android-37.0;google_apis;arm64-v8a"
 
 make test   # the catalog's unit tests, on this Mac
-make check  # what CI runs: tests, coverage, Lint and a build with the sample catalog
+make check  # what CI runs: tests, coverage, code limits, Lint and a build with the sample catalog
+make limits # the code limits alone: the Swift apps' SwiftLint limits, through detekt
+make hooks  # run make limits before each commit that has Kotlin in it
 make avd    # create the tablet emulator, once
 make try    # build, start the emulator in a window, install and start the app
 make stop   # shut the emulator down
