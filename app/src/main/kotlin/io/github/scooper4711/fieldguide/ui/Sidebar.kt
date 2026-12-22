@@ -52,37 +52,8 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onChosen: () -> U
     val browse = model.browse
     Column(modifier.padding(horizontal = 8.dp)) {
         SystemPicker(browse.system, model.browser::chooseSystem)
-        NavigationDrawerItem(
-            label = { Text(stringResource(R.string.search_everything)) },
-            icon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-            selected = model.search.isOpen,
-            onClick = {
-                model.browser.openSearch()
-                onChosen()
-            },
-        )
-        val place = rememberLazyListState()
-        // A link can show an entry of a category that is further down than the sidebar shows: bring it into view.
-        LaunchedEffect(browse.category, browse.categories) {
-            val chosen = browse.categories.indexOf(browse.category).takeIf { it >= 0 } ?: return@LaunchedEffect
-            // A sidebar that has just come back has laid out nothing yet: it waits, and stays where it was when
-            // the category shows there.
-            snapshotFlow { place.layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
-            if (!place.showsWhole(chosen)) place.animateScrollToItem(chosen)
-        }
-        LazyColumn(Modifier.weight(1f), state = place) {
-            items(browse.categories, key = { it.id }) { category ->
-                NavigationDrawerItem(
-                    label = { Text(category.title) },
-                    icon = { CategoryIcon(category, browse.system) },
-                    selected = category == browse.category && !model.search.isOpen,
-                    onClick = {
-                        model.browser.chooseCategory(category)
-                        onChosen()
-                    },
-                )
-            }
-        }
+        SearchEverythingItem(model, onChosen)
+        CategoryList(model, Modifier.weight(1f), onChosen)
         // Beside each other where they fit; with large text, one under the other.
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { showsAbout = true }) { Text(stringResource(R.string.about_button)) }
@@ -90,6 +61,47 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onChosen: () -> U
         }
     }
     if (showsAbout) SystemLook { AboutDialog(onDismiss = { showsAbout = false }) }
+}
+
+@Composable
+private fun SearchEverythingItem(model: ScreenModel, onChosen: () -> Unit) {
+    NavigationDrawerItem(
+        label = { Text(stringResource(R.string.search_everything)) },
+        icon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+        selected = model.search.isOpen,
+        onClick = {
+            model.browser.openSearch()
+            onChosen()
+        },
+    )
+}
+
+/** The system's categories, the chosen one kept in view. */
+@Composable
+private fun CategoryList(model: ScreenModel, modifier: Modifier, onChosen: () -> Unit) {
+    val browse = model.browse
+    val place = rememberLazyListState()
+    // A link can show an entry of a category that is further down than the sidebar shows: bring it into view.
+    LaunchedEffect(browse.category, browse.categories) {
+        val chosen = browse.categories.indexOf(browse.category).takeIf { it >= 0 } ?: return@LaunchedEffect
+        // A sidebar that has just come back has laid out nothing yet: it waits, and stays where it was when
+        // the category shows there.
+        snapshotFlow { place.layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
+        if (!place.showsWhole(chosen)) place.animateScrollToItem(chosen)
+    }
+    LazyColumn(modifier, state = place) {
+        items(browse.categories, key = { it.id }) { category ->
+            NavigationDrawerItem(
+                label = { Text(category.title) },
+                icon = { CategoryIcon(category, browse.system) },
+                selected = category == browse.category && !model.search.isOpen,
+                onClick = {
+                    model.browser.chooseCategory(category)
+                    onChosen()
+                },
+            )
+        }
+    }
 }
 
 /** Painted or Flat, offered only when a painted skin's art is all there: Field Guide's `StylePicker`. */

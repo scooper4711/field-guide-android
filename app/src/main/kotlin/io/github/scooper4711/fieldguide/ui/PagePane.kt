@@ -48,26 +48,21 @@ fun PagePane(model: ScreenModel, modifier: Modifier = Modifier, closes: Boolean)
             Page(open, model, PageContent(open.html, open.anchor, open.scroll))
         }
     } else {
-        PaintedPage(open, model, PaintedPanel(panel, skin), modifier, onBack)
+        PaintedPage(open, model, PaintedPanel(panel, skin, onBack), modifier)
     }
 }
 
-/** A painted page's panel face, and the skin it comes from. */
-private class PaintedPanel(val face: SkinFace, val skin: Skin)
+/** A painted page's panel face, the skin it comes from, and where Back goes (null: no Back). */
+private class PaintedPanel(val face: SkinFace, val skin: Skin, val onBack: (() -> Unit)?)
 
 /**
  * The page on the panel, under the entry's name and level, which the page hides its own heading for: Field Guide's
  * `paintedPage`. The bar above it holds only Back, since the panel shows the name.
  */
 @Composable
-private fun PaintedPage(
-    open: OpenPage,
-    model: ScreenModel,
-    panel: PaintedPanel,
-    modifier: Modifier,
-    onBack: (() -> Unit)?,
-) {
+private fun PaintedPage(open: OpenPage, model: ScreenModel, panel: PaintedPanel, modifier: Modifier) {
     val face = panel.face
+    val onBack = panel.onBack
     Column(modifier) {
         if (onBack != null) PaneBar(title = "", onBack = onBack)
         Box(Modifier.weight(1f).fillMaxWidth().padding(6.dp).skinFace(face, panel.skin.pictures)) {
