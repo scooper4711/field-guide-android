@@ -1,6 +1,7 @@
 // The catalog and its queries, as plain Kotlin: no Android here, so its tests run on the Mac in seconds.
 plugins {
     id("tabletopkit.kotlin-module")
+    id("tabletopkit.code-limits")
     `java-test-fixtures`
 }
 
