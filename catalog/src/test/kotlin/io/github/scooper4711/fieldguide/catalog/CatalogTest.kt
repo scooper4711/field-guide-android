@@ -42,7 +42,8 @@ class CatalogTest {
     @Test
     fun summariesAreOrderedBySortNameAndCarryTheirFacets() {
         val spells = catalog.summaries(EntryCategory.SPELLS, GameSystem.PATHFINDER)
-        // SQLite's NOCASE folds ASCII only, so an accented first letter sorts after Z, as in the Apple apps.
+        // SQLite's NOCASE folds ASCII only, so a sort name that kept its accent comes after Z. The importer writes them
+        // without accents since Field Guide 2.2.0.
         assertEquals(listOf("Index", "Fireball", "élan"), spells.names())
         val fireball = spells[1]
         assertEquals(3, fireball.level)

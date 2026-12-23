@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- A creature's mythic abilities are named as in the Actions list: "Undying Myth" with "mythic" among its traits, not
+  "(Mythic) Undying Myth"
+
+### Fixed
+- Names with an accented letter are sorted among the names with the plain letter: "Ōmukade" is under O, not after Z
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
