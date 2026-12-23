@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- A creature's abilities have their name first, as in the Actions list: "Rejuvenation (Lich)", not "(Lich)
+  Rejuvenation"; a mythic ability has "mythic" among its traits instead of "(Mythic)" before its name
+
+### Fixed
+- Names with an accented letter are sorted among the names with the plain letter: "Ōmukade" is under O, not after Z
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
