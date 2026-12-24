@@ -112,6 +112,7 @@ private fun LevelMenu(end: LevelEnd, levels: IntRange, onChoose: (Int) -> Unit) 
         OutlinedButton(onClick = { isOpen = true },
                        modifier = Modifier.semantics { contentDescription = description }) {
             Text("${end.level}")
+            MenuArrow()
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             levels.forEach { level ->
@@ -175,4 +176,10 @@ private fun FacetTitle(title: String, modifier: Modifier = Modifier) {
 @Composable
 fun Check() {
     Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.chosen))
+}
+
+/** The arrow at the end of a button that opens a menu. A screen reader hears the button's own words. */
+@Composable
+fun MenuArrow() {
+    Icon(painterResource(R.drawable.ic_menu_arrow), contentDescription = null)
 }
