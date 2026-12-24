@@ -1,8 +1,11 @@
 package io.github.scooper4711.fieldguide.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -71,8 +74,7 @@ fun FilterSheet(browse: BrowseState, onQuery: (EntryQuery) -> Unit, onDismiss: (
 
 @Composable
 private fun SheetTitle(browse: BrowseState, onQuery: (EntryQuery) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.filters), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+    TitledRow({ Text(stringResource(R.string.filters), style = MaterialTheme.typography.titleLarge) }) {
         val count = stringResource(R.string.filters_count, browse.results.size, browse.entries.size)
         Text(count, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton(onClick = { onQuery(browse.query.unfiltered()) }, enabled = browse.query.isFiltered) {
@@ -81,13 +83,28 @@ private fun SheetTitle(browse: BrowseState, onQuery: (EntryQuery) -> Unit) {
     }
 }
 
+/**
+ * A title with its controls at the other end of the line, or below it where they don't fit beside it: with large
+ * text, a title squeezed in beside them would break up into single letters (#69).
+ */
+@Composable
+private fun TitledRow(title: @Composable () -> Unit, controls: @Composable RowScope.() -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        title()
+        Row(verticalAlignment = Alignment.CenterVertically, content = controls)
+    }
+}
+
 /** The lowest and the highest level to list, as two menus: "5 – 8". */
 @Composable
 private fun LevelRange(query: EntryQuery, levels: IntRange, onQuery: (EntryQuery) -> Unit) {
     val lower = query.minimumLevel ?: levels.first
     val upper = query.maximumLevel ?: levels.last
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FacetTitle(stringResource(R.string.level), Modifier.weight(1f))
+    TitledRow({ FacetTitle(stringResource(R.string.level)) }) {
         val lowest = LevelBounds.lowerChoices(levels, upper)
         LevelMenu(LevelEnd(stringResource(R.string.level_lowest), lower, lowest), levels) {
             onQuery(query.copy(minimumLevel = LevelBounds.limit(it, unset = levels.first)))
@@ -134,10 +151,7 @@ private fun LevelMenu(end: LevelEnd, levels: IntRange, onChoose: (Int) -> Unit) 
 @Composable
 private fun FacetFilter(choice: FacetChoice) {
     when (FacetControl.of(choice.values.size)) {
-        FacetControl.MENU -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            FacetTitle(choice.facet.title, Modifier.weight(1f))
-            FacetMenu(choice)
-        }
+        FacetControl.MENU -> TitledRow({ FacetTitle(choice.facet.title) }) { FacetMenu(choice) }
         FacetControl.PILLS -> {
             FacetTitle(choice.facet.title)
             FacetPills(choice)
@@ -168,8 +182,8 @@ private fun AllOrAny(choice: FacetChoice) {
 }
 
 @Composable
-private fun FacetTitle(title: String, modifier: Modifier = Modifier) {
-    Text(title, modifier.padding(top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
+private fun FacetTitle(title: String) {
+    Text(title, Modifier.padding(top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
 }
 
 /** The mark beside what is chosen in a menu. */
