@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Names with an accented letter are sorted among the names with the plain letter: "Ōmukade" is under O, not after Z
+- With large text, the titles in the filters stay whole: the controls beside them move below when there's no room
 
 ## [0.1.0] - 2026-12-09
 
