@@ -112,6 +112,7 @@ private fun StyleMenu(picker: StylePicker) {
     Box {
         TextButton(onClick = { isOpen = true }) {
             Text(stringResource(R.string.style_button, stringResource(picker.chosen.title)))
+            MenuArrow()
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             SkinStyle.entries.forEach { style ->

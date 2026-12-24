@@ -90,7 +90,9 @@ fun FacetMenu(choice: FacetChoice) {
             onClick = { isOpen = true },
             modifier = Modifier.widthIn(max = 220.dp).semantics { contentDescription = description },
         ) {
-            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // A long value gives way to the arrow.
+            Text(label, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            MenuArrow()
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             choice.values.forEach { value ->
