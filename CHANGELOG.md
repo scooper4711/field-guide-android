@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- About Field Guide shows the app's version and build, and its text can be selected and copied
+
 ### Changed
 - A creature's abilities have their name first, as in the Actions list: "Rejuvenation (Lich)", not "(Lich)
   Rejuvenation"; a mythic ability has "mythic" among its traits instead of "(Mythic)" before its name

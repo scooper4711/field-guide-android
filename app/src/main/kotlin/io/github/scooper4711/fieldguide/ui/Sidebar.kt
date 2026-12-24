@@ -60,7 +60,7 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onChosen: () -> U
             StyleMenu(LocalStylePicker.current)
         }
     }
-    if (showsAbout) SystemLook { AboutDialog(onDismiss = { showsAbout = false }) }
+    if (showsAbout) SystemLook { AboutFieldGuide(onDismiss = { showsAbout = false }) }
 }
 
 @Composable
