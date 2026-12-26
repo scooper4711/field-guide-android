@@ -45,6 +45,11 @@ jobs:
           GH_TOKEN: ${{ secrets.FIELD_GUIDE_BUNDLE_TOKEN }}
         run: scripts/fetch-bundle.sh "$RUNNER_TEMP/bundle"
 
+      - name: Check that the draft names the bundle's rules data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/check-release-notes.sh "$RUNNER_TEMP/bundle/manifest.json"
+
       - name: Unpack the release key
         env:
           RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
@@ -66,11 +71,13 @@ jobs:
         run: rm -f "$RUNNER_TEMP/release.p12"
 
       - name: Check the APK's signer against the pinned key
-        run: scripts/check-release-signer.sh app/build/outputs/apk/release/app-release.apk
+        run: >-
+          kit/scripts/release/check-release-signer.sh app/build/outputs/apk/release/app-release.apk
+          release-key.sha256
 
       - name: Attach the APK to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          scripts/attach-release-apk.sh app/build/outputs/apk/release/app-release.apk
-          "$RUNNER_TEMP/bundle/manifest.json"
+          kit/scripts/release/attach-release-apk.sh app/build/outputs/apk/release/app-release.apk
+          field-guide "Field Guide for Android"

@@ -27,9 +27,9 @@ app: ## Build the debug APK
 	./gradlew :app:assembleDebug
 
 # Without the configuration cache, which would keep the password (read while configuring) in .gradle.
-release: ## A signed release APK of the import beside this checkout; the key is scripts/make-release-key.sh's
+release: ## A signed release APK of the import beside this checkout; the key is the kit's make-release-key.sh's
 	@password="$$(security find-generic-password -s field-guide-android-release -w)" \
-		|| { echo "No release key's password in the keychain: scripts/make-release-key.sh" >&2; exit 1; }; \
+		|| { echo "No release key's password in the keychain: kit/scripts/release/make-release-key.sh" >&2; exit 1; }; \
 	FIELD_GUIDE_KEYSTORE="$${FIELD_GUIDE_KEYSTORE:-$$HOME/git/signing/android-key/field-guide-android.p12}" \
 	FIELD_GUIDE_KEYSTORE_PASSWORD="$$password" ./gradlew :app:assembleRelease \
 		--no-configuration-cache

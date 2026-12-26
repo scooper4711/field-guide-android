@@ -81,7 +81,7 @@ Each pull request a user would notice adds its line under `## [Unreleased]` in `
 3. The Release workflow (Actions, Release, Run workflow, from `main`) builds the APK and attaches it to the draft.
 4. Publish the draft.
 
-The workflow builds on GitHub, never on a Mac:
+The workflow builds on GitHub, never on a Mac, with the scripts in `kit/scripts/release/`:
 
 - It fetches the catalog bundle that `catalog-bundle.pin` names (the bundle's release tag and its SHA-256) from the
   private repository `field-guide-bundle`, where Field Guide uploads one per import, and checks it before unpacking.
@@ -93,8 +93,8 @@ The workflow builds on GitHub, never on a Mac:
 Its secrets are in the `release` environment, which only `main` can use: `FIELD_GUIDE_BUNDLE_TOKEN` (read-only, the
 bundle's repository), `RELEASE_KEYSTORE` (the keystore in base64) and `RELEASE_KEYSTORE_PASSWORD`.
 
-The key is made once with `scripts/make-release-key.sh` and kept outside GitHub, which can't give a secret back, with
-a backup. Losing it means no installed copy can ever be updated.
+The key is made once with `kit/scripts/release/make-release-key.sh` and kept outside GitHub, which can't give a secret
+back, with a backup. Losing it means no installed copy can ever be updated.
 
 ## Layout
 

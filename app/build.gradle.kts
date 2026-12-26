@@ -91,7 +91,7 @@ val catalogAssets = tasks.register<CatalogAssets>("catalogAssets") {
 
 /**
  * The release key, from outside the repo: the keystore's path and its password in the environment, as the release
- * workflow's secrets give them and `make release` reads them from the login keychain (scripts/make-release-key.sh
+ * workflow's secrets give them and `make release` reads them from the login keychain (the kit's make-release-key.sh
  * made both). A PKCS12 keystore has one password for the store and the key. Without them a release build is unsigned,
  * as CI's is.
  */
