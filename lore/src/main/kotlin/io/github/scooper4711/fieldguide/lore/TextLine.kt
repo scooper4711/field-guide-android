@@ -38,8 +38,19 @@ data class TextLine(val runs: List<TextRun>, val box: Box) {
     /** True when the line starts with a bold run, as a stat line's label does. */
     val startsBold get() = firstRun?.isBold ?: false
 
+    /** This line and `next` as one, with a space between them. */
+    internal fun joinedTo(next: TextLine): TextLine {
+        val end = runs.last()
+        return TextLine(runs.dropLast(1) + end.copy(text = end.text + " ") + next.runs, box.around(next.box))
+    }
+
     private val firstRun get() = runs.firstOrNull { it.text.isNotBlank() }
 }
 
-/** A page of a book: its frame (the PDF's media box) and its lines. */
-data class TextPage(val frame: Box, val lines: List<TextLine>)
+/**
+ * A page of a book: its frame (the PDF's media box) and its lines.
+ *
+ * @property words every word with its own place, only on a page that may hold a [DeityTable]; empty on any other, since
+ *   a book has very many
+ */
+data class TextPage(val frame: Box, val lines: List<TextLine>, val words: List<TextLine> = emptyList())
