@@ -141,10 +141,23 @@ class LoreFolderTest {
         assertEquals(better.name, lore.readings().values.single())
     }
 
+    /** Else a worse reading would take the good file's place, only because too many files were open for a moment. */
+    @Test
+    fun aFileThatCannotBeReadRightNowStillCountsAsThere() {
+        val lore = lore()
+        lore.keepOwn(better)
+        val file = File(folder, better.name.fileName)
+        file.setReadable(false)
+        assertEquals(Opened.Refused(Opened.Reason.NotNow), lore.open(better.name))
+        assertFalse(lore.keepOwn(reading))
+        file.setReadable(true)
+        assertEquals(Opened.Lore(better), lore.open(better.name))
+    }
+
     @Test
     fun aFileThatIsGoneOrTooBigIsAReason() {
         val lore = lore()
-        assertEquals(Opened.Refused(Opened.Reason.Damaged), lore.open(reading.name))
+        assertEquals(Opened.Refused(Opened.Reason.NotNow), lore.open(reading.name))
         folder.mkdirs()
         File(folder, reading.name.fileName).writeBytes(ByteArray(ReadingFormat.MOST_PACKED + 1))
         assertEquals(Opened.Refused(Opened.Reason.TooBig), lore.open(reading.name))
@@ -169,6 +182,7 @@ class LoreFolderTest {
         lore.noteLookedAt(address, looked)
         File(folder, "fg-lore-2-of-a-later-version.json.gz").writeText("later")
         File(folder, ".fg-lore-1-half.json.gz123.tmp").writeText("half")
+        File(folder, "index.json").writeText("names")
         File(folder, "device-unreadable-1.json").writeText("an address")
         lore.removeAll()
         assertEquals(listOf("device.json"), files())

@@ -21,6 +21,7 @@ import java.nio.file.Files
  */
 class LoreFolder(private val folder: File) {
     private val device = DeviceFile(File(folder, DEVICE_FILE))
+    internal val indexFile = File(folder, INDEX_FILE)
 
     /** Files that turned out broken. They don't count as there, so good lore can take their place. */
     private val broken = mutableSetOf<ReadingName>()
@@ -28,6 +29,11 @@ class LoreFolder(private val folder: File) {
     /** The best reading of each book, by the book's key. Nothing is opened for it. */
     @Synchronized
     fun readings(): Map<String, ReadingName> = all().groupBy { it.book }.mapValues { it.value.max() }
+
+    /** The size of each of those files. */
+    @Synchronized
+    internal fun sizes(): Map<ReadingName, Long> =
+        readings().values.associateWith { File(folder, it.fileName).length() }
 
     /** The readings to send: those made on this device. */
     @Synchronized
@@ -41,7 +47,8 @@ class LoreFolder(private val folder: File) {
         val opened = try {
             opened(name)
         } catch (_: IOException) {
-            Opened.Refused(Opened.Reason.Damaged)
+            // Too many open files, for example. Counted as broken, a good file could be replaced by a worse one.
+            return Opened.Refused(Opened.Reason.NotNow)
         }
         if (opened is Opened.Refused) broken += name
         return opened
@@ -82,7 +89,7 @@ class LoreFolder(private val folder: File) {
     @Synchronized
     @Throws(LoreStorageError::class)
     fun removeAll() = storing("Removing lore") {
-        (files() + unfinished()).forEach { Files.deleteIfExists(it.toPath()) }
+        (files() + unfinished() + indexFile).forEach { Files.deleteIfExists(it.toPath()) }
         broken.clear()
         device.save(DeviceNotes(folder = device.load().folder))
         device.removeSetAside()
@@ -149,5 +156,6 @@ class LoreFolder(private val folder: File) {
 
     private companion object {
         const val DEVICE_FILE = "device.json"
+        const val INDEX_FILE = "index.json"
     }
 }
