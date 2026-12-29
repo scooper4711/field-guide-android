@@ -1,7 +1,7 @@
 package io.github.scooper4711.fieldguide.lore
 
 /** Pages set by hand, as Field Guide's `PDFFixture` draws them: a line's place is its left end and its baseline. */
-internal object PageFixture {
+object PageFixture {
     const val REGULAR = "Fixture-Regular"
     const val BOLD = "Fixture-Bold"
     private const val BODY = 9.0

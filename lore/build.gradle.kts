@@ -3,4 +3,5 @@
 plugins {
     id("tabletopkit.kotlin-module")
     id("tabletopkit.code-limits")
+    `java-test-fixtures`
 }
