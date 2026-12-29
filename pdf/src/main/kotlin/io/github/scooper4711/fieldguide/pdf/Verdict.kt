@@ -3,7 +3,7 @@ package io.github.scooper4711.fieldguide.pdf
 import io.github.scooper4711.fieldguide.lore.TextPage
 import java.time.Instant
 
-/** How reading a book ended. Only the first three are about the book itself, and stay true when it is read again. */
+/** How reading a book ended. [NOT_THIS_TIME] and [NO_ROOM] say nothing about the book. */
 enum class Verdict {
     /** Every page was read. */
     READ,
@@ -19,6 +19,9 @@ enum class Verdict {
 
     /** There isn't room for the reader's scratch file, which grows bigger than the book. Nothing was read. */
     NO_ROOM,
+
+    /** It has more pages, lines or words than any book has. The app says so itself, never the reader. */
+    TOO_LARGE,
 }
 
 /**
