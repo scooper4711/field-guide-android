@@ -1,0 +1,142 @@
+package io.github.scooper4711.fieldguide.pdf
+
+import io.github.scooper4711.fieldguide.lore.Box
+import io.github.scooper4711.fieldguide.lore.TextLine
+import io.github.scooper4711.fieldguide.lore.TextPage
+import io.github.scooper4711.fieldguide.lore.TextRun
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+
+/**
+ * Pages on their way from the reader's process to the app's: each after a [PAGE], then an [END] and the verdict. A
+ * stream without an end is a reader that died. **Never store it:** it goes between two processes of one build, so it
+ * has no version.
+ */
+internal class PageWriter(output: OutputStream) : PageSink {
+    private val out = DataOutputStream(output.buffered())
+
+    override fun take(page: BookPage) {
+        out.writeByte(PAGE)
+        out.writeInt(page.number)
+        out.writeInt(page.count)
+        write(page.text.frame)
+        out.writeInt(page.text.lines.size)
+        page.text.lines.forEach(::write)
+        out.flush()
+    }
+
+    fun end(verdict: Verdict) {
+        out.writeByte(END)
+        out.writeByte(verdict.ordinal)
+        out.flush()
+    }
+
+    private fun write(line: TextLine) {
+        write(line.box)
+        out.writeInt(line.runs.size)
+        for (run in line.runs) {
+            write(run.text)
+            write(run.font)
+            out.writeDouble(run.size)
+        }
+    }
+
+    private fun write(box: Box) = listOf(box.left, box.bottom, box.width, box.height).forEach(out::writeDouble)
+
+    private fun write(text: String) {
+        val bytes = text.toByteArray()
+        out.writeInt(bytes.size)
+        out.write(bytes)
+    }
+}
+
+/**
+ * Reads what a [PageWriter] wrote. The reader's process has had a PDF nobody checked in it, so its word isn't taken
+ * for anything: every count, every number and the whole have limits, and what passes one is an [IOException].
+ */
+internal class PageReader(input: InputStream, private val limits: Limits = Limits()) {
+    /** More than any book has: a big one is 400 pages, 40,000 lines and some 5 MB. */
+    class Limits(
+        val pages: Int = 5_000,
+        val lines: Int = 5_000,
+        val runs: Int = 2_000,
+        val textBytes: Int = 100_000,
+        val allBytes: Long = 100_000_000,
+    )
+
+    private val input = DataInputStream(input.buffered())
+    private var bytesLeft = limits.allBytes
+
+    /**
+     * The book, when the stream says that all of it was read. `onPage` hears each page's number and how many there are.
+     * A stream that stops, or that no [PageWriter] wrote, is the device's fault and not the book's.
+     */
+    fun reading(onPage: (Int, Int) -> Unit): Reading {
+        val pages = mutableListOf<TextPage>()
+        return try {
+            val verdict = read { page ->
+                pages += page.text
+                onPage(page.number, page.count)
+            }
+            if (verdict == Verdict.READ) Reading(verdict, pages) else Reading(verdict)
+        } catch (_: IOException) {
+            Reading(Verdict.NOT_THIS_TIME)
+        }
+    }
+
+    /** Gives each page to `use` and returns the verdict the stream ends in. */
+    fun read(use: (BookPage) -> Unit): Verdict {
+        var count = 0
+        while (true) {
+            when (val mark = input.readByte().toInt()) {
+                PAGE -> use(page(number = ++count))
+                END -> return Verdict.entries.getOrNull(input.readByte().toInt())
+                    ?: throw IOException("no such verdict")
+                else -> throw IOException("no such mark: $mark")
+            }
+        }
+    }
+
+    private fun page(number: Int): BookPage {
+        val page = BookPage(count(limits.pages), count(limits.pages), TextPage(box(), list(limits.lines, ::line)))
+        if (page.number != number || page.count < number) throw IOException("page ${page.number} instead of $number")
+        return page
+    }
+
+    private fun line(): TextLine {
+        val box = box()
+        return TextLine(list(limits.runs) { TextRun(text(), text(), number()) }, box)
+    }
+
+    private fun box() = Box(number(), number(), number(), number())
+
+    private fun number(): Double {
+        spend(Double.SIZE_BYTES)
+        return input.readDouble().also { if (!it.isFinite()) throw IOException("a number that is none") }
+    }
+
+    private fun text(): String {
+        val bytes = ByteArray(count(limits.textBytes))
+        spend(bytes.size)
+        input.readFully(bytes)
+        return String(bytes)
+    }
+
+    private fun <T> list(most: Int, item: () -> T): List<T> = List(count(most)) { item() }
+
+    private fun count(most: Int): Int {
+        spend(Int.SIZE_BYTES)
+        return input.readInt().also { if (it !in 0..most) throw IOException("a count of $it, over $most") }
+    }
+
+    private fun spend(bytes: Int) {
+        bytesLeft -= bytes
+        if (bytesLeft < 0) throw IOException("more than ${limits.allBytes} bytes")
+    }
+}
+
+private const val PAGE = 1
+private const val END = 2
