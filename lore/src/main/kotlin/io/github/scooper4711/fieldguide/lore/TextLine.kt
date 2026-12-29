@@ -6,6 +6,13 @@ data class Box(val left: Double, val bottom: Double, val width: Double, val heig
     val top get() = bottom + height
     val middleX get() = left + width / 2
     val middleY get() = bottom + height / 2
+
+    /** The smallest box that holds this one and `other`. */
+    internal fun around(other: Box): Box {
+        val left = minOf(left, other.left)
+        val bottom = minOf(bottom, other.bottom)
+        return Box(left, bottom, maxOf(right, other.right) - left, maxOf(top, other.top) - bottom)
+    }
 }
 
 /** A stretch of a line set in one font: `font` is its name in the PDF without a subset's prefix, "GoodOT-Bold". */

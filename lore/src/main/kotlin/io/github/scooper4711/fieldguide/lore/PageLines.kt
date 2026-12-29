@@ -1,0 +1,107 @@
+package io.github.scooper4711.fieldguide.lore
+
+/**
+ * Makes a page's lines from its letters, as Field Guide's rules expect them. A PDF reader often gives two columns as
+ * one line. So a line is cut wherever a wide gap stands, and the pieces on one side of the columns' split are joined
+ * again.
+ *
+ * Give it the letters in the reader's order, with [addSpace] and [endLine] where the reader sees a space and a line's
+ * end. `frame` is the PDF's media box, in the letters' own coordinates.
+ */
+class PageLines(private val frame: Box) {
+    private val pieces = mutableListOf<LinePiece>()
+    private var open: LinePiece? = null
+    private var last: Letter? = null
+    private var line = 0
+
+    fun add(letter: Letter) {
+        val before = last
+        val isBackward = before != null && letter.isBackwardFrom(before)
+        if (isBackward || before != null && letter.gapFrom(before) > GAP * letter.run.size) open = null
+        val piece = open ?: LinePiece(line, isBackward).also {
+            pieces += it
+            open = it
+        }
+        piece.add(letter)
+        last = letter
+    }
+
+    /** The reader sees a space here that the PDF holds no letter for. */
+    fun addSpace() {
+        open?.addSpace()
+    }
+
+    fun endLine() {
+        open = null
+        last = null
+        line++
+    }
+
+    /** The page, with the lines in the reader's order. */
+    fun page(): TextPage {
+        val cut = pieces.mapNotNull { piece -> piece.line()?.let { piece to it } }
+        val split = ColumnOrder.split(cut.map { it.second }, frame.width)
+        val lines = mutableListOf<TextLine>()
+        var lineOfLast = -1
+        for ((piece, text) in cut) {
+            val before = lines.lastOrNull()
+            val isSameLine = piece.line == lineOfLast && !piece.isBackward
+            if (before != null && isSameLine && before.box.left < split == text.box.left < split) {
+                lines[lines.lastIndex] = before.joinedTo(text)
+            } else {
+                lines += text
+            }
+            lineOfLast = piece.line
+        }
+        return TextPage(frame, lines)
+    }
+
+    private fun Letter.gapFrom(before: Letter) = along.start - before.along.end
+
+    private fun Letter.isBackwardFrom(before: Letter) =
+        along.direction != before.along.direction || gapFrom(before) < -BACKWARD * run.size
+
+    private fun TextLine.joinedTo(next: TextLine): TextLine {
+        val end = runs.last()
+        return TextLine(runs.dropLast(1) + end.copy(text = end.text + " ") + next.runs, box.around(next.box))
+    }
+
+    private companion object {
+        /** The gap that cuts a line, and the step back that starts another, in sizes of the letter after it. */
+        const val GAP = 0.8
+        const val BACKWARD = 2.0
+    }
+}
+
+/** A stretch of letters without a wide gap. `isBackward` when it starts left of where the letters before it ended. */
+private class LinePiece(val line: Int, val isBackward: Boolean) {
+    private class Run(val font: String, val size: Double) {
+        val text = StringBuilder()
+    }
+
+    private val runs = mutableListOf<Run>()
+    private var box: Box? = null
+
+    fun add(letter: Letter) {
+        val text = LetterSigns.plain(letter.run.text)
+        if (text.isEmpty()) return
+        val run = runs.lastOrNull()?.takeIf { it.font == letter.run.font && it.size == letter.run.size }
+            ?: Run(letter.run.font, letter.run.size).also { runs += it }
+        run.text.append(text)
+        // A space is no part of the line's box: one at its end would move the edge between the columns.
+        if (text.isNotBlank()) box = box?.around(letter.box) ?: letter.box
+    }
+
+    /** One space at the end, never a second one. */
+    fun addSpace() {
+        val text = runs.lastOrNull()?.text ?: return
+        if (!text.endsWith(' ')) text.append(' ')
+    }
+
+    /** The piece as a line without the spaces it ends in, or null when it holds nothing but spaces. */
+    fun line(): TextLine? {
+        val shown = runs.dropLastWhile { it.text.isBlank() }.map { TextRun(it.text.toString(), it.font, it.size) }
+        val place = box ?: return null
+        return TextLine(shown.dropLast(1) + shown.last().let { it.copy(text = it.text.trimEnd()) }, place)
+    }
+}

@@ -25,8 +25,20 @@ The rules that find lore in the user's own sourcebooks, ported from [Field Guide
 
 Not ported yet: the deity table, the list of books, and the store.
 
+## How lines are made
+
+Field Guide gets its lines from PDFKit. Here a PDF reader gives letters, and `PageLines` makes the lines. **These rules are our own, not a port.** `Letter` is the border: its text, font, size and place are all this module knows of a PDF.
+
+- **A line is cut at every gap wider than 0.8 of the font size,** since a reader often gives two columns as one line. The pieces on the same side of the columns' split are then joined again.
+- **A line never ends in a space,** neither in its text nor in its box, and a space the reader adds is never a second one.
+- **One hyphen and one space:** U+2010 and U+2011 become "-", and U+00A0 a space. PDF readers disagree about which hyphens are which.
+- **Joined letters ("fi" as one sign) are taken apart.** Pictures and control characters are dropped.
+
+What judged them is Field Guide's own rules, run on lines made this way and on PDFKit's: they found every creature of Monster Core and every deity of Divine Mysteries that Field Guide finds, apart from the differences listed below.
+
 ## Where it differs on purpose
 
+- **The soft hyphen** is kept until a paragraph is joined. Field Guide drops it with the control characters.
 - **A line's box** counts from the page's lower left corner with y growing upward, as in Field Guide. Whatever reads the PDF turns it, once.
 - **Two body fonts with as many letters:** the first one wins. Field Guide leaves it to chance.
 - **The number of letters** in a line is counted after accents are joined to their letters, which is close to Swift's count, not the same for joined emoji.
@@ -37,11 +49,10 @@ Not ported yet: the deity table, the list of books, and the store.
 | Book | Field Guide | Here | Why |
 | --- | --- | --- | --- |
 | Monster Core | 443 creatures | 445 | A stat heading set on two lines, which PDFKit garbles: the Adult and Ancient Empyreal Dragon |
-
 | Player Core | The bullets in 9 of the 16 ancestries and classes are lost, so their lists are paragraphs | The lists | PDFKit gives a bullet as a line of its own, which stands in the margin that is cut off. PDFBox gives it with its text |
 | Player Core | The deity Faith in the Fallen has no stat line | One, "Title" | Not looked into |
 | Divine Mysteries | The Spirit Wall | Other capitals | The two readers disagree about upper and lower case in fonts of small capitals. Which is right isn't looked into |
 
 These are differences between the readers: they were found by running Field Guide's own rules on both readers' lines.
 
-**The port against Field Guide's rules, on the same lines:** equal in every field for all 249 deities of Divine Mysteries, all 16 ancestries and classes of Player Core, and everything in Field Guide's two sample books. The port of the creatures' rules hasn't read a real book yet.
+**The port against Field Guide's rules, on the same lines:** equal in every field for all 249 deities of Divine Mysteries, all 16 ancestries and classes of Player Core, and everything in Field Guide's two sample books. From the letters of Monster Core, the lines made here and the port's rules give the same 445 creatures as Field Guide's rules on the lines of the trial that chose the PDF library.
