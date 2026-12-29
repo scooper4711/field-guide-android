@@ -1,6 +1,6 @@
 # Lore
 
-The rules that find lore in the user's own sourcebooks, ported from [Field Guide](https://github.com/scooper4711/field-guide)'s `Sources/SourcebookLore` at commit `83f2a0b`, whose reader is version 6. They get a book's lines and give creatures' lore, ancestries' and classes' Details, and deities' write-ups. They never open a PDF.
+The rules that find lore in the user's own sourcebooks, ported from [Field Guide](https://github.com/scooper4711/field-guide)'s `Sources/SourcebookLore` at commit `83f2a0b`, whose reader is version 6. They get a book's lines and give creatures' lore, ancestries' and classes' Details, and deities' write-ups and tables. They never open a PDF.
 
 **The limits and distances in the rules are Field Guide's.** They were found on real books. Never tune them to what another PDF library measures: a difference in what is found is looked into where the lines are made.
 
@@ -20,10 +20,11 @@ The rules that find lore in the user's own sourcebooks, ported from [Field Guide
 | `DetailsWriteups` | The same name, `DetailsSectionReader`, `DetailsHeadings` and `DetailsParagraphs` | `DetailsWriteupsTests`, all 7, and our own |
 | `DeityWriteups` | The same name | `DeityWriteupsTests`, all 6, and our own |
 | `WriteupReader` | The same name, and `StatLineRules` | The same, and our own |
+| `DeityTable`, `TableHeader` | The same names, on words instead of lines | `DeityTableTests`, both, and our own |
 | `contentLines` of all three | `PageContent.kt` | Our own |
 | `WriteupReader.bodyFont` | `BodyFont.kt` | Our own |
 
-Not ported yet: the deity table, the list of books, and the store.
+The list of books and the choice of what a page shows are in [`books`](../books/README.md).
 
 ## How lines are made
 
@@ -33,6 +34,8 @@ Field Guide gets its lines from PDFKit. Here a PDF reader gives letters, and `Pa
 - **A line neither starts nor ends in a space,** in its text or in its box, and a space the reader adds is never a second one.
 - **One hyphen and one space:** U+2010 and U+2011 become "-", and U+00A0 a space. PDF readers disagree about which hyphens are which.
 - **Joined letters ("fi" as one sign) are taken apart.** Pictures and control characters are dropped.
+
+**A page that may hold a deity table also keeps its words,** each with its own place: its lines have "DEITY" in them. A reader makes one line of cells that stand close together, so the table is read from words, and Field Guide's repairs of PDFKit's line boxes aren't needed. Other pages have no words, since a book has very many.
 
 What judged them is Field Guide's own rules, run on lines made this way and on PDFKit's: they found every creature of Monster Core and every deity of Divine Mysteries that Field Guide finds, apart from the differences listed below.
 
@@ -54,5 +57,7 @@ What judged them is Field Guide's own rules, run on lines made this way and on P
 | Divine Mysteries | The Spirit Wall | Other capitals | The two readers disagree about upper and lower case in fonts of small capitals. Which is right isn't looked into |
 
 These are differences between the readers: they were found by running Field Guide's own rules on both readers' lines.
+
+**The deity table hasn't met a real book yet.** It was tried on a made-up PDF of 60 deities in eight columns: every cell as drawn when the columns are at least 12 points apart, and two rows wrong at 7. It must be compared with the Divine Mysteries Web Supplement before the app reads books.
 
 **The port against Field Guide's rules, on the same lines:** equal in every field for all 249 deities of Divine Mysteries, all 16 ancestries and classes of Player Core, and everything in Field Guide's two sample books. From the letters of Monster Core, the lines made here and the port's rules give the same 445 creatures as Field Guide's rules on the lines of the trial that chose the PDF library.

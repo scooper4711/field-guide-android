@@ -120,4 +120,26 @@ class PageLinesTest {
         )
         assertEquals(signs, signs.mapValues { (sign, _) -> LetterSigns.plain(sign) })
     }
+
+    @Test
+    fun aPageThatMayHaveATableKeepsItsWords() {
+        set("DEITY", 80.0, font = "A-Bold")
+        set("HOLY SYMBOL", 200.0, font = "A-Bold")
+        lines.endLine()
+        set("Tin", 80.0, 688.0)
+        lines.addSpace()
+        set("Mouse", 97.0, 688.0)
+        set("a", 125.0, 688.0)
+        set("b", 130.0, 670.0)
+        val words = lines.page().words
+        assertEquals(listOf("DEITY", "HOLY", "SYMBOL", "Tin", "Mouse", "a", "b"), words.map { it.text })
+        assertEquals(Box(225.0, 700.0, 30.0, 10.0), words[2].box)
+        assertEquals(listOf(true, false), listOf(words[0], words[3]).map { it.startsBold })
+    }
+
+    @Test
+    fun anyOtherPageKeepsNoWords() {
+        set("The deity of teapots", 80.0)
+        assertEquals(emptyList(), lines.page().words)
+    }
 }

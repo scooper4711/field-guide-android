@@ -14,6 +14,8 @@ import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
 import com.tom_roush.pdfbox.pdmodel.font.PDFontFactory
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import io.github.scooper4711.fieldguide.lore.Box
+import io.github.scooper4711.fieldguide.lore.DeityTable
+import io.github.scooper4711.fieldguide.lore.StatLine
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlin.test.Test
@@ -61,6 +63,35 @@ class BookReaderTest {
         assertEquals(9.0, line.size)
         assertEquals(72.0, line.box.left, 0.01)
         assertTrue(line.box.bottom < 600 && line.box.top > 605, "${line.box}")
+    }
+
+    /** Drawn a cell at a time, the way a table is: the words keep their places all the way to the rules. */
+    @Test
+    fun aDeityTableIsReadFromItsWords() {
+        val table = book { document ->
+            val page = PDPage(PDRectangle(792f, 612f)).also(document::addPage)
+            PDPageContentStream(document, page).use { content ->
+                fun put(text: String, left: Float, baseline: Float, font: PDType1Font = PDType1Font.HELVETICA) {
+                    content.beginText()
+                    content.setFont(font, 8f)
+                    content.newLineAtOffset(left, baseline)
+                    content.showText(text)
+                    content.endText()
+                }
+                for ((label, left) in listOf("DEITY" to 40f, "TITLE" to 130f, "EDICTS" to 270f)) {
+                    put(label, left, 560f, PDType1Font.HELVETICA_BOLD)
+                }
+                put("Teapot*", 36f, 520f)
+                put("Keeper of the Shelf", 110f, 520f)
+                put("pour gently, never", 230f, 525f)
+                put("rattle the lid", 230f, 515f)
+            }
+        }
+        assertEquals(Verdict.READ, read(table))
+        val rows = DeityTable(listOf("Teapot")).rows(pages.map { it.text })
+        val edicts = StatLine("Edicts", "pour gently, never rattle the lid")
+        val lines = listOf(StatLine("Title", "Keeper of the Shelf"), edicts)
+        assertEquals(mapOf("Teapot" to lines), rows)
     }
 
     /** The library passes over a page with nothing drawn on it, without a word. */

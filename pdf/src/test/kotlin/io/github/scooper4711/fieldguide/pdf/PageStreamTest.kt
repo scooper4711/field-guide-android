@@ -14,7 +14,9 @@ import kotlin.test.assertFailsWith
 
 class PageStreamTest {
     private val runs = listOf(TextRun("Edicts ", "A-Bold", 9.0), TextRun("oil the hinges \u2013 caf\u00E9", "A", 9.5))
-    private val page = TextPage(Box(0.0, 0.0, 603.0, 783.0), listOf(TextLine(runs, Box(72.4, 600.0, 200.0, 10.0))))
+    private val line = TextLine(runs, Box(72.4, 600.0, 200.0, 10.0))
+    private val word = TextLine(listOf(TextRun("DEITY", "A-Bold", 9.0)), Box(72.4, 580.0, 20.0, 10.0))
+    private val page = TextPage(Box(0.0, 0.0, 603.0, 783.0), listOf(line), listOf(word))
     private val bytes = ByteArrayOutputStream()
     private val writer = PageWriter(bytes)
 
@@ -64,7 +66,8 @@ class PageStreamTest {
         writer.take(BookPage(1, 1, page))
         writer.end(Verdict.READ)
         val tight = listOf(
-            PageReader.Limits(pages = 0), PageReader.Limits(lines = 0), PageReader.Limits(runs = 1),
+            PageReader.Limits(pages = 0), PageReader.Limits(lines = 0), PageReader.Limits(words = 0),
+            PageReader.Limits(runs = 1),
             PageReader.Limits(textBytes = 5), PageReader.Limits(allBytes = 100),
         )
         for (limits in tight) {
