@@ -1,0 +1,222 @@
+# Architecture
+
+How Field Guide for Android is put together, read from the code at commit d44cfd3. Details and reasons are in the [design](docs/specs/field-guide-android/design.md).
+
+## In short
+
+Field Guide shows the open rules of Pathfinder and Starfinder, offline. This app is a reader: the [Apple app](https://github.com/scooper4711/field-guide)'s import has already turned the rules into finished pages in one database, and that database is packed into this app when it is built. So the app has no rules of its own to get wrong. Finding, filtering and going back and forth are plain Kotlin without Android, and what draws the screens is thin. It has no permission to use the internet.
+
+## Components
+
+What goes into the app when it is built. **An arrow means "goes into".**
+
+```mermaid
+flowchart TB
+    import["Field Guide's import"]
+    bundle["Catalog, pictures, fonts, licenses"]
+    looks["Painted looks"]
+    check["The build's two checks"]
+    app["Field Guide for Android"]
+
+    import --> bundle
+    import --> looks
+    bundle --> check
+    looks --> check
+    check --> app
+```
+
+The checks are `checkCatalog` and `checkSkins`. They stop a build whose data has a category, a filter or a look that this app doesn't know, which it would otherwise leave out without a word. Without Field Guide's data, the app is built with a small made-up catalog.
+
+What the app talks to while it runs. **An arrow means "asks".**
+
+```mermaid
+flowchart LR
+    app["Field Guide for Android"]
+    others["Browser, mail app"]
+    assets["Files packed in the app"]
+    copy["The catalog, unpacked"]
+
+    app -->|"a link to outside"| others
+    app --> assets
+    app --> copy
+```
+
+It gives the other Tableside Toolkit apps nothing, and takes only Field Guide's data, at build time. How the data gets here is described in the kit's [COOPERATION.md](https://github.com/scooper4711/tabletop-kit/blob/main/COOPERATION.md#the-android-apps).
+
+## Dependency graph
+
+Each Gradle module and the modules it names. **An arrow means "depends on".** Test dependencies are left out. The modules whose names start with `kit` come from [tabletop-kit-android](https://github.com/scooper4711/tabletop-kit-android).
+
+```mermaid
+flowchart TB
+    app --> browser
+    app --> skins
+    app --> about["kit-about-compose"]
+    app --> compose["kit-skin-compose"]
+    browser --> catalog
+    skins --> kitSkins["kit-skins"]
+    compose --> kitSkins
+```
+
+To make the graph again, run this in the repository's root, and again in `kit/`:
+
+```sh
+grep -E '^ *(api|implementation)\(project' */build.gradle.kts
+```
+
+## Subsystems
+
+The names are the Apple app's. **An arrow means "uses".**
+
+```mermaid
+flowchart TB
+    window["App and window"]
+    lists["Lists and filters"]
+    pages["Pages"]
+    models["Models"]
+    looks["Looks"]
+    catalog["Catalog"]
+
+    window --> lists
+    window --> pages
+    lists --> models
+    pages --> models
+    lists --> looks
+    pages --> looks
+    models --> catalog
+```
+
+App and window also uses Models and Looks itself: it creates both at the start.
+
+| Subsystem | Responsible for | Not for | Module |
+| --- | --- | --- | --- |
+| Catalog | Reading, searching and filtering `catalog.sqlite` | What is on the screen | `catalog` |
+| Models | What the screens show, and what a tap does | Drawing | `browser` |
+| App and window | Starting, unpacking the catalog, how many columns fit, About | Which entry is open | `app`: the root package, `FieldGuideScreen`, `Panes` |
+| Lists and filters | Drawing the sidebar, the list, the filters, Search Everything | Which entries match | `app`: `Sidebar`, `EntryListPane`, `FilterSheet`, `GlobalSearchPane` |
+| Pages | Drawing a page, and catching its links | Where a link leads | `app`: `PagePane`, `PageWebView`, `PeekView` |
+| Looks | Field Guide's additions to the painted looks | Drawing a painted face: the kit does | `skins`; `app`: `ui/skin` |
+
+| Subsystem | Owns | Called by | Runs |
+| --- | --- | --- | --- |
+| Catalog | Its connection to the database, which it only reads | Models | Off the main thread, one read at a time for each connection |
+| Models | The open entry, the entries left for Back, the searches, the choices | The screens | State on the main thread; reading and filtering off it |
+| App and window | The unpacked catalog | Android | Main thread; unpacking off it |
+| Lists and filters | Nothing | App and window | Main thread |
+| Pages | The web view | App and window | Main thread; a page's files are answered on the web view's own |
+| Looks | Nothing | The screens | Main thread |
+
+### Models
+
+`Browser` is the one object the screens talk to. **An arrow means "calls".**
+
+```mermaid
+flowchart TB
+    browser["Browser"]
+    list["CategoryList"]
+    everything["EverythingSearch"]
+    links["LinkTaps"]
+    peeks["Peeks"]
+    navigator["EntryNavigator"]
+    reader["CatalogReader"]
+
+    browser --> list
+    browser --> everything
+    browser --> links
+    browser --> navigator
+    links --> peeks
+    list --> reader
+    everything --> reader
+    peeks --> reader
+```
+
+| Part | What it does |
+| --- | --- |
+| `CategoryList` | One category's entries, and which of them the search and the filters leave |
+| `EverythingSearch` | The search across all categories |
+| `LinkTaps`, `Peeks` | Where a tapped link leads, and the page that shows over the open one |
+| `EntryNavigator` | The entries left, for Back |
+| `CatalogReader` | Opens the catalog, and says why when it can't be read |
+
+- **The newest request wins.** A list, a search or a link that is still being read is stopped when the next one comes. Changes of the open page wait for each other instead, in the order they were asked for.
+- **The catalog is opened twice,** so a slow search of the texts never holds up a page.
+
+## How data moves
+
+### The first start
+
+What happens once for each new catalog. **An arrow is a call, a dotted arrow its answer.**
+
+```mermaid
+sequenceDiagram
+    participant V as CatalogViewModel
+    participant B as Browser
+    participant I as CatalogInstaller
+    participant C as Catalog
+
+    V->>B: start
+    B->>I: install
+    I->>I: copy the catalog out of the app
+    I-->>B: its path
+    B->>C: open
+    B->>C: categories and entries
+    B-->>V: the list to show
+```
+
+The copy gets its real name only when it is whole, so one that was cut short is never used. The catalog of an earlier version is deleted first.
+
+### A tapped link
+
+What happens when the reader taps a link on a page.
+
+```mermaid
+sequenceDiagram
+    participant W as Web view
+    participant B as Browser
+    participant C as Catalog
+    participant P as Peek
+
+    W->>B: link, and where it was touched
+    B->>C: the page it leads to
+    C-->>B: finished HTML
+    B-->>P: show it over the page
+    P->>B: Open
+    B-->>W: the entry in full
+```
+
+A link to a website or a mail address goes to the app the device uses for it.
+
+## Rules that hold it together
+
+- **Logic never goes in a composable or in the view model.** It goes in `browser`, where it is tested without a device.
+- **`catalog`, `browser` and `skins` never import Android,** and use only what Java 8's library has, since the oldest Android we support lacks the rest.
+- **Only `Catalog` knows the database's tables.**
+- **Nothing writes to the catalog.** A change to an entry is made in Field Guide's import.
+- **A page never loads from the network.** Everything it asks for comes from the app's own files, and anything else is refused.
+- **No Paizo text and no Field Guide data in this repository.** The sample catalog's words are made up.
+
+## What is stored where
+
+Nobody but this app reads what it stores. Nothing of it is backed up or moved to a new device.
+
+| What | Where | Owner |
+| --- | --- | --- |
+| The catalog as packed | The app's assets, `catalog.sqlite` | Field Guide's import |
+| Pictures, fonts, licenses, painted looks | The app's assets | Field Guide's import |
+| The pages' stylesheet, `entry.css` | The app's assets | Field Guide's user interface |
+| The catalog as unpacked | `catalog/` in the no-backup folder, named for its version | App and window |
+| System, category, Stats or Lore, Painted or Flat | The app's preferences, `choices` | Models; Looks for the last |
+| What was on the screen, for when Android ends the app | Android's saved state, as text | Models |
+
+**What this app expects of Field Guide's files:** the tables of `catalog.sqlite`, the keys of its categories and filters, the links inside pages (`entry:` and `trait:`), and the format of the looks' `skins.json`. Field Guide's own document names this app as a reader of them.
+
+## How it differs from the Apple app
+
+- **No import.** The Apple app's is the only one. Two would sooner or later disagree about a rule.
+- **No Lore and no Lore syncing.** Reading the user's own books isn't ported, so there is no Sourcebooks screen. A page's own description still has its Lore tab.
+- **No battle cards.** Their stat blocks and art aren't in what this app gets.
+- **No custom creatures and no art from the user's PDFs.** They need the library that the Apple apps share.
+- **Models is a module.** In the Apple app it is a group within the user interface. Here it is apart, so it can be tested without a device.
+- **It brings its own SQLite,** since Android's lacks the text search on some devices.
+- **The catalog is unpacked at the first start,** because SQLite can't open a file inside an Android app.
+- **The painted looks come as data.** The Apple app has them in code, and exports them for this one.
