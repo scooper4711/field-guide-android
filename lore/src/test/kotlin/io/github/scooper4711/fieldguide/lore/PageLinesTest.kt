@@ -88,6 +88,15 @@ class PageLinesTest {
     }
 
     @Test
+    fun spacesAtAPiecesStartAreNoSecondSpaceWhenItIsJoined() {
+        set("oil", 80.0)
+        set(" ", 110.0, font = "A-Bold")
+        set(" the hinges", 115.0)
+        val runs = listOf(TextRun("oil ", "A-Regular", 10.0), TextRun("the hinges", "A-Regular", 10.0))
+        assertEquals(runs, lines.page().lines.single().runs)
+    }
+
+    @Test
     fun aLineOfNothingButSpacesAndPicturesIsLeftOut() {
         set(" \u00A0 ", 80.0)
         lines.endLine()

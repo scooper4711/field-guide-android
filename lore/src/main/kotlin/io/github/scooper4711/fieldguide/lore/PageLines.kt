@@ -98,10 +98,14 @@ private class LinePiece(val line: Int, val isBackward: Boolean) {
         if (!text.endsWith(' ')) text.append(' ')
     }
 
-    /** The piece as a line without the spaces it ends in, or null when it holds nothing but spaces. */
+    /** The piece as a line without the spaces around it, or null when it holds nothing but spaces. */
     fun line(): TextLine? {
-        val shown = runs.dropLastWhile { it.text.isBlank() }.map { TextRun(it.text.toString(), it.font, it.size) }
         val place = box ?: return null
-        return TextLine(shown.dropLast(1) + shown.last().let { it.copy(text = it.text.trimEnd()) }, place)
+        val shown = runs.dropWhile { it.text.isBlank() }.dropLastWhile { it.text.isBlank() }
+        val texts = shown.mapIndexed { index, run ->
+            val text = if (index == 0) run.text.trimStart() else run.text
+            TextRun((if (index == shown.lastIndex) text.trimEnd() else text).toString(), run.font, run.size)
+        }
+        return TextLine(texts, place)
     }
 }

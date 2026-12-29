@@ -30,7 +30,7 @@ Not ported yet: the deity table, the list of books, and the store.
 Field Guide gets its lines from PDFKit. Here a PDF reader gives letters, and `PageLines` makes the lines. **These rules are our own, not a port.** `Letter` is the border: its text, font, size and place are all this module knows of a PDF.
 
 - **A line is cut at every gap wider than 0.8 of the font size,** since a reader often gives two columns as one line. The pieces on the same side of the columns' split are then joined again.
-- **A line never ends in a space,** neither in its text nor in its box, and a space the reader adds is never a second one.
+- **A line neither starts nor ends in a space,** in its text or in its box, and a space the reader adds is never a second one.
 - **One hyphen and one space:** U+2010 and U+2011 become "-", and U+00A0 a space. PDF readers disagree about which hyphens are which.
 - **Joined letters ("fi" as one sign) are taken apart.** Pictures and control characters are dropped.
 
