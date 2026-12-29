@@ -26,7 +26,7 @@ data class DeityLore(
     val isEmpty get() = statLines.isEmpty() && paragraphs.isEmpty() && intercession == null
 
     /** The stat lines the Lore tab shows, in its order. */
-    internal val shownLines get() = shownLabels.mapNotNull { label -> statLines.firstOrNull { it.label == label } }
+    val shownLines get() = shownLabels.mapNotNull { label -> statLines.firstOrNull { it.label == label } }
 
     /**
      * The lore as the Lore tab's HTML, laid out as an entry's page: the stat lines in the panel of an entry's
