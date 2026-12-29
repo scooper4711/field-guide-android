@@ -25,6 +25,8 @@ internal class PageWriter(output: OutputStream) : PageSink {
         write(page.text.frame)
         out.writeInt(page.text.lines.size)
         page.text.lines.forEach(::write)
+        out.writeInt(page.text.words.size)
+        page.text.words.forEach(::write)
         out.flush()
     }
 
@@ -62,6 +64,7 @@ internal class PageReader(input: InputStream, private val limits: Limits = Limit
     class Limits(
         val pages: Int = 5_000,
         val lines: Int = 5_000,
+        val words: Int = 10_000,
         val runs: Int = 2_000,
         val textBytes: Int = 100_000,
         val allBytes: Long = 20_000_000,
@@ -101,14 +104,16 @@ internal class PageReader(input: InputStream, private val limits: Limits = Limit
     }
 
     private fun page(number: Int): BookPage {
-        val page = BookPage(count(limits.pages), count(limits.pages), TextPage(box(), list(limits.lines, ::line)))
+        val page = BookPage(count(limits.pages), count(limits.pages), text())
         if (page.number != number || page.count < number) throw IOException("page ${page.number} instead of $number")
         return page
     }
 
+    private fun text() = TextPage(box(), list(limits.lines, ::line), list(limits.words, ::line))
+
     private fun line(): TextLine {
         val box = box()
-        return TextLine(list(limits.runs) { TextRun(text(), text(), number()) }, box)
+        return TextLine(list(limits.runs) { TextRun(string(), string(), number()) }, box)
     }
 
     private fun box() = Box(number(), number(), number(), number())
@@ -118,7 +123,7 @@ internal class PageReader(input: InputStream, private val limits: Limits = Limit
         return input.readDouble().also { if (!it.isFinite()) throw IOException("a number that is none") }
     }
 
-    private fun text(): String {
+    private fun string(): String {
         val bytes = ByteArray(count(limits.textBytes))
         spend(bytes.size)
         input.readFully(bytes)

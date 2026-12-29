@@ -1,5 +1,7 @@
 package io.github.scooper4711.fieldguide.lore
 
+import kotlin.math.abs
+
 /**
  * Makes a page's lines from its letters, as Field Guide's rules expect them. A PDF reader often gives two columns as
  * one line. So a line is cut wherever a wide gap stands, and the pieces on one side of the columns' split are joined
@@ -14,7 +16,11 @@ class PageLines(private val frame: Box) {
     private var last: Letter? = null
     private var line = 0
 
+    /** The page's letters as they came, null for each space or line's end that the reader sees. */
+    private val letters = mutableListOf<Letter?>()
+
     fun add(letter: Letter) {
+        letters += letter
         val before = last
         val isBackward = before != null && letter.isBackwardFrom(before)
         if (isBackward || before != null && letter.gapFrom(before) > GAP * letter.run.size) open = null
@@ -28,10 +34,12 @@ class PageLines(private val frame: Box) {
 
     /** The reader sees a space here that the PDF holds no letter for. */
     fun addSpace() {
+        letters += null
         open?.addSpace()
     }
 
     fun endLine() {
+        letters += null
         open = null
         last = null
         line++
@@ -53,23 +61,44 @@ class PageLines(private val frame: Box) {
             }
             lineOfLast = piece.line
         }
-        return TextPage(frame, lines)
+        return TextPage(frame, lines, if (TableHeader.mayBeIn(lines)) tableWords() else emptyList())
     }
+
+    /** The page's words when a table's header is among them. Many a page only has the word in a heading. */
+    private fun tableWords(): List<TextLine> = words().takeIf { TableHeader.of(it) != null }.orEmpty()
+
+    /** The letters between two spaces, each word a line of its own. */
+    private fun words(): List<TextLine> {
+        val words = mutableListOf<LinePiece>()
+        var before: Letter? = null
+        for (letter in letters) {
+            if (letter != null && letter.run.text.isNotBlank()) {
+                if (before == null || letter.startsWordAfter(before)) words += LinePiece(0, false)
+                words.last().add(letter)
+                before = letter
+            } else {
+                before = null
+            }
+        }
+        return words.mapNotNull { it.line() }
+    }
+
+    private fun Letter.startsWordAfter(before: Letter) =
+        isBackwardFrom(before) || gapFrom(before) > WORD_GAP * run.size ||
+            abs(box.bottom - before.box.bottom) > run.size
 
     private fun Letter.gapFrom(before: Letter) = along.start - before.along.end
 
     private fun Letter.isBackwardFrom(before: Letter) =
         along.direction != before.along.direction || gapFrom(before) < -BACKWARD * run.size
 
-    private fun TextLine.joinedTo(next: TextLine): TextLine {
-        val end = runs.last()
-        return TextLine(runs.dropLast(1) + end.copy(text = end.text + " ") + next.runs, box.around(next.box))
-    }
-
     private companion object {
         /** The gap that cuts a line, and the step back that starts another, in sizes of the letter after it. */
         const val GAP = 0.8
         const val BACKWARD = 2.0
+
+        /** The gap that ends a word, where the PDF holds no letter for the space. */
+        const val WORD_GAP = 0.25
     }
 }
 

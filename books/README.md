@@ -33,7 +33,7 @@ Keeps the lore the user's own books gave, and chooses which of it a page shows. 
 - **A creature of an adventure:** the lore of the bestiary creature the list names, else its own book's.
 - **A creature of a bestiary:** the new editions first, then its own book, then the other bestiaries.
 - **An ancestry or class:** the book Foundry credits.
-- **The sample of the entry's game** comes after every real book.
+- **The sample of the entry's game** comes after every book in these lists. When an adventure's creature shares a bestiary creature's lore, the sample is asked before the adventure's own book, as in Field Guide.
 
 `BookQuestions` is what the reader looks for in a book. Its digest is in the reading's name, so a book is read again when the catalog or the list brings other names.
 
