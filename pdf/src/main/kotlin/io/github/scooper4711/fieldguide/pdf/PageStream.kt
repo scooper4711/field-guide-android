@@ -66,7 +66,11 @@ internal class PageWriter(output: OutputStream) : PageSink {
 internal class PageReader(
     input: InputStream, private val limits: Limits = Limits(), private val today: Instant = Instant.now(),
 ) {
-    /** More than any book has: a big one is 400 pages, 40,000 lines and some 5 MB. */
+    /**
+     * More than any book has: a big one is 400 pages, 40,000 lines and some 5 MB. A book beyond them is remembered as
+     * one that can't be read, so raising one of them takes a new `BookAnswer.RULES_VERSION` too, or that book is never
+     * read again.
+     */
     class Limits(
         val pages: Int = 5_000,
         val lines: Int = 5_000,

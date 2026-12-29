@@ -47,11 +47,12 @@ class Catalog(private val path: String) : AutoCloseable {
 
     /** The entry's page body as HTML, or null when there is no such entry. */
     fun page(id: String): EntryPage? =
-        query("SELECT name, system, html, details, category, level FROM entries WHERE id = ?", id) { row ->
+        query("SELECT name, system, html, details, category, level, facets FROM entries WHERE id = ?", id) { row ->
             val system = GameSystem.of(row.getText(1)) ?: GameSystem.PATHFINDER
             EntryPage(id, name = row.getText(0), system, html = row.getText(2), details = row.getText(3),
                       category = EntryCategory.of(row.getText(4)),
-                      level = if (row.isNull(5)) null else row.getLong(5).toInt())
+                      level = if (row.isNull(5)) null else row.getLong(5).toInt(),
+                      source = facets(row.getText(6))[Facet.SOURCE]?.firstOrNull().orEmpty())
         }.firstOrNull()
 
     /** The category an entry is listed in, or null when there is no such entry. */

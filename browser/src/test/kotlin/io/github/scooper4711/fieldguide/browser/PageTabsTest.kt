@@ -37,6 +37,27 @@ class PageTabsTest {
     }
 
     @Test
+    fun theBooksLoreTakesThePlaceOfThePagesOwn() {
+        val deity = PageTabs(page(EntryCategory.DEITIES).copy(bookLore = BOOK))
+        assertEquals(BOOK, deity.html(EntryTab.LORE))
+        assertEquals(STATS, deity.html(EntryTab.OVERVIEW), "its own description doesn't come back")
+        val creature = PageTabs(page(EntryCategory.BESTIARY).copy(bookLore = BOOK))
+        assertEquals(BOOK, creature.html(EntryTab.LORE))
+        assertEquals(STATS + LORE, creature.html(EntryTab.STATS))
+    }
+
+    @Test
+    fun theBooksLoreGivesAPageWithoutADescriptionItsLoreTab() {
+        val expected = mapOf(EntryCategory.DEITIES to EntryTab.OVERVIEW, EntryCategory.BESTIARY to EntryTab.STATS)
+        for ((category, first) in expected) {
+            val tabs = PageTabs(page(category, html = STATS).copy(bookLore = BOOK))
+            assertEquals(listOf(first, EntryTab.LORE), tabs.tabs)
+            assertEquals(STATS, tabs.html(first))
+            assertEquals(BOOK, tabs.html(EntryTab.LORE))
+        }
+    }
+
+    @Test
     fun aPageWithOneSideHasNoTabs() {
         val withoutLore = listOf(EntryCategory.DEITIES, EntryCategory.BESTIARY).map { page(it, html = STATS) }
         val others = listOf(page(EntryCategory.SPELLS), page(category = null))
@@ -62,6 +83,7 @@ class PageTabsTest {
 
     private companion object {
         const val STATS = "<p><strong>AC</strong> 24</p><hr>"
+        const val BOOK = "<section class=\"description\"><p>From a book.</p></section>"
         const val LORE = "<section class=\"description\"><p>Made up for the test.</p></section>"
     }
 }

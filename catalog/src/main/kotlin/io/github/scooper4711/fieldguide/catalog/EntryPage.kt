@@ -12,12 +12,16 @@ data class EntryPage(
     val category: EntryCategory? = null,
     /** The entry's level, shown over a painted page; null when it has none. */
     val level: Int? = null,
+    /** The book the entry is credited to; empty for none. */
+    val source: String = "",
+    /** What the user's own books say about the entry, as HTML; empty when they say nothing. No catalog holds it. */
+    val bookLore: String = "",
 ) {
     /**
-     * The Details as shown without the user's books: the import leaves a marker where the setting's lore was,
-     * which is Paizo's and comes from the user's own book in the Apple apps.
+     * The Details as shown: the import leaves a marker where the setting's lore was, which is Paizo's, and the lore
+     * of the user's own book takes its place.
      */
-    val detailsWithoutLore: String get() = details.replace(LORE_MARKER, "")
+    val shownDetails: String get() = details.replace(LORE_MARKER, bookLore)
 
     /** The page's description section: a deity's or a creature's lore; empty when it has none. */
     val lore: String get() = PageDescription.section(html)

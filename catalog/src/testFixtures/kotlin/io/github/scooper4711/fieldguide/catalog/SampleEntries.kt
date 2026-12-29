@@ -55,7 +55,8 @@ object SampleEntries {
             FIGHTER, "classes", "Fighter", subtitle = "Class", image = "rexard/sample.png",
             facets = """{"source":["Sample Core"]}""",
             html = page("Fighter", "Class", "<p>Fighting is your trade.</p>"),
-            details = """<h2 id="key-attribute">Key Attribute</h2><p>Strength or Dexterity.</p>""",
+            details = """<h2 id="key-attribute">Key Attribute</h2><p>Strength or Dexterity.</p>""" +
+                EntryPage.LORE_MARKER,
             text = "Fighting is your trade.",
         ),
         SampleEntry(
