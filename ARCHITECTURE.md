@@ -30,14 +30,12 @@ The checks are `checkCatalog` and `checkSkins`. They stop a build whose data has
 What the app talks to while it runs. **An arrow means "asks".**
 
 ```mermaid
-flowchart TB
-    reader["Reader"]
+flowchart LR
     app["Field Guide for Android"]
     assets["Files packed in the app"]
     copy["The catalog, unpacked"]
     others["Browser, mail app"]
 
-    reader --> app
     app --> assets
     app --> copy
     app -->|"a link to outside"| others
