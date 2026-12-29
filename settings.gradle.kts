@@ -17,10 +17,11 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "field-guide-android"
-include(":catalog", ":browser", ":skins", ":lore", ":pdf", ":app")
+include(":catalog", ":browser", ":skins", ":lore", ":books", ":pdf", ":app")
 
 // What the Tableside Toolkit's Android apps share, built as part of this build with this build's versions.
-include(":kit-skins", ":kit-skin-compose", ":kit-about-compose")
+include(":kit-skins", ":kit-skin-compose", ":kit-about-compose", ":kit-files")
 project(":kit-skins").projectDir = file("kit/skins")
 project(":kit-skin-compose").projectDir = file("kit/skin-compose")
 project(":kit-about-compose").projectDir = file("kit/about-compose")
+project(":kit-files").projectDir = file("kit/files")

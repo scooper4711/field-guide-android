@@ -55,11 +55,13 @@ flowchart TB
     app --> compose["kit-skin-compose"]
     browser --> catalog
     pdf --> lore
+    books --> lore
+    books --> files["kit-files"]
     skins --> kitSkins["kit-skins"]
     compose --> kitSkins
 ```
 
-`pdf` and `lore` stand apart from the app for now: it doesn't read books yet ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
+`pdf`, `books` and `lore` stand apart from the app for now: it doesn't read books yet ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
 
 To make the graph again, run this in the repository's root, and again in `kit/`:
 
@@ -101,6 +103,7 @@ App and window also uses Models and Looks itself: it creates both at the start.
 | Looks | Field Guide's additions to the painted looks | Drawing a painted face: the kit does | `skins`; `app`: `ui/skin` |
 | Lore rules | Making a page's lines from its letters, finding creatures' and deities' lore and ancestries' and classes' Details in the lines of a book, and writing it as a page's HTML | Opening a PDF, keeping what was found | `lore` |
 | PDF reader | Opening the user's PDFs in a process of its own, handing their letters to the lore rules, and saying how it went | Finding lore, keeping what was found | `pdf` |
+| Books | Keeping what each book gave, a file for each reading, and what this device knows of its PDFs | Opening a PDF, finding lore | `books` |
 
 | Subsystem | Owns | Called by | Runs |
 | --- | --- | --- | --- |
@@ -197,7 +200,8 @@ A link to a website or a mail address goes to the app the device uses for it.
 
 - **Logic never goes in a composable or in the view model.** It goes in `browser`, where it is tested without a device.
 - **Only `pdf` knows the PDF library,** and a PDF is only ever opened in its isolated process: see [its README](pdf/README.md).
-- **`catalog`, `browser`, `skins` and `lore` never import Android's framework,** and use only what Java 8's library has, since the oldest Android we support lacks the rest.
+- **`catalog`, `browser`, `skins`, `lore` and `books` never import Android's framework,** and use only what Java 8's library has, since the oldest Android we support lacks the rest.
+- **A reading's file says nothing about the device or the user.** What does is in `device.json`, which never leaves the device: see [the module's README](books/README.md).
 - **Only `Catalog` knows the database's tables.**
 - **The lore rules' limits are Field Guide's.** They are never tuned to what another PDF library measures.
 - **Nothing writes to the catalog.** A change to an entry is made in Field Guide's import.
