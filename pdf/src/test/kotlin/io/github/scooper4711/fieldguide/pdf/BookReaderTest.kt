@@ -95,7 +95,6 @@ class BookReaderTest {
         assertEquals(mapOf("Teapot" to lines), rows)
     }
 
-    /** The library passes over a page with nothing drawn on it, without a word. */
     @Test
     fun aBookSaysWhenItWasLastChanged() {
         fun modified(date: String?): Instant? {
@@ -108,6 +107,7 @@ class BookReaderTest {
         assertEquals(listOf(null, null), listOf(null, "last Tuesday").map(::modified))
     }
 
+    /** The library passes over a page with nothing drawn on it, without a word. */
     @Test
     fun aBlankPageIsAPageToo() {
         val blanks = book("One", "Two") { document ->

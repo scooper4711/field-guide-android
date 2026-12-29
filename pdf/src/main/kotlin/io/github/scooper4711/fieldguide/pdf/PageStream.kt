@@ -71,6 +71,7 @@ internal class PageReader(
         val pages: Int = 5_000,
         val lines: Int = 5_000,
         val words: Int = 10_000,
+        val bookLines: Int = 200_000,
         val runs: Int = 2_000,
         val textBytes: Int = 100_000,
         val allBytes: Long = 20_000_000,
@@ -78,6 +79,7 @@ internal class PageReader(
 
     private val input = DataInputStream(input.buffered())
     private var bytesLeft = limits.allBytes
+    private var linesLeft = limits.bookLines
 
     /**
      * The book, when the stream says that all of it was read. `onPage` hears each page's number and how many there are.
@@ -125,7 +127,9 @@ internal class PageReader(
 
     private fun text() = TextPage(box(), list(limits.lines, ::line), list(limits.words, ::line))
 
+    /** A line or a word: in memory each is many times what it is here. */
     private fun line(): TextLine {
+        if (--linesLeft < 0) throw IOException("more than ${limits.bookLines} lines and words")
         val box = box()
         return TextLine(list(limits.runs) { TextRun(string(), string(), number()) }, box)
     }

@@ -85,7 +85,7 @@ class PageStreamTest {
         writer.end(Verdict.READ)
         val tight = listOf(
             PageReader.Limits(pages = 0), PageReader.Limits(lines = 0), PageReader.Limits(words = 0),
-            PageReader.Limits(runs = 1),
+            PageReader.Limits(runs = 1), PageReader.Limits(bookLines = 1),
             PageReader.Limits(textBytes = 5), PageReader.Limits(allBytes = 100),
         )
         for (limits in tight) {
