@@ -83,6 +83,16 @@ class DeityTableTest {
     }
 
     @Test
+    fun aLabelWithAMarkIsALabel() {
+        val marked = tablePage(
+            bold("DEITY*", 40, 700), bold("TITLE\u2020", 120, 700), words("Abadar", 40, 640),
+            words("Master of the Vault", 100, 640),
+        )
+        val title = StatLine("Title", "Master of the Vault")
+        assertEquals(mapOf("Abadar" to listOf(title)), DeityTable(names).rows(listOf(marked)))
+    }
+
+    @Test
     fun titlesTheHeadersLabels() {
         assertEquals("Areas of Concern", TableHeader.title("AREAS OF CONCERN"))
         assertEquals("Religious Symbol", TableHeader.title("HOLY SYMBOL"))

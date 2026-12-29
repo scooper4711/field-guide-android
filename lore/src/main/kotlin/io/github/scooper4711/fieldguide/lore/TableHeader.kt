@@ -63,21 +63,26 @@ internal class TableHeader private constructor(private val labels: List<Label>, 
 
         /** A line this narrow says little about where a column starts. */
         private const val SHORT = 20.0
-        private val CAPITALS = Regex("[A-Z][A-Z&]+")
+        private val CAPITALS = Regex("""\b[A-Z][A-Z&]+\b""")
 
         /** Whether a page with these lines can have a header, so that others needn't have their words looked at. */
         fun mayBeIn(lines: List<TextLine>) = lines.any { FIRST in it.text }
 
-        /** The header among a page's words, or null on a page without one. */
+        /** The header among a page's words, or null on a page without one. A single label has no column to give. */
         fun of(words: List<TextLine>): TableHeader? {
-            val capitals = words.filter { CAPITALS.matches(it.text) }
+            val capitals = words.flatMap(::capitals)
             val deity = capitals.firstOrNull { it.text == FIRST } ?: return null
             val row = capitals.filter { abs(it.box.middleY - deity.box.middleY) <= REACH }
             val labels = mutableListOf<Label>()
             for (word in row.sortedBy { it.box.left }) {
                 labels.lastOrNull { it.takes(word) }?.add(word) ?: labels.add(Label(word))
             }
-            return TableHeader(labels, row.minOf { it.box.bottom })
+            return if (labels.size > 1) TableHeader(labels, row.minOf { it.box.bottom }) else null
+        }
+
+        /** The capitals in a word, without a mark beside them such as "FONT*" has. */
+        private fun capitals(word: TextLine): List<TextLine> = CAPITALS.findAll(word.text).toList().map { found ->
+            word.copy(runs = listOf(word.runs.first().copy(text = found.value)))
         }
 
         /** A label as the stat lines spell it. What the table calls a holy symbol is the catalog's religious one. */

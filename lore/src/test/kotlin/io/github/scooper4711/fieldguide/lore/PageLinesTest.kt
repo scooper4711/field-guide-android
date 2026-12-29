@@ -122,7 +122,7 @@ class PageLinesTest {
     }
 
     @Test
-    fun aPageThatMayHaveATableKeepsItsWords() {
+    fun aPageWithATablesHeaderKeepsItsWords() {
         set("DEITY", 80.0, font = "A-Bold")
         set("HOLY SYMBOL", 200.0, font = "A-Bold")
         lines.endLine()
@@ -139,7 +139,9 @@ class PageLinesTest {
 
     @Test
     fun anyOtherPageKeepsNoWords() {
-        set("The deity of teapots", 80.0)
+        set("DEITY", 80.0)
+        lines.endLine()
+        set("The deity of teapots", 80.0, 660.0)
         assertEquals(emptyList(), lines.page().words)
     }
 }

@@ -35,7 +35,7 @@ Field Guide gets its lines from PDFKit. Here a PDF reader gives letters, and `Pa
 - **One hyphen and one space:** U+2010 and U+2011 become "-", and U+00A0 a space. PDF readers disagree about which hyphens are which.
 - **Joined letters ("fi" as one sign) are taken apart.** Pictures and control characters are dropped.
 
-**A page that may hold a deity table also keeps its words,** each with its own place: its lines have "DEITY" in them. A reader makes one line of cells that stand close together, so the table is read from words, and Field Guide's repairs of PDFKit's line boxes aren't needed. Other pages have no words, since a book has very many.
+**A page with a deity table's header also keeps its words,** each with its own place. A reader makes one line of cells that stand close together, so the table is read from words, and Field Guide's repairs of PDFKit's line boxes aren't needed. Other pages have no words, since a book has very many.
 
 What judged them is Field Guide's own rules, run on lines made this way and on PDFKit's: they found every creature of Monster Core and every deity of Divine Mysteries that Field Guide finds, apart from the differences listed below.
 
@@ -43,6 +43,7 @@ What judged them is Field Guide's own rules, run on lines made this way and on P
 
 - **The soft hyphen** is kept until a paragraph is joined. Field Guide drops it with the control characters.
 - **A line's box** counts from the page's lower left corner with y growing upward, as in Field Guide. Whatever reads the PDF turns it, once.
+- **The deity table's columns** are placed from the words whose middle is below the header, without the page's footer. Field Guide takes the lines whose top is below it, and the footer too.
 - **Two body fonts with as many letters:** the first one wins. Field Guide leaves it to chance.
 - **The number of letters** in a line is counted after accents are joined to their letters, which is close to Swift's count, not the same for joined emoji.
 - **Two names compared** (`matchKey`) keep "ß" and letters no accent can be taken from ("ø", "ł"), which Field Guide folds. It matters the day a key is stored where Field Guide reads it.

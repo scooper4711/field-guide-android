@@ -50,7 +50,7 @@ data class TextLine(val runs: List<TextRun>, val box: Box) {
 /**
  * A page of a book: its frame (the PDF's media box) and its lines.
  *
- * @property words every word with its own place, only on a page that may hold a [DeityTable]; empty on any other, since
+ * @property words every word with its own place, only on a page with a [DeityTable]'s header; empty on any other, since
  *   a book has very many
  */
 data class TextPage(val frame: Box, val lines: List<TextLine>, val words: List<TextLine> = emptyList())

@@ -61,9 +61,11 @@ class PageLines(private val frame: Box) {
             }
             lineOfLast = piece.line
         }
-        val words = if (TableHeader.mayBeIn(lines)) words() else emptyList()
-        return TextPage(frame, lines, words)
+        return TextPage(frame, lines, if (TableHeader.mayBeIn(lines)) tableWords() else emptyList())
     }
+
+    /** The page's words when a table's header is among them. Many a page only has the word in a heading. */
+    private fun tableWords(): List<TextLine> = words().takeIf { TableHeader.of(it) != null }.orEmpty()
 
     /** The letters between two spaces, each word a line of its own. */
     private fun words(): List<TextLine> {
