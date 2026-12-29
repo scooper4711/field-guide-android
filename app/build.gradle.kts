@@ -6,7 +6,8 @@ plugins {
 
 /**
  * Copies what Field Guide's importer wrote on the Mac (`make import` in the field-guide checkout) into the app's
- * assets: the catalog, its pictures, fonts and licenses, the pages' stylesheet and the painted skins. None of it is
+ * assets: the catalog, its pictures, fonts and licenses, the pages' stylesheet, the list of
+ * sourcebooks and the painted skins. None of it is
  * in this repo.
  */
 abstract class CatalogAssets : DefaultTask() {
@@ -20,6 +21,10 @@ abstract class CatalogAssets : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val stylesheet: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val bookList: RegularFileProperty
 
     @get:Internal
     abstract val skins: DirectoryProperty
@@ -46,6 +51,7 @@ abstract class CatalogAssets : DefaultTask() {
             from(generated.dir("Fonts")) { into("fonts") }
             from(generated.dir("Licenses")) { into("licenses") }
             from(stylesheet) { into("style") }
+            from(bookList) { into("books") }
             from(skins) { into("skins") }
         }
         // The app copies the catalog out of its assets once per version of it.
@@ -82,6 +88,7 @@ val catalogAssets = tasks.register<CatalogAssets>("catalogAssets") {
         folder.asFileTree.matching { include("catalog.sqlite", "Images/**", "Fonts/**", "Licenses/**") }
     })
     stylesheet = fieldGuide.map { it.file("Sources/FieldGuideUI/Resources/entry.css") }
+    bookList = fieldGuide.map { it.file("Sources/SourcebookLore/Resources/sourcebooks.json") }
     skins = rootProject.layout.projectDirectory.dir(
         fieldGuideChoice.map { if (it == "sample") "skins/build/sample-skins" else "$it/Generated/SkinArt" },
     )

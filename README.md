@@ -85,6 +85,9 @@ The workflow builds on GitHub, never on a Mac, with the scripts in `kit/scripts/
 
 - It fetches the catalog bundle that `catalog-bundle.pin` names (the bundle's release tag and its SHA-256) from the
   private repository `field-guide-bundle`, where Field Guide uploads one per import, and checks it before unpacking.
+- It fetches Field Guide's public list of sourcebooks that `book-list.pin` names (the commit, the file's SHA-256, and
+  how many of the entries it names the pinned catalog lacks), and stops when any of them differs. **A new catalog bundle
+  is pinned together with the list's number:** when it changes, look at the entries before you write the new one.
 - It builds the signed APK with R8 and refuses one without the painted skins' art.
 - It checks the APK's signer against `release-key.sha256`, the release certificate's SHA-256.
 - It puts the APK and its SHA-256 on the draft release `v<VERSION>`, and refuses when that tag isn't on the commit it

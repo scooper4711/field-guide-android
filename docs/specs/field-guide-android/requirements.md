@@ -73,6 +73,8 @@ on Android, and what Android adds.
 - A3.3 A build fails when the catalog has a category or a filter the app doesn't know, so the two apps can't drift
   apart unnoticed.
 - A3.4 The tests and CI use a small sample catalog in the importer's schema, written by this repository's own code.
+- A3.5 A build takes Field Guide's list of sourcebooks too: which book holds whose lore. A release stops when the list
+  isn't the pinned one, or when it and the catalog don't fit together (`scripts/fetch-book-list.sh`).
 
 ## A4 Quality
 

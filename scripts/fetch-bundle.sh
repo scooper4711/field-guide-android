@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fetches the catalog bundle that catalog-bundle.pin names from the private repo scooper4711/field-guide-bundle, with
 # the kit's script, which checks its SHA-256 before unpacking. The folder is then laid out like a Field Guide
-# checkout: the build takes it as -PfieldGuide=<folder>. Needs GH_TOKEN with read access to that repo.
+# checkout: the build takes it as -PfieldGuide=<folder>. The list of sourcebooks isn't in the bundle and is added to it
+# by fetch-book-list.sh. Needs GH_TOKEN with read access to that repo.
 # The folder must be new, empty or an earlier bundle: nothing else is replaced.
 #
 # Usage: scripts/fetch-bundle.sh <folder>
@@ -16,3 +17,4 @@ ROOT="$(dirname "$0")/.."
     "$ROOT/catalog-bundle.pin" "$1" \
     Generated/catalog.sqlite Generated/Images Generated/Fonts Generated/Licenses Generated/SkinArt/skins.json \
     Sources/FieldGuideUI/Resources/entry.css
+"$ROOT/scripts/fetch-book-list.sh" "$1"
