@@ -33,12 +33,13 @@ interface ReadingWatch {
  * stops itself, and the app stops waiting for it shortly after.
  */
 class BookOpener(private val context: Context, private val limitMillis: Long) {
+    private val storage = context.getSystemService(StorageManager::class.java)
+
     /** Reads the book, on the caller's thread: never the main one. The caller closes `book`. */
     fun read(book: ParcelFileDescriptor, watch: ReadingWatch): Reading {
         return try {
-            scratch().use { scratch ->
-                if (hasRoom(scratch, book.statSize)) read(book, scratch, watch) else Reading(Verdict.NO_ROOM)
-            }
+            if (!hasRoom(book.statSize)) return Reading(Verdict.NO_ROOM)
+            scratch(book.statSize).use { scratch -> read(book, scratch, watch) }
         } catch (_: IOException) {
             Reading(Verdict.NOT_THIS_TIME)
         }
@@ -59,25 +60,36 @@ class BookOpener(private val context: Context, private val limitMillis: Long) {
         }
     }
 
-    /** Reserves the book's size for the scratch file, which grows about as big, so the disk isn't full halfway. */
-    private fun hasRoom(scratch: ParcelFileDescriptor, bytes: Long): Boolean {
+    /** The scratch file grows about as big as the book. */
+    private fun hasRoom(bytes: Long): Boolean {
         if (bytes < 0) throw IOException("the book is no file with a size")
-        return try {
-            context.getSystemService(StorageManager::class.java).allocateBytes(scratch.fileDescriptor, bytes)
-            true
-        } catch (_: IOException) {
-            false
-        }
+        return storage.getAllocatableBytes(storage.getUuidForPath(context.cacheDir)) >= bytes
     }
 
-    /** A scratch file in the app's own cache without a name: it is gone when the last one closes it, however. */
-    private fun scratch(): ParcelFileDescriptor {
-        val file = File.createTempFile("book", null, context.cacheDir)
-        return try {
-            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE)
+    /**
+     * A scratch file in the app's own cache, with `bytes` reserved so the disk isn't full halfway. Android needs its
+     * name for that. Then the name goes, so the file is gone when the last one closes it, however that happens.
+     */
+    private fun scratch(bytes: Long): ParcelFileDescriptor {
+        sweep()
+        val file = File.createTempFile(SCRATCH, null, context.cacheDir)
+        try {
+            val scratch = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE)
+            try {
+                storage.allocateBytes(scratch.fileDescriptor, bytes)
+            } catch (error: IOException) {
+                scratch.close()
+                throw error
+            }
+            return scratch
         } finally {
             file.delete()
         }
+    }
+
+    /** Removes what an app killed between making a scratch file and taking its name away has left. */
+    private fun sweep() {
+        context.cacheDir.listFiles { file -> file.name.startsWith(SCRATCH) }?.forEach { it.delete() }
     }
 
     private fun order(book: ParcelFileDescriptor, scratch: ParcelFileDescriptor, pages: ParcelFileDescriptor) =
@@ -91,6 +103,8 @@ class BookOpener(private val context: Context, private val limitMillis: Long) {
         }
 
     private companion object {
+        const val SCRATCH = "pdf-scratch"
+
         /** How much longer the app waits than the reader may take. */
         const val GRACE_MILLIS = 5_000L
     }
@@ -99,15 +113,12 @@ class BookOpener(private val context: Context, private val limitMillis: Long) {
 /** The way to a new reader in a process of its own, which ends when this is closed. */
 private class ReaderConnection(private val context: Context) : ServiceConnection {
     private val binder = CompletableFuture<IBinder>()
+    private var isBound = false
 
     /** Starts the reader, waits for it and gives it its order. */
     fun send(order: Message) {
-        val service = Intent(context, ReaderService::class.java)
-        val name = UUID.randomUUID().toString()
-        if (!context.bindIsolatedService(service, Context.BIND_AUTO_CREATE, name, Runnable::run, this)) {
-            throw IOException("starting the reader: refused")
-        }
         try {
+            bind()
             Messenger(binder.get(START_SECONDS, TimeUnit.SECONDS)).send(order)
         } catch (error: TimeoutException) {
             throw IOException("starting the reader: too slow", error)
@@ -115,11 +126,26 @@ private class ReaderConnection(private val context: Context) : ServiceConnection
             throw IOException("starting the reader: it died", error)
         } catch (error: RemoteException) {
             throw IOException("asking the reader: it died", error)
+        } catch (error: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw IOException("starting the reader: interrupted", error)
         }
     }
 
-    /** Android wants this also after it refused to bind, but not when it was never asked, which can't happen here. */
-    fun close() = context.unbindService(this)
+    /** Asks for a process of its own by a name nobody had before: letters and digits are all Android takes in it. */
+    private fun bind() {
+        val service = Intent(context, ReaderService::class.java)
+        val name = UUID.randomUUID().toString().replace("-", "")
+        val isStarting = context.bindIsolatedService(service, Context.BIND_AUTO_CREATE, name, Runnable::run, this)
+        // Android wants the binding undone also when it says no.
+        isBound = true
+        if (!isStarting) throw IOException("starting the reader: refused")
+    }
+
+    fun close() {
+        if (isBound) context.unbindService(this)
+        isBound = false
+    }
 
     override fun onServiceConnected(name: ComponentName, service: IBinder) {
         binder.complete(service)

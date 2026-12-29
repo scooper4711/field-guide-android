@@ -60,17 +60,24 @@ internal class BookReader(private val book: PlacedFile, private val length: Long
 
     private fun handOver(document: PDDocument, sink: PageSink) {
         val count = document.numberOfPages
-        var number = 0
-        LetterStripper { page ->
-            number++
+        var given = 0
+        fun give(page: TextPage) {
+            given++
             try {
-                sink.take(BookPage(number, count, page))
+                sink.take(BookPage(given, count, page))
             } catch (error: IOException) {
                 isUnwanted = true
                 throw error
             }
+        }
+        fun giveBlanksUpTo(number: Int) {
+            while (given < number) give(TextPage(LetterStripper.frame(document.getPage(given)), emptyList()))
+        }
+        LetterStripper { number, page ->
+            giveBlanksUpTo(number - 1)
+            give(page)
         }.writeText(document, Nowhere)
-        if (number != count) throw IOException("reading the pages: $number of $count")
+        giveBlanksUpTo(count)
     }
 
     /** The stripper writes the text it reads somewhere, too. */

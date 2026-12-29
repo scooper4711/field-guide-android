@@ -111,8 +111,9 @@ class BookOpenerTest {
     @Test
     fun leavesNoScratchFileBehind() {
         makeBook(pages = 1)
-        read()
-        assertEquals(emptyList(), context.cacheDir.listFiles().orEmpty().filter { it.name.startsWith("book") })
+        File(context.cacheDir, "pdf-scratch-left-behind.tmp").writeText("An app that was killed")
+        assertEquals(Verdict.READ, read().verdict)
+        assertEquals(emptyList(), context.cacheDir.list().orEmpty().filter { it.startsWith("pdf-scratch") })
     }
 
     @Test

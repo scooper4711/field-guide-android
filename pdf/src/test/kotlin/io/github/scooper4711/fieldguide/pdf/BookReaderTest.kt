@@ -63,6 +63,21 @@ class BookReaderTest {
         assertTrue(line.box.bottom < 600 && line.box.top > 605, "${line.box}")
     }
 
+    /** The library passes over a page with nothing drawn on it, without a word. */
+    @Test
+    fun aBlankPageIsAPageToo() {
+        val blanks = book("One", "Two") { document ->
+            val (first, second) = document.pages.toList()
+            document.pages.insertBefore(PDPage(PDRectangle(400f, 500f)), first)
+            document.pages.insertBefore(PDPage(), second)
+            document.addPage(PDPage())
+        }
+        assertEquals(Verdict.READ, read(blanks))
+        assertEquals(listOf(null, "One", null, "Two", null), pages.map { it.text.lines.singleOrNull()?.text })
+        assertEquals((1..5).map { it to 5 }, pages.map { it.number to it.count })
+        assertEquals(Box(0.0, 0.0, 400.0, 500.0), pages.first().text.frame)
+    }
+
     @Test
     fun aCropBoxMovesNoLetter() {
         val cropped = book("The lamp") { it.getPage(0).cropBox = PDRectangle(20f, 30f, 500f, 700f) }

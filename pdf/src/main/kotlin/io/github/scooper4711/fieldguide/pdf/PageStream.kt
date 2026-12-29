@@ -64,7 +64,7 @@ internal class PageReader(input: InputStream, private val limits: Limits = Limit
         val lines: Int = 5_000,
         val runs: Int = 2_000,
         val textBytes: Int = 100_000,
-        val allBytes: Long = 100_000_000,
+        val allBytes: Long = 20_000_000,
     )
 
     private val input = DataInputStream(input.buffered())

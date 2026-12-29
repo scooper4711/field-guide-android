@@ -15,11 +15,13 @@ import io.github.scooper4711.fieldguide.lore.TextRun
 import java.util.IdentityHashMap
 
 /**
- * Hands each page's letters to [PageLines] in the order PDFBox reads them, and the page to `use`. This is the one
- * place where a PDF's coordinates are turned: PDFBox counts down from the crop box's top, a [Box] up from the page's
- * foot.
+ * Hands each page's letters to [PageLines] in the order PDFBox reads them, and the page to `use` with its number,
+ * counted from 1. PDFBox passes over a page with nothing on it, so numbers can be missing.
+ *
+ * This is the one place where a PDF's coordinates are turned: PDFBox counts down from the crop box's top, a [Box] up
+ * from the page's foot.
  */
-internal class LetterStripper(private val use: (TextPage) -> Unit) : PDFTextStripper() {
+internal class LetterStripper(private val use: (Int, TextPage) -> Unit) : PDFTextStripper() {
     private var lines = PageLines(Box(0.0, 0.0, 0.0, 0.0))
 
     // Looked up once a page: asking the page or the font for each letter took two thirds of a book's reading time.
@@ -33,7 +35,7 @@ internal class LetterStripper(private val use: (TextPage) -> Unit) : PDFTextStri
     override fun startPage(page: PDPage) {
         crop = page.cropBox
         fontNames.clear()
-        lines = PageLines(page.mediaBox.run { box(lowerLeftX, lowerLeftY, width, height) })
+        lines = PageLines(frame(page))
     }
 
     override fun writeString(text: String, positions: List<TextPosition>) {
@@ -44,7 +46,7 @@ internal class LetterStripper(private val use: (TextPage) -> Unit) : PDFTextStri
 
     override fun writeLineSeparator() = lines.endLine()
 
-    override fun endPage(page: PDPage) = use(lines.page())
+    override fun endPage(page: PDPage) = use(currentPageNo, lines.page())
 
     private fun letter(position: TextPosition): Letter {
         val name = fontNames.getOrPut(position.font) { position.font.name.orEmpty().replaceFirst(SUBSET, "") }
@@ -73,19 +75,23 @@ internal class LetterStripper(private val use: (TextPage) -> Unit) : PDFTextStri
         return joinedLetters[name] ?: position.unicode.orEmpty()
     }
 
-    private fun box(left: Float, bottom: Float, width: Float, height: Float) =
-        Box(left.toDouble(), bottom.toDouble(), width.toDouble(), height.toDouble())
+    companion object {
+        /** The page's media box, which the rules measure from. */
+        fun frame(page: PDPage): Box = page.mediaBox.run { box(lowerLeftX, lowerLeftY, width, height) }
 
-    private companion object {
+        private fun box(left: Float, bottom: Float, width: Float, height: Float) =
+            Box(left.toDouble(), bottom.toDouble(), width.toDouble(), height.toDouble())
+
         /** What a font that is only partly in the PDF has before its name. */
-        val SUBSET = Regex("^[A-Z]{6}\\+")
-        val joinedLetters = mapOf("f_i" to "fi", "f_l" to "fl", "f_f" to "ff", "f_f_i" to "ffi", "f_f_l" to "ffl")
+        private val SUBSET = Regex("^[A-Z]{6}\\+")
+        private val joinedLetters =
+            mapOf("f_i" to "fi", "f_l" to "fl", "f_f" to "ff", "f_f_i" to "ffi", "f_f_l" to "ffl")
 
         /** A font counts its heights in thousandths of its size. */
-        const val EM = 1000f
+        private const val EM = 1000f
 
         /** A font's reach where the PDF doesn't say it, as parts of its size. */
-        const val ABOVE = 0.8f
-        const val BELOW = 0.2f
+        private const val ABOVE = 0.8f
+        private const val BELOW = 0.2f
     }
 }
