@@ -13,7 +13,7 @@ What goes into the app when it is built. **An arrow means "goes into".**
 ```mermaid
 flowchart TB
     import["Field Guide's import"]
-    bundle["Catalog, pictures, fonts, licenses"]
+    bundle["Catalog, pictures, fonts, licenses, list of sourcebooks"]
     looks["Painted looks"]
     check["The build's two checks"]
     app["Field Guide for Android"]

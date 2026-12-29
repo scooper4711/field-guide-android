@@ -11,7 +11,8 @@ import kotlin.io.path.writeText
 
 /**
  * The part of a Field Guide checkout that a build copies from, with the sample catalog in place of the import:
- * `Generated/catalog.sqlite`, its pictures and licenses, and the pages' stylesheet.
+ * `Generated/catalog.sqlite`, its pictures and licenses, the pages' stylesheet, and a list of
+ * made-up sourcebooks.
  */
 object SampleFieldGuide {
     fun write(folder: Path) {
@@ -24,6 +25,8 @@ object SampleFieldGuide {
         generated.resolve("Licenses").createDirectories().resolve("Sample.txt")
             .writeText("The sample catalog's words are this project's own, under the MIT License.\n")
         folder.resolve("Sources/FieldGuideUI/Resources").createDirectories().resolve("entry.css").writeText(STYLE)
+        folder.resolve("Sources/SourcebookLore/Resources").createDirectories().resolve("sourcebooks.json")
+            .writeText(BOOKS)
     }
 
     private fun writeIcon(file: Path) {
@@ -40,6 +43,15 @@ object SampleFieldGuide {
 body { font: 17px sans-serif; color: var(--text); padding: 16px; }
 a { color: var(--link); }
 .entry-header img.art { float: right; width: 64px; }
+"""
+    private const val BOOKS = """
+{
+  "bestiaries": [{"isNewEdition": true, "title": "Teapot Core"}],
+  "books": [{"title": "Teapot Core", "aliases": [], "supplies": ["creatureLore"]}],
+  "creatures": {},
+  "deities": {},
+  "samples": [{"game": "pf2e", "book": {"title": "Sample Teapots", "aliases": [], "supplies": ["creatureLore"]}}]
+}
 """
 }
 
