@@ -432,13 +432,16 @@ class BookRunTest {
     @Test
     fun row18AlsoWhenTheNoticeCantBeRead() {
         val holiday = books.put("Holiday.pdf")
-        val broken = object : AbstractList<TextPage>() {
-            override val size = 1
+        for (failure in listOf(IllegalStateException("a page"), StackOverflowError("a page"))) {
+            val broken = object : AbstractList<TextPage>() {
+                override val size = 1
 
-            override fun get(index: Int) = error("a broken page")
+                override fun get(index: Int) = throw failure
+            }
+            books.pagesOf[holiday.name] = { PagesRead.Pages(broken, null) }
+            assertEquals(listOf<Outcome>(Outcome.UnknownBook), books.readChosen(holiday).outcomes())
+            books.nextRun()
         }
-        books.pagesOf[holiday.name] = { PagesRead.Pages(broken, null) }
-        assertEquals(listOf<Outcome>(Outcome.UnknownBook), books.readChosen(holiday).outcomes())
     }
 
     @Test

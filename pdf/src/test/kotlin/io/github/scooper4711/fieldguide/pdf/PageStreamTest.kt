@@ -109,6 +109,7 @@ class PageStreamTest {
     fun whatNoWriterWritesIsRefused() {
         assertFailsWith<IOException> { read(byteArrayOf(7)) }
         assertFailsWith<IOException> { read(byteArrayOf(2, 99)) }
+        assertFailsWith<IOException> { read(byteArrayOf(2, Verdict.TOO_LARGE.ordinal.toByte())) }
         for (count in listOf(-1, Int.MAX_VALUE)) {
             val stream = byteArrayOf(1) + ByteBuffer.allocate(4).putInt(count).array()
             assertFailsWith<IOException> { read(stream) }

@@ -19,7 +19,7 @@ Asks the user's own books for their lore, keeps what they gave, and chooses whic
 
 ## When something goes wrong
 
-- **The app is stopped after a reading is written, before `device.json` is:** the lore is there, counts as from elsewhere, and its PDF is looked at again.
+- **The app is stopped after a reading is written, before `device.json` is:** the lore is there, counts as from elsewhere, and its PDF is opened again for its digest.
 - **A broken reading** doesn't count as there, so a good one takes its place.
 - **A reading that can't be opened right now** still counts as there: nothing is concluded from it.
 - **A `device.json` that can't be read, or is a later version's,** is set aside under another name and never written over. The lore stays.

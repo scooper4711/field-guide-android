@@ -108,12 +108,15 @@ internal class PageReader(
         while (true) {
             when (val mark = input.readByte().toInt()) {
                 PAGE -> use(page(number = ++count))
-                END -> return Verdict.entries.getOrNull(input.readByte().toInt())
-                    ?: throw IOException("no such verdict")
+                END -> return verdict()
                 else -> throw IOException("no such mark: $mark")
             }
         }
     }
+
+    private fun verdict(): Verdict =
+        Verdict.entries.getOrNull(input.readByte().toInt())?.takeIf { it != Verdict.TOO_LARGE }
+            ?: throw IOException("no verdict of a reader's")
 
     /**
      * The newest edition of a book wins on every device, and this date is only what the PDF says: one before there were

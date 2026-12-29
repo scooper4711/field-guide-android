@@ -37,6 +37,8 @@ internal class RuledBook private constructor(
             BookNotice.book(pages, list)
         } catch (_: RuntimeException) {
             null
+        } catch (_: StackOverflowError) {
+            null
         }
     }
 }
