@@ -90,14 +90,14 @@ flowchart TB
 
 App and window also uses Models and Looks itself: it creates both at the start.
 
-| Subsystem | Responsible for | Not for | Code |
+| Subsystem | Responsible for | Not for | Module |
 | --- | --- | --- | --- |
-| Catalog | Reading, searching and filtering `catalog.sqlite` | What is on the screen | module `catalog` |
-| Models | What the screens show, and what a tap does | Drawing | module `browser` |
+| Catalog | Reading, searching and filtering `catalog.sqlite` | What is on the screen | `catalog` |
+| Models | What the screens show, and what a tap does | Drawing | `browser` |
 | App and window | Starting, unpacking the catalog, how many columns fit, About | Which entry is open | `app`: the root package, `FieldGuideScreen`, `Panes` |
 | Lists and filters | Drawing the sidebar, the list, the filters, Search Everything | Which entries match | `app`: `Sidebar`, `EntryListPane`, `FilterSheet`, `GlobalSearchPane` |
 | Pages | Drawing a page, and catching its links | Where a link leads | `app`: `PagePane`, `PageWebView`, `PeekView` |
-| Looks | Field Guide's additions to the painted looks | Drawing a painted face: the kit does | module `skins`, `app`: `ui/skin` |
+| Looks | Field Guide's additions to the painted looks | Drawing a painted face: the kit does | `skins`; `app`: `ui/skin` |
 
 | Subsystem | Owns | Called by | Runs |
 | --- | --- | --- | --- |
@@ -204,7 +204,8 @@ Nobody but this app reads what it stores. Nothing of it is backed up or moved to
 | What | Where | Owner |
 | --- | --- | --- |
 | The catalog as packed | The app's assets, `catalog.sqlite` | Field Guide's import |
-| Pictures, fonts, licenses, `entry.css`, painted looks | The app's assets | Field Guide's import |
+| Pictures, fonts, licenses, painted looks | The app's assets | Field Guide's import |
+| The pages' stylesheet, `entry.css` | The app's assets | Field Guide's user interface |
 | The catalog as unpacked | `catalog/` in the no-backup folder, named for its version | App and window |
 | System, category, Stats or Lore, Painted or Flat | The app's preferences, `choices` | Models; Looks for the last |
 | What was on the screen, for when Android ends the app | Android's saved state, as text | Models |
@@ -215,7 +216,8 @@ Nobody but this app reads what it stores. Nothing of it is backed up or moved to
 
 - **No import.** The Apple app's is the only one. Two would sooner or later disagree about a rule.
 - **No Lore and no Lore syncing.** Reading the user's own books isn't ported, so there is no Sourcebooks screen. A page's own description still has its Lore tab.
-- **No battle cards, custom creatures or art from the user's PDFs.** They need the library that the Apple apps share.
+- **No battle cards.** Their stat blocks and art aren't in what this app gets.
+- **No custom creatures and no art from the user's PDFs.** They need the library that the Apple apps share.
 - **Models is a module.** In the Apple app it is a group within the user interface. Here it is apart, so it can be tested without a device.
 - **It brings its own SQLite,** since Android's lacks the text search on some devices.
 - **The catalog is unpacked at the first start,** because SQLite can't open a file inside an Android app.
