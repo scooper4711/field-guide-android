@@ -1,0 +1,38 @@
+package io.github.scooper4711.fieldguide.lore
+
+/** A place on a page in points, as a PDF counts them: from the page's lower left corner, y growing upward. */
+data class Box(val left: Double, val bottom: Double, val width: Double, val height: Double) {
+    val right get() = left + width
+    val top get() = bottom + height
+    val middleX get() = left + width / 2
+    val middleY get() = bottom + height / 2
+}
+
+/** A stretch of a line set in one font: `font` is its name in the PDF without a subset's prefix, "GoodOT-Bold". */
+data class TextRun(val text: String, val font: String, val size: Double) {
+    val isBold get() = font.contains("bold", ignoreCase = true)
+
+    /** The font's name without its style: "SabonLTStd" for both "SabonLTStd-Roman" and "SabonLTStd-Italic". */
+    val family get() = font.split("-").firstOrNull { it.isNotEmpty() } ?: font
+}
+
+/** One line of a page's text, and where it is on the page. */
+data class TextLine(val runs: List<TextRun>, val box: Box) {
+    val text = runs.joinToString("") { it.text }.trim()
+
+    /** The size most of the line's letters are set in, the smaller of two that have as many. */
+    val size = runs.groupBy { it.size }
+        .mapValues { (_, runs) -> runs.sumOf { it.text.characterCount() } }.entries
+        .sortedBy { it.key }.maxByOrNull { it.value }?.key ?: 0.0
+
+    /** The family of the line's first letters' font, which an italic word at its start doesn't change. */
+    val family get() = firstRun?.family.orEmpty()
+
+    /** True when the line starts with a bold run, as a stat line's label does. */
+    val startsBold get() = firstRun?.isBold ?: false
+
+    private val firstRun get() = runs.firstOrNull { it.text.isNotBlank() }
+}
+
+/** A page of a book: its frame (the PDF's media box) and its lines. */
+data class TextPage(val frame: Box, val lines: List<TextLine>)
