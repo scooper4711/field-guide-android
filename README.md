@@ -100,7 +100,7 @@ back, with a backup. Losing it means no installed copy can ever be updated.
 
 - `catalog/` is plain Kotlin with no Android in it: the catalog's queries, the filters and the search, ported from
   Field Guide's `FieldGuideKit`. Its tests run on the Mac in seconds.
-- `lore/` is plain Kotlin too: the start of the rules that find lore in the lines of a book, ported from Field Guide (see
+- `lore/` is plain Kotlin too: the rules that find lore in the lines of a book, ported from Field Guide (see
   [its README](lore/README.md)). The app doesn't use it yet.
 - `browser/` is plain Kotlin too: what the screens show and what the user does to it, with tests on a test clock.
 - `app/` is the Android app: Jetpack Compose screens and the web view that shows the pages.
