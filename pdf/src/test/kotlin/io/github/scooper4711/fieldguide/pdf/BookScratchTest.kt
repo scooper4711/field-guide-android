@@ -107,6 +107,13 @@ class BookScratchTest {
         assertFailsWith<EOFException> { buffer.readFully(4) }
     }
 
+    /** What two real books took, in megabytes: the book, then its scratch file. */
+    @Test
+    fun reservesMoreThanABookTakes() {
+        for ((book, scratch) in listOf(62L to 76L, 298L to 310L)) assertTrue(roomToRead(book shl 20) > scratch shl 20)
+        assertFailsWith<IOException> { roomToRead(-1) }
+    }
+
     @Test
     fun aFailedWriteComesOutAndIsRemembered() {
         for (breaking in listOf<MemoryFile.() -> Unit>({ isBroken = true }, { isFull = true })) {

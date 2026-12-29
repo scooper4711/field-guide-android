@@ -39,8 +39,9 @@ class BookOpener(private val context: Context, private val limitMillis: Long) {
     /** Reads the book, on the caller's thread: never the main one. The caller closes `book`. */
     fun read(book: ParcelFileDescriptor, watch: ReadingWatch): Reading {
         return try {
-            if (!hasRoom(book.statSize)) return Reading(Verdict.NO_ROOM)
-            scratch(book.statSize).use { scratch -> read(book, scratch, watch) }
+            val room = roomToRead(book.statSize)
+            if (!hasRoom(room)) return Reading(Verdict.NO_ROOM)
+            scratch(room).use { scratch -> read(book, scratch, watch) }
         } catch (_: IOException) {
             Reading(Verdict.NOT_THIS_TIME)
         }
@@ -61,11 +62,8 @@ class BookOpener(private val context: Context, private val limitMillis: Long) {
         }
     }
 
-    /** The scratch file grows about as big as the book. */
-    private fun hasRoom(bytes: Long): Boolean {
-        if (bytes < 0) throw IOException("the book is no file with a size")
-        return storage.getAllocatableBytes(storage.getUuidForPath(context.cacheDir)) >= bytes
-    }
+    private fun hasRoom(bytes: Long) =
+        storage.getAllocatableBytes(storage.getUuidForPath(context.cacheDir)) >= bytes
 
     /**
      * A scratch file in the app's own cache, with `bytes` reserved so the disk isn't full halfway. Android needs its

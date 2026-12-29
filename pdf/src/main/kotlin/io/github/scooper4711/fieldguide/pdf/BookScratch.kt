@@ -4,6 +4,7 @@ import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.io.RandomAccess
 import com.tom_roush.pdfbox.io.ScratchFile
 import java.io.EOFException
+import java.io.IOException
 import java.io.InputStream
 
 /**
@@ -165,3 +166,14 @@ private class ScratchBuffer(private val pages: ScratchPages) : RandomAccess {
         const val BYTE = 0xff
     }
 }
+
+/**
+ * How many bytes to reserve for the scratch file of a book of `bookBytes`: it grows bigger than the book. Monster Core
+ * (62 MB) took 76 MB, and Divine Mysteries (298 MB) took 310 MB.
+ */
+internal fun roomToRead(bookBytes: Long): Long {
+    if (bookBytes < 0) throw IOException("the book is no file with a size")
+    return bookBytes + bookBytes / 4 + SMALL_BOOK_ROOM
+}
+
+private const val SMALL_BOOK_ROOM = 8L * 1024 * 1024
