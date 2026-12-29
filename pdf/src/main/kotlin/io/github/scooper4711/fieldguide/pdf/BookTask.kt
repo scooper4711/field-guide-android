@@ -28,7 +28,9 @@ internal class BookTask(private val order: ReaderOrder, private val die: () -> U
         try {
             order.openPages().use { pipe ->
                 val pages = PageWriter(pipe)
-                pages.end(BookReader(order.openBook(), order.openScratch()).read(pages))
+                val reader = BookReader(order.openBook(), order.openScratch())
+                val verdict = reader.read(pages)
+                pages.end(verdict, reader.modified)
             }
         } catch (_: IOException) {
             // The app doesn't listen anymore, or gave a file that is none: a stream without a verdict says so.

@@ -9,9 +9,12 @@ import java.io.DataOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /**
- * Pages on their way from the reader's process to the app's: each after a [PAGE], then an [END] and the verdict. A
+ * Pages on their way from the reader's process to the app's: each after a [PAGE], then an [END], the verdict
+ * and the book's own date. A
  * stream without an end is a reader that died. **Never store it:** it goes between two processes of one build, so it
  * has no version.
  */
@@ -30,9 +33,10 @@ internal class PageWriter(output: OutputStream) : PageSink {
         out.flush()
     }
 
-    fun end(verdict: Verdict) {
+    fun end(verdict: Verdict, modified: Instant? = null) {
         out.writeByte(END)
         out.writeByte(verdict.ordinal)
+        out.writeLong(modified?.toEpochMilli() ?: NO_DATE)
         out.flush()
     }
 
@@ -59,7 +63,9 @@ internal class PageWriter(output: OutputStream) : PageSink {
  * Reads what a [PageWriter] wrote. The reader's process has had a PDF nobody checked in it, so its word isn't taken
  * for anything: every count, every number and the whole have limits, and what passes one is an [IOException].
  */
-internal class PageReader(input: InputStream, private val limits: Limits = Limits()) {
+internal class PageReader(
+    input: InputStream, private val limits: Limits = Limits(), private val today: Instant = Instant.now(),
+) {
     /** More than any book has: a big one is 400 pages, 40,000 lines and some 5 MB. */
     class Limits(
         val pages: Int = 5_000,
@@ -84,7 +90,8 @@ internal class PageReader(input: InputStream, private val limits: Limits = Limit
                 pages += page.text
                 onPage(page.number, page.count)
             }
-            if (verdict == Verdict.READ) Reading(verdict, pages) else Reading(verdict)
+            val modified = date()
+            if (verdict == Verdict.READ) Reading(verdict, pages, modified) else Reading(verdict)
         } catch (_: IOException) {
             Reading(Verdict.NOT_THIS_TIME)
         }
@@ -102,6 +109,13 @@ internal class PageReader(input: InputStream, private val limits: Limits = Limit
             }
         }
     }
+
+    /**
+     * The newest edition of a book wins on every device, and this date is only what the PDF says: one before there were
+     * PDFs, or later than tomorrow, is none.
+     */
+    private fun date(): Instant? =
+        Instant.ofEpochMilli(input.readLong()).takeIf { it >= FIRST_PDF && it <= today.plus(1, ChronoUnit.DAYS) }
 
     private fun page(number: Int): BookPage {
         val page = BookPage(count(limits.pages), count(limits.pages), text())
@@ -145,3 +159,7 @@ internal class PageReader(input: InputStream, private val limits: Limits = Limit
 
 private const val PAGE = 1
 private const val END = 2
+
+/** What goes over the pipe for a book without a date: long before the first PDF. */
+private const val NO_DATE = Long.MIN_VALUE
+private val FIRST_PDF: Instant = Instant.parse("1993-01-01T00:00:00Z")

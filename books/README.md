@@ -1,6 +1,6 @@
 # books
 
-Keeps the lore the user's own books gave, and chooses which of it a page shows. Plain Kotlin, tested on the JDK. The app doesn't use it yet ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
+Asks the user's own books for their lore, keeps what they gave, and chooses which of it a page shows. Plain Kotlin, tested on the JDK. The app doesn't use it yet ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
 
 ## Three kinds of files
 
@@ -36,5 +36,17 @@ Keeps the lore the user's own books gave, and chooses which of it a page shows. 
 - **The sample of the entry's game** comes after every book in these lists. When an adventure's creature shares a bestiary creature's lore, the sample is asked before the adventure's own book, as in Field Guide.
 
 `BookQuestions` is what the reader looks for in a book. Its digest is in the reading's name, so a book is read again when the catalog or the list brings other names.
+
+## From a book's pages to its lore
+
+| Part | What it does |
+| --- | --- |
+| `SourcebookList.named` | Which book a file is, by its own name, its folder's, or the product's number |
+| `BookNotice` | Which book a file with another name is, by what its last eight pages say: a sample's title, else the last copyright line that names a book of the list |
+| `BookAnswer` | Puts the questions to the rules in `lore`, and gives a verdict with the lore |
+
+- **A deity's stat lines come from a table when the book has one,** else from the write-up.
+- **Whatever fails in a rule is a verdict about the book,** never a crash: nobody has checked the PDF. Only a cancellation passes through, and leaves no verdict.
+- **`RULES_VERSION` goes up when the rules change what they find,** so that books are read again. It says nothing about Field Guide's own number.
 
 Every reading is opened as if a stranger had written it: limits on its size, packed and unpacked, and a reason instead of a crash.

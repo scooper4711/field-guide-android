@@ -13,14 +13,16 @@ What goes into the app when it is built. **An arrow means "goes into".**
 ```mermaid
 flowchart TB
     import["Field Guide's import"]
-    bundle["Catalog, pictures, fonts, licenses, list of sourcebooks"]
+    bundle["Catalog, pictures, fonts, licenses"]
     looks["Painted looks"]
+    list["Field Guide's list of sourcebooks"]
     check["The build's two checks"]
     app["Field Guide for Android"]
 
     import --> bundle
     import --> looks
     bundle --> check
+    list --> app
     looks --> check
     check --> app
 ```
@@ -103,7 +105,7 @@ App and window also uses Models and Looks itself: it creates both at the start.
 | Looks | Field Guide's additions to the painted looks | Drawing a painted face: the kit does | `skins`; `app`: `ui/skin` |
 | Lore rules | Making a page's lines from its letters, finding creatures' and deities' lore and ancestries' and classes' Details in the lines of a book, and writing it as a page's HTML | Opening a PDF, keeping what was found | `lore` |
 | PDF reader | Opening the user's PDFs in a process of its own, handing their letters to the lore rules, and saying how it went | Finding lore, keeping what was found | `pdf` |
-| Books | Keeping what each book gave, a file for each reading, and what this device knows of its PDFs | Opening a PDF, finding lore | `books` |
+| Books | Knowing which book a PDF is, asking it for its lore, and keeping what each book gave, a file for each reading, and what this device knows of its PDFs | Opening a PDF, the rules that find lore | `books` |
 
 | Subsystem | Owns | Called by | Runs |
 | --- | --- | --- | --- |

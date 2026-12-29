@@ -10,4 +10,5 @@ dependencies {
     api(project(":lore"))
     implementation(project(":kit-files"))
     implementation(libs.serialization.json)
+    testImplementation(testFixtures(project(":lore")))
 }

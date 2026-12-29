@@ -12,7 +12,7 @@ A PDF can come from anywhere, and a big library reads it. So that happens in a p
 | --- | --- |
 | `BookOpener` starts a reader and hands it three open files: the book, a scratch file and a pipe's end | `ReaderService`, isolated, a new process for each book |
 | `BookSession` decides: whether there is room (`ScratchFiles`), whether the reader started (`ReaderStart`), and what each way of failing means | `BookTask` decides when a reader ends, and that a failed one gives no verdict |
-| `PageReader` takes the pages from the pipe. It trusts no count and no number, and drops every page of a book that didn't arrive whole | `BookReader` has PDFBox read the book; `LetterStripper` hands its letters to `PageLines` in `lore`; `PageWriter` sends the pages and then the verdict |
+| `PageReader` takes the pages from the pipe. It trusts no count and no number, and drops every page of a book that didn't arrive whole | `BookReader` has PDFBox read the book; `LetterStripper` hands its letters to `PageLines` in `lore`; `PageWriter` sends the pages, then the verdict and the PDF's own date |
 | Stops waiting when the time is up or the user cancels (`Patience`) | Ends itself at its time limit, and when the app lets go of it |
 
 What goes through the pipe is never stored.
@@ -36,6 +36,7 @@ What goes through the pipe is never stored.
 - **One thread.** `BookSource` and `BookScratch` don't lock.
 - **The scratch file is needed:** a big book doesn't fit in the memory an app gets. It has no name, so it is gone when the last one closes it.
 - **A PDF's coordinates are turned in one place,** `LetterStripper`.
+- **The PDF's own date decides which edition is newer, on every device,** and only the PDF says it. One before there were PDFs, or later than tomorrow, counts as none.
 - Text from a book reaches a page only through `lore`, which escapes it.
 
 ## Tests

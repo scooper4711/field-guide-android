@@ -6,6 +6,7 @@ import io.github.scooper4711.fieldguide.lore.TextPage
 import io.github.scooper4711.fieldguide.lore.TextRun
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
+import java.time.Instant
 import java.io.IOException
 import java.nio.ByteBuffer
 import kotlin.test.Test
@@ -54,11 +55,28 @@ class PageStreamTest {
         writer.take(BookPage(1, 1, page))
         val unended = bytes.toByteArray()
         assertEquals(Verdict.NOT_THIS_TIME to emptyList(), reading(unended).let { it.verdict to it.pages })
-        val broken = unended + byteArrayOf(2, Verdict.BROKEN.ordinal.toByte())
+        val broken = unended + byteArrayOf(2, Verdict.BROKEN.ordinal.toByte()) + ByteArray(Long.SIZE_BYTES)
         assertEquals(Verdict.BROKEN to emptyList(), reading(broken).let { it.verdict to it.pages })
         writer.end(Verdict.READ)
         assertEquals(Verdict.READ to listOf(page), reading(bytes.toByteArray()).let { it.verdict to it.pages })
         assertEquals(List(3) { 1 to 1 }, heard)
+    }
+
+    @Test
+    fun theBooksDateComesWithTheVerdictWhenItCanBeRight() {
+        val today = Instant.parse("2026-12-29T12:00:00Z")
+        fun sent(modified: Instant?, verdict: Verdict = Verdict.READ): Instant? {
+            bytes.reset()
+            writer.end(verdict, modified)
+            return PageReader(bytes.toByteArray().inputStream(), today = today).reading { _, _ -> }.modified
+        }
+        val right = listOf("1993-01-01T00:00:00Z", "2026-03-01T08:30:15Z", "2026-12-30T12:00:00Z").map(Instant::parse)
+        assertEquals(right, right.map { sent(it) })
+        val wrong = listOf("1992-12-31T23:59:59Z", "2026-12-30T12:00:01Z", "9999-01-01T00:00:00Z").map(Instant::parse)
+        assertEquals(List(4) { null }, (wrong + null).map { sent(it) })
+        assertEquals(null, sent(right.first(), Verdict.BROKEN))
+        val cut = bytes.toByteArray().let { it.copyOf(it.size - 1) }
+        assertEquals(Verdict.NOT_THIS_TIME, PageReader(cut.inputStream()).reading { _, _ -> }.verdict)
     }
 
     @Test
