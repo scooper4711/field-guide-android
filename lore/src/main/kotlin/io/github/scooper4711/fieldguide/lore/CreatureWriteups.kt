@@ -8,14 +8,13 @@ package io.github.scooper4711.fieldguide.lore
  */
 object CreatureWriteups {
     private const val SIDE_MARGIN = 0.1
-    private const val FOOT = 32.0
-    private const val HEAD = 0.05
 
     /**
      * The lore of each creature found in a book, by the match key of its name (`TextRepair.matchKey`): the books a
      * creature's lore may come from (a bestiary and its remaster) are matched by name.
      */
-    fun inPages(pages: List<TextPage>): Map<String, CreatureLore> = inLines(pages.flatMap(::contentLines))
+    fun inPages(pages: List<TextPage>): Map<String, CreatureLore> =
+        inLines(pages.flatMap { PageContent.lines(it, SIDE_MARGIN) })
 
     /** The lore of each creature found in `lines`, a book's lines in reading order. */
     internal fun inLines(lines: List<TextLine>): Map<String, CreatureLore> {
@@ -48,18 +47,5 @@ object CreatureWriteups {
             if (start.isNamed) settled.add(key)
         }
         return writeups
-    }
-
-    /**
-     * The page's lines without its margins (the page number, the running header and the chapter tabs), in reading
-     * order.
-     */
-    internal fun contentLines(page: TextPage): List<TextLine> {
-        val frame = page.frame
-        val margin = frame.width * SIDE_MARGIN
-        val across = frame.left + margin..<frame.right - margin
-        val upward = frame.bottom + FOOT..<frame.top - frame.height * HEAD
-        val lines = page.lines.filter { it.box.middleX in across && it.box.middleY in upward }
-        return ColumnOrder.lines(lines, frame.width)
     }
 }

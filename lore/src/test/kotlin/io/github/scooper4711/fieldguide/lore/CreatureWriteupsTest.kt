@@ -115,13 +115,4 @@ class CreatureWriteupsTest {
         assertEquals("theoldking", CreatureSection.headingKey("The (Old) King (Undead)"))
         assertEquals("oddking", CreatureSection.headingKey("Odd King)"))
     }
-
-    @Test
-    fun leavesOutThePagesMargins() {
-        val prose = text("Prose.", 100, 400)
-        val page = page(
-            text("Tab", 0, 400), prose, text("Tab", 600, 400), text("12", 300, 20), text("Running header", 300, 780),
-        )
-        assertEquals(listOf(prose), CreatureWriteups.contentLines(page))
-    }
 }

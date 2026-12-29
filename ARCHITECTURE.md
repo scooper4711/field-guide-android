@@ -99,7 +99,7 @@ App and window also uses Models and Looks itself: it creates both at the start.
 | Lists and filters | Drawing the sidebar, the list, the filters, Search Everything | Which entries match | `app`: `Sidebar`, `EntryListPane`, `FilterSheet`, `GlobalSearchPane` |
 | Pages | Drawing a page, and catching its links | Where a link leads | `app`: `PagePane`, `PageWebView`, `PeekView` |
 | Looks | Field Guide's additions to the painted looks | Drawing a painted face: the kit does | `skins`; `app`: `ui/skin` |
-| Lore rules | Finding creatures' lore in the lines of a book, and writing it as a page's HTML | Opening a PDF, keeping what was found | `lore` |
+| Lore rules | Finding creatures' lore and ancestries' and classes' Details in the lines of a book, and writing it as a page's HTML | Opening a PDF, keeping what was found | `lore` |
 
 | Subsystem | Owns | Called by | Runs |
 | --- | --- | --- | --- |
@@ -219,7 +219,7 @@ Nobody but this app reads what it stores. Nothing of it is backed up or moved to
 ## How it differs from the Apple app
 
 - **No import.** The Apple app's is the only one. Two would sooner or later disagree about a rule.
-- **No Lore and no Lore syncing.** Of reading the user's own books only the rules for creatures are ported, and nothing calls them yet, so there is no Sourcebooks screen. A page's own description still has its Lore tab.
+- **No Lore and no Lore syncing.** Of reading the user's own books only the rules for creatures, ancestries and classes are ported, and nothing calls them yet, so there is no Sourcebooks screen. A page's own description still has its Lore tab.
 - **No battle cards.** Their stat blocks and art aren't in what this app gets.
 - **No custom creatures and no art from the user's PDFs.** They need the library that the Apple apps share.
 - **Models is a module.** In the Apple app it is a group within the user interface. Here it is apart, so it can be tested without a device.

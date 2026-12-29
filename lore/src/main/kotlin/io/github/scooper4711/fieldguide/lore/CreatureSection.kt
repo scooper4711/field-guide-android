@@ -23,7 +23,7 @@ internal class CreatureSection(
     private val statFamilies = statIndices.map { lines[it].family }.toSet()
 
     /** The height of a line of body text. */
-    private val bodyHeight = lines.filter(::isBodySize).map { it.box.height }.sorted()
+    val bodyHeight = lines.filter(::isBodySize).map { it.box.height }.sorted()
         .let { heights -> heights.getOrNull(heights.size / 2) } ?: bodySize
 
     /**
