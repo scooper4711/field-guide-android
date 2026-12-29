@@ -18,6 +18,7 @@ import io.github.scooper4711.fieldguide.lore.DeityTable
 import io.github.scooper4711.fieldguide.lore.StatLine
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -95,6 +96,18 @@ class BookReaderTest {
     }
 
     /** The library passes over a page with nothing drawn on it, without a word. */
+    @Test
+    fun aBookSaysWhenItWasLastChanged() {
+        fun modified(date: String?): Instant? {
+            val bytes = book("The keeper") { document ->
+                date?.let { document.documentInformation.setCustomMetadataValue("ModDate", it) }
+            }
+            return BookReader(MemoryFile(bytes), MemoryFile()).also { assertEquals(Verdict.READ, it.read { }) }.modified
+        }
+        assertEquals(Instant.parse("2026-03-01T08:30:15Z"), modified("D:20260301103015+02'00'"))
+        assertEquals(listOf(null, null), listOf(null, "last Tuesday").map(::modified))
+    }
+
     @Test
     fun aBlankPageIsAPageToo() {
         val blanks = book("One", "Two") { document ->

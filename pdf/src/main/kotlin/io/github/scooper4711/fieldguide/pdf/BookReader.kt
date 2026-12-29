@@ -6,6 +6,7 @@ import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import io.github.scooper4711.fieldguide.lore.TextPage
 import java.io.IOException
 import java.io.Writer
+import java.time.Instant
 
 /** A page of a book: `number` of `count`, counted from 1. */
 class BookPage(val number: Int, val count: Int, val text: TextPage)
@@ -19,6 +20,10 @@ internal fun interface PageSink {
 internal class BookReader(private val book: PlacedFile, private val scratch: PlacedFile) {
     private var isProtected = false
     private var isUnwanted = false
+
+    /** When the PDF was last changed, by its own word: known once it is read, null when it doesn't say. */
+    var modified: Instant? = null
+        private set
 
     fun read(sink: PageSink): Verdict {
         val verdict = attempt(sink)
@@ -36,7 +41,10 @@ internal class BookReader(private val book: PlacedFile, private val scratch: Pla
             BookScratch(scratch).use { storage ->
                 val parser = PDFParser(BookSource(book), "", storage)
                 parse(parser)
-                parser.pdDocument.use { document -> handOver(document, sink) }
+                parser.pdDocument.use { document ->
+                    modified = date(document)
+                    handOver(document, sink)
+                }
             }
             Verdict.READ
         } catch (_: InvalidPasswordException) {
@@ -57,6 +65,10 @@ internal class BookReader(private val book: PlacedFile, private val scratch: Pla
             if (!isParsed) isProtected = runCatching { parser.document.isEncrypted }.getOrDefault(false)
         }
     }
+
+    /** A date that is none leaves the book undated: it doesn't make it a broken one. */
+    private fun date(document: PDDocument): Instant? =
+        runCatching { document.documentInformation.modificationDate?.toInstant() }.getOrNull()
 
     private fun handOver(document: PDDocument, sink: PageSink) {
         val count = document.numberOfPages
