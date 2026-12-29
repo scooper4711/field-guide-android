@@ -3,10 +3,13 @@ package io.github.scooper4711.fieldguide.books
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.time.DateTimeException
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToStream
 
 /** What came of opening a reading's file. */
 sealed interface Opened {
@@ -29,6 +32,9 @@ sealed interface Opened {
     }
 }
 
+/** A book gave more lore than any book has. That is about the book, and not about the device's storage. */
+class TooMuchLore : Exception("packing lore: more than a book can have")
+
 /**
  * A reading as the bytes of its file: packed JSON, the same on the device and in Drive, with Field Guide's own names
  * for a book's fields. Every file is opened as something a stranger may have written.
@@ -36,8 +42,8 @@ sealed interface Opened {
 object ReadingFormat {
     private const val FORMAT = "field-guide-lore"
 
-    /** The most a file may hold, packed: what Drive takes in one request with the file's name. */
-    const val MOST_PACKED = 5 * 1024 * 1024
+    /** The most a file may hold, packed: what the kit's Drive folder takes. */
+    const val MOST_PACKED = 4_990_000
 
     /** The most it may unpack to. The whole text of a large bestiary is about 2 MB. */
     const val MOST_UNPACKED = 8 * 1024 * 1024
@@ -48,11 +54,28 @@ object ReadingFormat {
         ignoreUnknownKeys = true
     }
 
+    /** The bytes to keep. Lore that would be too much to open again stops here, before all of it is in memory. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @Throws(TooMuchLore::class)
     fun bytes(reading: Reading): ByteArray {
-        val text = json.encodeToString(ReadingRecord.serializer(), ReadingRecord.of(reading, FORMAT))
         val packed = ByteArrayOutputStream()
-        GZIPOutputStream(packed).use { it.write(text.toByteArray()) }
+        GZIPOutputStream(packed).use { pack ->
+            json.encodeToStream(ReadingRecord.serializer(), ReadingRecord.of(reading, FORMAT), CountedStream(pack))
+        }
+        if (packed.size() > MOST_PACKED) throw TooMuchLore()
         return packed.toByteArray()
+    }
+
+    private class CountedStream(private val stream: OutputStream) : OutputStream() {
+        private var count = 0L
+
+        override fun write(byte: Int) = write(byteArrayOf(byte.toByte()))
+
+        override fun write(bytes: ByteArray, offset: Int, length: Int) {
+            count += length
+            if (count > MOST_UNPACKED) throw TooMuchLore()
+            stream.write(bytes, offset, length)
+        }
     }
 
     /** The reading in `bytes`, the file called `name`. */

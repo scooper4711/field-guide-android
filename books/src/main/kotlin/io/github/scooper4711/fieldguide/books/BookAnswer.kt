@@ -7,9 +7,9 @@ import io.github.scooper4711.fieldguide.lore.DeityTable
 import io.github.scooper4711.fieldguide.lore.DeityWriteups
 import io.github.scooper4711.fieldguide.lore.DetailsLore
 import io.github.scooper4711.fieldguide.lore.DetailsWriteups
+import io.github.scooper4711.fieldguide.lore.ReadingStopped
 import io.github.scooper4711.fieldguide.lore.TextPage
 import io.github.scooper4711.fieldguide.lore.TextRepair
-import java.util.concurrent.CancellationException
 
 /**
  * What a book answered to its questions: Field Guide's `BookReader`.
@@ -33,14 +33,13 @@ data class BookAnswer(
 
         /**
          * Asks `pages` the `questions`. Nobody has checked the PDF they come from, so whatever fails in a rule is a
-         * verdict about the book and never a crash. `checkpoint` is called again and again meanwhile and may throw a
-         * [CancellationException], which ends the reading without a verdict.
+         * verdict about the book and never a crash. Interrupting the thread stops it with a [ReadingStopped], which is
+         * no verdict. Running out of memory isn't one either: the limits on a book's pages keep it from happening.
          */
         @Suppress("TooGenericExceptionCaught")
-        fun of(questions: BookQuestions, pages: List<TextPage>, checkpoint: () -> Unit): BookAnswer = try {
-            found(questions, WatchedPages(pages, checkpoint)).also { checkpoint() }
-        } catch (canceled: CancellationException) {
-            throw canceled
+        @Throws(ReadingStopped::class)
+        fun of(questions: BookQuestions, pages: List<TextPage>): BookAnswer = try {
+            found(questions, pages)
         } catch (_: RuntimeException) {
             BookAnswer(Verdict.CannotBeRead)
         } catch (_: StackOverflowError) {
@@ -80,16 +79,5 @@ data class BookAnswer(
             }
             return found
         }
-    }
-}
-
-/** The pages of a book, with a look at the clock each time a rule takes one. */
-private class WatchedPages(private val pages: List<TextPage>, private val checkpoint: () -> Unit) :
-    AbstractList<TextPage>() {
-    override val size get() = pages.size
-
-    override fun get(index: Int): TextPage {
-        checkpoint()
-        return pages[index]
     }
 }

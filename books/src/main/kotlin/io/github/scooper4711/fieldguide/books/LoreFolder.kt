@@ -56,7 +56,7 @@ class LoreFolder(private val folder: File) {
 
     /** Keeps what this device read itself, unless what is here is as good. Says whether it was kept. */
     @Synchronized
-    @Throws(LoreStorageError::class)
+    @Throws(LoreStorageError::class, TooMuchLore::class)
     fun keepOwn(reading: Reading): Boolean = storing("Saving lore") {
         val name = reading.name
         val held = readings()[name.book]
