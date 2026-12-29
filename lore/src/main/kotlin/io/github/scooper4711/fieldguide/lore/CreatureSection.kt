@@ -19,6 +19,13 @@ internal class CreatureSection(
 
     private val statIndices = statHeadings.map { it.index }.toSet()
 
+    /**
+     * The paragraphs read so far, by their heading: what many creatures share is one text and not a copy for each. A
+     * creature's own end at the first stat block after its heading, and a family's at the next heading.
+     */
+    private val ownParagraphs = mutableMapOf<Int, List<String>>()
+    private val familyParagraphs = mutableMapOf<Int, List<String>>()
+
     /** The font families the stat blocks' headings are set in. */
     private val statFamilies = statIndices.map { lines[it].family }.toSet()
 
@@ -31,13 +38,14 @@ internal class CreatureSection(
      * when its heading is a creature's (`creatureHeight` tall) rather than a family's.
      */
     fun lore(start: Int, end: Int, creatureHeight: Double): CreatureLore {
-        val own = CreatureLore(paragraphs(start, end))
+        ReadingStopped.look()
+        val own = CreatureLore(ownParagraphs.getOrPut(start) { paragraphs(start, end) })
         val family = familyHeading(start, creatureHeight) ?: return own
-        val close = (family + 1 until lines.size).firstOrNull { isHeading(lines[it]) } ?: start
-        return own.copy(
-            family = headingText(lines[family]),
-            familyParagraphs = paragraphs(family, max(close, family + 1)),
-        )
+        val introduction = familyParagraphs.getOrPut(family) {
+            val close = (family + 1 until lines.size).firstOrNull { isHeading(lines[it]) } ?: start
+            paragraphs(family, max(close, family + 1))
+        }
+        return own.copy(family = headingText(lines[family]), familyParagraphs = introduction)
     }
 
     /**

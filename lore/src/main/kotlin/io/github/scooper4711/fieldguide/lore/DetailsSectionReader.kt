@@ -68,7 +68,7 @@ internal class DetailsSectionReader(private val lines: List<TextLine>) {
     private fun end(name: String, start: Int): Int {
         val key = TextRepair.matchKey(name)
         val titleHeight = lines[start].box.height * AS_TALL
-        val headings = (start + 1 until lines.size).filter { isHeading(lines[it], SUBHEADING) }
+        val headings = (start + 1 until lines.size).asSequence().filter { isHeading(lines[it], SUBHEADING) }
         val rules = headings.firstOrNull { index ->
             val line = lines[index]
             line.box.height >= titleHeight || DetailsHeadings.namesRules(line.text) ||

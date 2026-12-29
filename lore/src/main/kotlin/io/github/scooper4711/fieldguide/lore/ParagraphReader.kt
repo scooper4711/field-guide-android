@@ -15,6 +15,7 @@ internal class ParagraphReader(private val lines: List<TextLine>, private val bo
         val introduction = lines.takeWhile { !isSubheading(it, bodySize) && IntercessionReader.label(it) == null }
         val paragraphs = mutableListOf<MutableList<String>>()
         for ((index, line) in introduction.withIndex()) {
+            ReadingStopped.look()
             val text = text(line, bodySize)
             if (text.isEmpty()) continue
             val isFirst = paragraphs.isEmpty() || startsParagraph(index, introduction)

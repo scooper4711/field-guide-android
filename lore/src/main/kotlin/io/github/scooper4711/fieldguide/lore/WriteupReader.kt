@@ -8,6 +8,13 @@ package io.github.scooper4711.fieldguide.lore
 internal class WriteupReader(private val lines: List<TextLine>) {
     private val body = BodyFont.of(lines)
 
+    /** For each line, the first one from there on that isn't prose; the number of lines when all are. */
+    private val otherThanProse by lazy {
+        IntArray(lines.size + 1) { lines.size }.also { next ->
+            for (index in lines.indices.reversed()) next[index] = if (isProse(lines[index])) next[index + 1] else index
+        }
+    }
+
     /** A stat line being read, which wrapped lines may still continue. */
     private class OpenStatLine(val line: TextLine, val label: String, value: String) {
         val parts = mutableListOf(value)
@@ -61,10 +68,10 @@ internal class WriteupReader(private val lines: List<TextLine>) {
      * before a known one: Starfinder Player Core sets up to 17 lines above them. Anything else in between, such as
      * another deity's name, starts something new, whose stat lines aren't this deity's.
      */
-    private fun precedesStatLines(index: Int, isBeforeAll: Boolean): Boolean {
-        val rest = lines.drop(index + 1)
-        if (rest.take(NEXT_LINES).any { StatLineRules.read(it) != null }) return true
-        val next = if (isBeforeAll) rest.firstOrNull { !isProse(it) } else null
+    internal fun precedesStatLines(index: Int, isBeforeAll: Boolean): Boolean {
+        val following = lines.subList(index + 1, minOf(index + 1 + NEXT_LINES, lines.size))
+        if (following.any { StatLineRules.read(it) != null }) return true
+        val next = if (isBeforeAll) lines.getOrNull(otherThanProse[index + 1]) else null
         return next != null && !StatLineRules.read(next)?.label.isNullOrEmpty()
     }
 
@@ -98,7 +105,7 @@ internal class WriteupReader(private val lines: List<TextLine>) {
      * True for a line of prose: in the body font and size, not starting with a label, and not the "Devotee Benefits"
      * heading set in the body font's small caps.
      */
-    private fun isProse(line: TextLine) = line.family == body.family && !line.startsBold &&
+    internal fun isProse(line: TextLine) = line.family == body.family && !line.startsBold &&
         line.size <= body.size * BODY_SIZES && TextRepair.matchKey(line.text) != "devoteebenefits"
 
     private companion object {

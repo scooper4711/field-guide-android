@@ -8,8 +8,10 @@ package io.github.scooper4711.fieldguide.lore
  *
  * The limits are Field Guide's: never tune them to what another PDF library measures.
  */
-class DeityWriteups(private val names: List<String>) {
+class DeityWriteups(names: List<String>) {
     private class Heading(val index: Int, val name: String)
+
+    private val keys = names.map { it to TextRepair.matchKey(it) }
 
     /** The write-up of each deity found in a book, by its name as `names` spells it. */
     fun inPages(pages: List<TextPage>): Map<String, DeityLore> = inLines(pages.flatMap(::contentLines))
@@ -45,10 +47,10 @@ class DeityWriteups(private val names: List<String>) {
     internal fun name(heading: String): String? {
         val key = TextRepair.matchKey(heading)
         if (key.length < NAME_LETTERS) return null
-        return names.firstOrNull { TextRepair.matchKey(it) == key } ?: names.filter { name ->
-            val other = TextRepair.matchKey(name)
+        val same = keys.firstOrNull { (_, other) -> other == key } ?: keys.filter { (_, other) ->
             other.length >= NAME_LETTERS && (other.startsWith(key) || key.startsWith(other))
         }.singleOrNull()
+        return same?.first
     }
 
     /**
