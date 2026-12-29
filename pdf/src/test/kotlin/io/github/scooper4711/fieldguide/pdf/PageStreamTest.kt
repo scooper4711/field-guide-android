@@ -89,7 +89,8 @@ class PageStreamTest {
             PageReader.Limits(textBytes = 5), PageReader.Limits(allBytes = 100),
         )
         for (limits in tight) {
-            assertFailsWith<IOException> { PageReader(bytes.toByteArray().inputStream(), limits).read { } }
+            val reading = PageReader(bytes.toByteArray().inputStream(), limits).reading { _, _ -> }
+            assertEquals(Verdict.TOO_LARGE to emptyList(), reading.let { it.verdict to it.pages })
         }
     }
 
@@ -109,7 +110,10 @@ class PageStreamTest {
         assertFailsWith<IOException> { read(byteArrayOf(7)) }
         assertFailsWith<IOException> { read(byteArrayOf(2, 99)) }
         for (count in listOf(-1, Int.MAX_VALUE)) {
-            assertFailsWith<IOException> { read(byteArrayOf(1) + ByteBuffer.allocate(4).putInt(count).array()) }
+            val stream = byteArrayOf(1) + ByteBuffer.allocate(4).putInt(count).array()
+            assertFailsWith<IOException> { read(stream) }
+            val verdict = PageReader(stream.inputStream()).reading { _, _ -> }.verdict
+            assertEquals(if (count < 0) Verdict.NOT_THIS_TIME else Verdict.TOO_LARGE, verdict)
         }
     }
 }

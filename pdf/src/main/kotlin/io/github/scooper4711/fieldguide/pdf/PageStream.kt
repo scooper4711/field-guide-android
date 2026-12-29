@@ -83,7 +83,8 @@ internal class PageReader(
 
     /**
      * The book, when the stream says that all of it was read. `onPage` hears each page's number and how many there are.
-     * A stream that stops, or that no [PageWriter] wrote, is the device's fault and not the book's.
+     * A stream that stops, or that no [PageWriter] wrote, is the device's fault and not the book's; one with too much
+     * in it is a book the app doesn't take.
      */
     fun reading(onPage: (Int, Int) -> Unit): Reading {
         val pages = mutableListOf<TextPage>()
@@ -94,6 +95,8 @@ internal class PageReader(
             }
             val modified = date()
             if (verdict == Verdict.READ) Reading(verdict, pages, modified) else Reading(verdict)
+        } catch (_: OverLimit) {
+            Reading(Verdict.TOO_LARGE)
         } catch (_: IOException) {
             Reading(Verdict.NOT_THIS_TIME)
         }
@@ -129,7 +132,7 @@ internal class PageReader(
 
     /** A line or a word: in memory each is many times what it is here. */
     private fun line(): TextLine {
-        if (--linesLeft < 0) throw IOException("more than ${limits.bookLines} lines and words")
+        if (--linesLeft < 0) throw OverLimit("more than ${limits.bookLines} lines and words")
         val box = box()
         return TextLine(list(limits.runs) { TextRun(string(), string(), number()) }, box)
     }
@@ -152,14 +155,20 @@ internal class PageReader(
 
     private fun count(most: Int): Int {
         spend(Int.SIZE_BYTES)
-        return input.readInt().also { if (it !in 0..most) throw IOException("a count of $it, over $most") }
+        val count = input.readInt()
+        if (count < 0) throw IOException("a count of $count")
+        if (count > most) throw OverLimit("a count of $count, over $most")
+        return count
     }
 
     private fun spend(bytes: Int) {
         bytesLeft -= bytes
-        if (bytesLeft < 0) throw IOException("more than ${limits.allBytes} bytes")
+        if (bytesLeft < 0) throw OverLimit("more than ${limits.allBytes} bytes")
     }
 }
+
+/** The book has more of something than any book has. The app counts for itself, so this is about the book. */
+private class OverLimit(what: String) : IOException(what)
 
 private const val PAGE = 1
 private const val END = 2
