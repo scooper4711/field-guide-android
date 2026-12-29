@@ -109,7 +109,15 @@ class LoreFolder(private val folder: File) {
     @Throws(LoreStorageError::class)
     fun noteLookedAt(address: String, looked: LookedAt) = storing("Saving what a book gave") {
         val notes = device.load()
-        device.save(notes.copy(looked = notes.looked + (address to looked)))
+        device.save(notes.copy(looked = notes.looked + (address to looked), tries = notes.tries - address))
+    }
+
+    /** Notes how often reading `address` was started without an answer; null for never. */
+    @Synchronized
+    @Throws(LoreStorageError::class)
+    fun noteTries(address: String, tries: Tries?) = storing("Saving that a book is being read") {
+        val notes = device.load()
+        device.save(notes.copy(tries = if (tries == null) notes.tries - address else notes.tries + (address to tries)))
     }
 
     private fun opened(name: ReadingName): Opened {

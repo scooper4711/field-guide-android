@@ -10,12 +10,14 @@ import kotlinx.serialization.Serializable
  * @property readHere the names of the readings this device made itself. Any other one came from elsewhere, also when
  *   nothing is known about it, so that lore is never sent on by mistake
  * @property looked the PDFs the app has looked at, by address
+ * @property tries the PDFs whose reading was started and gave no answer, by address
  */
 @Serializable
 data class DeviceNotes(
     val folder: String = "",
     val readHere: Set<String> = emptySet(),
     val looked: Map<String, LookedAt> = emptyMap(),
+    val tries: Map<String, Tries> = emptyMap(),
 )
 
 /**
@@ -35,7 +37,24 @@ data class LookedAt(
     val readerVersion: Int,
     val asked: String,
     val verdict: Verdict,
-)
+) {
+    fun isOf(file: BookFile): Boolean = size == file.size && modified == file.modified
+}
+
+/**
+ * How often reading a PDF was started without coming to an answer. The app may have died of it, so it counts before the
+ * reading starts. A changed file, new rules or new questions start from none.
+ */
+@Serializable
+data class Tries(val size: Long, val modified: Long, val readerVersion: Int, val asked: String, val count: Int) {
+    fun isOf(file: BookFile, asked: String): Boolean = size == file.size && modified == file.modified &&
+        readerVersion == BookAnswer.RULES_VERSION && this.asked == asked
+
+    companion object {
+        /** After this many the app doesn't start it again by itself. */
+        const val MOST = 2
+    }
+}
 
 /** What a book answered. What went wrong only this time (no room, out of memory) isn't one: it is tried again. */
 @Serializable
