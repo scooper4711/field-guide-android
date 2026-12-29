@@ -62,6 +62,7 @@ internal class BookReader(private val book: PlacedFile, private val length: Long
         val count = document.numberOfPages
         var given = 0
         fun give(page: TextPage) {
+            if (given == count) throw IOException("reading the pages: more than the $count it says it has")
             given++
             try {
                 sink.take(BookPage(given, count, page))

@@ -79,6 +79,13 @@ class BookReaderTest {
     }
 
     @Test
+    fun aBookWithMorePagesThanItSaysIsBroken() {
+        val lying = book("One", "Two") { it.pages.cosObject.setInt(COSName.COUNT, 1) }
+        assertEquals(Verdict.BROKEN, read(lying))
+        assertEquals(1, pages.size)
+    }
+
+    @Test
     fun aCropBoxMovesNoLetter() {
         val cropped = book("The lamp") { it.getPage(0).cropBox = PDRectangle(20f, 30f, 500f, 700f) }
         read(book("The lamp"))
