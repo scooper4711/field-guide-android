@@ -99,7 +99,7 @@ App and window also uses Models and Looks itself: it creates both at the start.
 | Lists and filters | Drawing the sidebar, the list, the filters, Search Everything | Which entries match | `app`: `Sidebar`, `EntryListPane`, `FilterSheet`, `GlobalSearchPane` |
 | Pages | Drawing a page, and catching its links | Where a link leads | `app`: `PagePane`, `PageWebView`, `PeekView` |
 | Looks | Field Guide's additions to the painted looks | Drawing a painted face: the kit does | `skins`; `app`: `ui/skin` |
-| Lore rules | Finding creatures' and deities' lore and ancestries' and classes' Details in the lines of a book, and writing it as a page's HTML | Opening a PDF, keeping what was found | `lore` |
+| Lore rules | Making a page's lines from its letters, finding creatures' and deities' lore and ancestries' and classes' Details in the lines of a book, and writing it as a page's HTML | Opening a PDF, keeping what was found | `lore` |
 
 | Subsystem | Owns | Called by | Runs |
 | --- | --- | --- | --- |
