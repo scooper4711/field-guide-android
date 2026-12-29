@@ -16,7 +16,7 @@ internal fun interface PageSink {
 }
 
 /** Reads one book's pages with PDFBox, in one thread, and says how it went. */
-internal class BookReader(private val book: PlacedFile, private val length: Long, private val scratch: PlacedFile) {
+internal class BookReader(private val book: PlacedFile, private val scratch: PlacedFile) {
     private var isProtected = false
     private var isUnwanted = false
 
@@ -34,7 +34,7 @@ internal class BookReader(private val book: PlacedFile, private val length: Long
     private fun attempt(sink: PageSink): Verdict =
         try {
             BookScratch(scratch).use { storage ->
-                val parser = PDFParser(BookSource(book, length), "", storage)
+                val parser = PDFParser(BookSource(book), "", storage)
                 parse(parser)
                 parser.pdDocument.use { document -> handOver(document, sink) }
             }

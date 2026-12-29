@@ -10,11 +10,14 @@ A PDF can come from anywhere, and a big library reads it. So that happens in a p
 
 | The app | The reader |
 | --- | --- |
-| `BookOpener` makes a scratch file and a pipe, starts a reader, and hands it three open files: the book, the scratch file and the pipe's end | `ReaderService`, isolated, a new process for each book |
+| `BookOpener` starts a reader and hands it three open files: the book, a scratch file and a pipe's end | `ReaderService`, isolated, a new process for each book |
+| `BookSession` decides: whether there is room (`ScratchFiles`), whether the reader started (`ReaderStart`), and what each way of failing means | `BookTask` decides when a reader ends, and that a failed one gives no verdict |
 | `PageReader` takes the pages from the pipe. It trusts no count and no number, and drops every page of a book that didn't arrive whole | `BookReader` has PDFBox read the book; `LetterStripper` hands its letters to `PageLines` in `lore`; `PageWriter` sends the pages and then the verdict |
 | Stops waiting when the time is up or the user cancels (`Patience`) | Ends itself at its time limit, and when the app lets go of it |
 
 What goes through the pipe is never stored.
+
+**`BookOpener.kt`, `ReaderService.kt` and `DescriptorFile.kt` hold only calls into Android,** which no test on the JDK can make. So they are outside the coverage gate, and `BookOpenerTest` runs them on an emulator: a change to one of them says in its pull request which run it had. Whatever decides something goes into another file, where the JDK tests it.
 
 ## What can come of a book
 

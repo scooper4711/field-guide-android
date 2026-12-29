@@ -16,7 +16,7 @@ enum class Verdict {
     /** The device's fault, not the book's: no memory, a full disk, too slow, or the reader died. */
     NOT_THIS_TIME,
 
-    /** There isn't room for the reader's scratch file, which grows about as big as the book. Nothing was read. */
+    /** There isn't room for the reader's scratch file, which grows bigger than the book. Nothing was read. */
     NO_ROOM,
 }
 

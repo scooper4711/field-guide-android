@@ -4,7 +4,8 @@ import com.tom_roush.pdfbox.io.RandomAccessRead
 import java.io.EOFException
 
 /** A book's PDF as PDFBox reads it, keeping the last pages of the file it used. For one thread only. */
-internal class BookSource(private val file: PlacedFile, private val length: Long) : RandomAccessRead {
+internal class BookSource(private val file: PlacedFile) : RandomAccessRead {
+    private val length = file.length
     private var position = 0L
     private var isClosed = false
     private var current = -1L

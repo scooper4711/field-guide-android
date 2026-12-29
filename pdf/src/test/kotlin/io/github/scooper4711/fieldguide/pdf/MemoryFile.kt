@@ -4,6 +4,7 @@ import java.io.IOException
 
 /** A file in memory that moves a few bytes at a time, as a real one may, and fails when told to. */
 internal class MemoryFile(var bytes: ByteArray = ByteArray(0), private val atOnce: Int = 1000) : PlacedFile() {
+    override val length = bytes.size.toLong()
     var isBroken = false
     var isFull = false
 

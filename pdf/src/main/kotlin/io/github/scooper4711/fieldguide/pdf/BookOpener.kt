@@ -13,148 +13,70 @@ import android.os.RemoteException
 import android.os.storage.StorageManager
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
-import java.util.UUID
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ExecutionException
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 
-/** What the app wants to know and decide while a book is being read. */
-interface ReadingWatch {
-    /** Page `number` of `count` has been read. */
-    fun onPage(number: Int, count: Int)
-
-    /** Asked a few times a second: true stops the reading. */
-    val isCanceled: Boolean
-}
+// Only calls into Android, which no test on the JDK can make. What decides anything is in BookSession, ScratchFiles
+// and ReaderStart.
 
 /**
- * Reads the user's PDFs, one at a time, each in a new [ReaderService]. A book may take `limitMillis`; then the reader
- * stops itself, and the app stops waiting for it shortly after.
+ * Reads the user's PDFs, one at a time, each in a new [ReaderService]. A book may take `limitMillis`.
  */
 class BookOpener(private val context: Context, private val limitMillis: Long) {
-    private val storage = context.getSystemService(StorageManager::class.java)
+    private val session = BookSession(ScratchFiles(context.cacheDir, DeviceDisk(context)), limitMillis)
 
     /** Reads the book, on the caller's thread: never the main one. The caller closes `book`. */
-    fun read(book: ParcelFileDescriptor, watch: ReadingWatch): Reading {
-        return try {
-            val room = roomToRead(book.statSize)
-            if (!hasRoom(room)) return Reading(Verdict.NO_ROOM)
-            scratch(room).use { scratch -> read(book, scratch, watch) }
-        } catch (_: IOException) {
-            Reading(Verdict.NOT_THIS_TIME)
-        }
-    }
-
-    private fun read(book: ParcelFileDescriptor, scratch: ParcelFileDescriptor, watch: ReadingWatch): Reading {
-        val (pages, reply) = ParcelFileDescriptor.createPipe()
-        val reader = ReaderConnection(context)
-        return pages.use {
-            try {
-                // The app's own copy of the pipe's end goes at once: only then does a dead reader end the stream.
-                reply.use { reader.send(order(book, scratch, reply)) }
-                val patience = Patience(limitMillis + GRACE_MILLIS) { watch.isCanceled }
-                PageReader(PatientStream(pages.fileDescriptor, patience)).reading(watch::onPage)
-            } finally {
-                reader.close()
-            }
-        }
-    }
-
-    private fun hasRoom(bytes: Long) =
-        storage.getAllocatableBytes(storage.getUuidForPath(context.cacheDir)) >= bytes
-
-    /**
-     * A scratch file in the app's own cache, with `bytes` reserved so the disk isn't full halfway. Android needs its
-     * name for that. Then the name goes, so the file is gone when the last one closes it, however that happens.
-     */
-    private fun scratch(bytes: Long): ParcelFileDescriptor {
-        sweep()
-        val file = File.createTempFile(SCRATCH, null, context.cacheDir)
-        try {
-            val scratch = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE)
-            try {
-                storage.allocateBytes(scratch.fileDescriptor, bytes)
-            } catch (error: IOException) {
-                scratch.close()
-                throw error
-            }
-            return scratch
-        } finally {
-            Files.deleteIfExists(file.toPath())
-        }
-    }
-
-    /** Removes what an app killed between making a scratch file and taking its name away has left. */
-    private fun sweep() {
-        context.cacheDir.listFiles { file -> file.name.startsWith(SCRATCH) }?.forEach { it.delete() }
-    }
-
-    private fun order(book: ParcelFileDescriptor, scratch: ParcelFileDescriptor, pages: ParcelFileDescriptor) =
-        Message.obtain().apply {
-            data = Bundle().apply {
-                putParcelable(ReaderService.BOOK, book)
-                putParcelable(ReaderService.SCRATCH, scratch)
-                putParcelable(ReaderService.PAGES, pages)
-                putLong(ReaderService.LIMIT, limitMillis)
-            }
-        }
-
-    private companion object {
-        const val SCRATCH = "pdf-scratch"
-
-        /** How much longer the app waits than the reader may take. */
-        const val GRACE_MILLIS = 5_000L
-    }
+    fun read(book: ParcelFileDescriptor, watch: ReadingWatch): Reading =
+        session.read(book.statSize, watch) { scratch -> ReaderProcess(context, book, scratch, limitMillis) }
 }
 
-/** The way to a new reader in a process of its own, which ends when this is closed. */
-private class ReaderConnection(private val context: Context) : ServiceConnection {
-    private val binder = CompletableFuture<IBinder>()
-    private var isBound = false
+private class DeviceDisk(private val context: Context) : ScratchDisk<ParcelFileDescriptor> {
+    private val storage = context.getSystemService(StorageManager::class.java)
 
-    /** Starts the reader, waits for it and gives it its order. */
-    fun send(order: Message) {
-        try {
-            bind()
-            Messenger(binder.get(START_SECONDS, TimeUnit.SECONDS)).send(order)
-        } catch (error: TimeoutException) {
-            throw IOException("starting the reader: too slow", error)
-        } catch (error: ExecutionException) {
-            throw IOException("starting the reader: it died", error)
-        } catch (error: RemoteException) {
-            throw IOException("asking the reader: it died", error)
-        } catch (error: InterruptedException) {
-            Thread.currentThread().interrupt()
-            throw IOException("starting the reader: interrupted", error)
+    override fun freeBytes() = storage.getAllocatableBytes(storage.getUuidForPath(context.cacheDir))
+
+    override fun open(file: File): ParcelFileDescriptor =
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE)
+
+    override fun reserve(file: ParcelFileDescriptor, bytes: Long) = storage.allocateBytes(file.fileDescriptor, bytes)
+}
+
+private class ReaderProcess(
+    private val context: Context, private val book: ParcelFileDescriptor, private val scratch: ParcelFileDescriptor,
+    private val limitMillis: Long, pipe: Array<ParcelFileDescriptor> = ParcelFileDescriptor.createPipe(),
+) : RemoteReader, ReaderHost, ServiceConnection, BytePipe by DescriptorPipe(pipe[0]) {
+    private val pages = pipe[0]
+    private val reply = pipe[1]
+    private val process = ReaderStart<IBinder>(this)
+
+    override fun start() {
+        // The app's own copy of the pipe's end goes at once: only then does a dead reader end the stream.
+        reply.use {
+            try {
+                Messenger(process.await()).send(order())
+            } catch (error: RemoteException) {
+                throw IOException("asking the reader: it died", error)
+            }
         }
     }
 
-    /** Asks for a process of its own by a name nobody had before: letters and digits are all Android takes in it. */
-    private fun bind() {
+    override fun close() = pages.use { process.close() }
+
+    override fun bind(name: String): Boolean {
         val service = Intent(context, ReaderService::class.java)
-        val name = UUID.randomUUID().toString().replace("-", "")
-        val isStarting = context.bindIsolatedService(service, Context.BIND_AUTO_CREATE, name, Runnable::run, this)
-        // Android wants the binding undone also when it says no.
-        isBound = true
-        if (!isStarting) throw IOException("starting the reader: refused")
+        return context.bindIsolatedService(service, Context.BIND_AUTO_CREATE, name, Runnable::run, this)
     }
 
-    fun close() {
-        if (isBound) context.unbindService(this)
-        isBound = false
-    }
+    override fun unbind() = context.unbindService(this)
 
-    override fun onServiceConnected(name: ComponentName, service: IBinder) {
-        binder.complete(service)
-    }
+    override fun onServiceConnected(name: ComponentName, service: IBinder) = process.arrived(service)
 
-    override fun onServiceDisconnected(name: ComponentName) {
-        binder.completeExceptionally(IOException("the reader died"))
-    }
+    override fun onServiceDisconnected(name: ComponentName) = process.died()
 
-    private companion object {
-        const val START_SECONDS = 20L
+    private fun order() = Message.obtain().apply {
+        data = Bundle().apply {
+            putParcelable(ReaderService.BOOK, book)
+            putParcelable(ReaderService.SCRATCH, scratch)
+            putParcelable(ReaderService.PAGES, reply)
+            putLong(ReaderService.LIMIT, limitMillis)
+        }
     }
 }

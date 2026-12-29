@@ -12,6 +12,9 @@ internal const val PAGE_BYTES = 4096
  * that went wrong with the file itself: a book read with one is neither broken nor whole.
  */
 internal abstract class PlacedFile {
+    /** How many bytes it had when it was opened. */
+    abstract val length: Long
+
     var failure: IOException? = null
         private set
 

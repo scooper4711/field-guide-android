@@ -60,8 +60,12 @@ afterEvaluate {
     }
 }
 
-// What only runs on Android, and so only in the instrumented tests: the two processes and their files.
-val onlyOnAndroid = listOf("BookOpener", "ReaderConnection", "ReaderService", "DescriptorFile", "PatientStream")
+// The calls into Android, which only the instrumented tests can make: the classes of BookOpener.kt, ReaderService.kt
+// and DescriptorFile.kt. What decides anything is elsewhere, and measured.
+val onlyOnAndroid = listOf(
+    "BookOpener", "DeviceDisk", "ReaderProcess", "ReaderService", "SentOrder",
+    "DescriptorFile", "DescriptorPipe", "DescriptorFileKt",
+)
 val measured = fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
     onlyOnAndroid.forEach { exclude("**/$it.class", "**/$it$*.class") }
 }

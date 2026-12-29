@@ -96,6 +96,7 @@ class BookOpenerTest {
     fun aCanceledBookGivesNothing() {
         makeBook(pages = 300)
         val canceled = read(watch = Watch(cancelAt = 1))
+        assertTrue(heard.isNotEmpty(), "canceled before it started")
         assertEquals(Verdict.NOT_THIS_TIME, canceled.verdict)
         assertTrue(canceled.pages.isEmpty())
     }

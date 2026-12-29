@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 class BookSourceTest {
     private val bytes = Random(7).nextBytes(3 * PAGE_BYTES + 5)
     private val file = MemoryFile(bytes)
-    private val source = BookSource(file, bytes.size.toLong())
+    private val source = BookSource(file)
 
     @Test
     fun readsWhatTheFileHoldsFromAnyPlace() {

@@ -47,7 +47,7 @@ class BookReaderTest {
     private fun read(
         bytes: ByteArray, file: MemoryFile = MemoryFile(bytes, atOnce = PAGE_BYTES), scratch: MemoryFile = MemoryFile(),
         sink: PageSink = PageSink { pages += it },
-    ) = BookReader(file, bytes.size.toLong(), scratch).read(sink)
+    ) = BookReader(file, scratch).read(sink)
 
     @Test
     fun readsEachPagesLinesFromTheFootUp() {
