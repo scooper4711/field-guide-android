@@ -21,6 +21,9 @@ sealed interface Opened {
         /** Larger than any book's lore. */
         TooBig,
 
+        /** The file can't be read right now. It may be fine: nothing is concluded from it. */
+        NotNow,
+
         /** Not a reading's file, or a broken one, or not the lore its name says. */
         Damaged,
     }
