@@ -8,6 +8,7 @@ import kotlin.math.abs
  * their longest cell and the name stands in the middle of its row, so each cell goes to the name nearest its middle.
  *
  * Field Guide's rules, on words instead of lines: a PDF reader makes one line of cells that stand close together.
+ * The columns' borders are our own, see [TableHeader.columns].
  */
 class DeityTable(names: List<String>) {
     private val spellings = names.asReversed().associateBy(TextRepair::matchKey)
@@ -19,7 +20,7 @@ class DeityTable(names: List<String>) {
     private fun rows(page: TextPage): Map<String, List<StatLine>> {
         val header = TableHeader.of(page.words) ?: return emptyMap()
         val words = page.words.filter { it.box.middleY < header.bottom && it.box.bottom > FOOT }
-        val columns = header.columns(TableText.lines(words, TableText.GAP))
+        val columns = header.columns(words)
         val cells = columns.map { column -> cells(words.filter { it.box.middleX in column.span }) }
         val names = cells.first()
         val rows = mutableMapOf<String, MutableList<StatLine>>()
@@ -51,8 +52,8 @@ class DeityTable(names: List<String>) {
         TextRepair.join(cell.map { it.text }).filterNot { it in MARKS }.trim()
 
     private companion object {
-        /** Below it stands the page's footer. */
-        const val FOOT = 20.0
+        /** The page's footer starts below it, and the lowest row can end just above. */
+        const val FOOT = 13.0
 
         /** How far apart the lines of one cell stand, in sizes of their letters. */
         const val SPACING = 1.6
@@ -62,32 +63,16 @@ class DeityTable(names: List<String>) {
 
 /** Makes lines of words that stand on one baseline. */
 internal object TableText {
-    /** The gap, in sizes of the letters, that parts two columns. */
-    const val GAP = 0.8
-
     /** How far apart two baselines may be and still be one, in sizes of the letters. */
     private const val LEVEL = 0.3
 
-    /** The lines from top to bottom, cut where a gap is wider than `gap` sizes of the letters. */
-    fun lines(words: List<TextLine>, gap: Double = Double.MAX_VALUE): List<TextLine> {
+    /** The lines from top to bottom. */
+    fun lines(words: List<TextLine>): List<TextLine> {
         val rows = mutableListOf<MutableList<TextLine>>()
         for (word in words.sortedByDescending { it.box.bottom }) {
             val row = rows.lastOrNull()?.takeIf { it.first().box.bottom - word.box.bottom <= LEVEL * word.size }
             if (row != null) row += word else rows += mutableListOf(word)
         }
-        return rows.flatMap { row -> joined(row.sortedBy { it.box.left }, gap) }
-    }
-
-    private fun joined(row: List<TextLine>, gap: Double): List<TextLine> {
-        val lines = mutableListOf<TextLine>()
-        for (word in row) {
-            val before = lines.lastOrNull()
-            if (before != null && word.box.left - before.box.right <= gap * word.size) {
-                lines[lines.lastIndex] = before.joinedTo(word)
-            } else {
-                lines += word
-            }
-        }
-        return lines
+        return rows.map { row -> row.sortedBy { it.box.left }.reduce(TextLine::joinedTo) }
     }
 }

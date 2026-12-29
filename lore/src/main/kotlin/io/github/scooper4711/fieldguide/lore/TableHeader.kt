@@ -30,28 +30,26 @@ internal class TableHeader private constructor(private val labels: List<Label>, 
     }
 
     /**
-     * The columns. A column's text may begin left of its label, which is centered over it, but never left of the
-     * middle between two labels. `lines` are the rows' text.
+     * The columns. The border between two of them is drawn between their labels, in the middle of the widest strip
+     * that the fewest of `words`, the rows' text, stand in: a wide column's text reaches past halfway to a narrow one.
      */
-    fun columns(lines: List<TextLine>): List<TableColumn> {
-        val starts = lines.filter { it.box.width > SHORT }.groupBy(::nearestLabel) { halfUp(it.box.left) }
-        val lefts = labels.indices.map { index ->
-            if (index == 0) Double.NEGATIVE_INFINITY else left(index, starts[index].orEmpty())
-        }
+    fun columns(words: List<TextLine>): List<TableColumn> {
+        val borders = labels.zipWithNext { label, next -> border(label.middle, next.middle, words) }
+        val lefts = listOf(Double.NEGATIVE_INFINITY) + borders
+        val rights = borders + Double.POSITIVE_INFINITY
         return labels.mapIndexed { index, label ->
-            val title = if (index == 0) "Deity" else title(label.text)
-            TableColumn(title, lefts[index]..<(lefts.getOrNull(index + 1) ?: Double.POSITIVE_INFINITY))
+            TableColumn(if (index == 0) "Deity" else title(label.text), lefts[index]..<rights[index])
         }
     }
 
-    /** Where most of the column's lines start, or halfway between the labels when that is further left. */
-    private fun left(index: Int, starts: List<Double>): Double {
-        val between = (labels[index - 1].middle + labels[index].middle) / 2
-        val common = starts.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: between
-        return minOf(common, between) - 2
+    private fun border(from: Double, to: Double, words: List<TextLine>): Double {
+        val between = words.map { it.box }.filter { it.left < to && it.right > from }
+        val edges = (between.flatMap { listOf(it.left, it.right) }.filter { it in from..to } + from + to).sorted()
+        val strips = edges.zipWithNext().filter { (left, right) -> right - left > THIN }
+        fun crowd(strip: Pair<Double, Double>) = between.count { it.left < strip.second && it.right > strip.first }
+        val emptiest = strips.minWithOrNull(compareBy(::crowd, { (left, right) -> left - right }))
+        return emptiest?.let { (left, right) -> (left + right) / 2 } ?: ((from + to) / 2)
     }
-
-    private fun nearestLabel(line: TextLine) = labels.indices.minBy { abs(labels[it].middle - line.box.middleX) }
 
     companion object {
         private const val FIRST = "DEITY"
@@ -61,8 +59,8 @@ internal class TableHeader private constructor(private val labels: List<Label>, 
         /** How far above or below the first label's middle the others may stand. */
         private const val REACH = 12.0
 
-        /** A line this narrow says little about where a column starts. */
-        private const val SHORT = 20.0
+        /** A strip this narrow is a gap between two words, or none at all. */
+        private const val THIN = 2.0
         private val CAPITALS = Regex("""\b[A-Z][A-Z&]+\b""")
 
         /** Whether a page with these lines can have a header, so that others needn't have their words looked at. */

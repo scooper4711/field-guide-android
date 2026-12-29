@@ -82,6 +82,27 @@ class DeityTableTest {
         assertEquals(emptyMap(), DeityTable(emptyList()).rows(listOf(page)))
     }
 
+    /** Halfway between the labels is 210, and the wide column's last word stands past it. */
+    @Test
+    fun aWideColumnKeepsItsWordsBesideANarrowOne() {
+        val page = tablePage(
+            bold("DEITY", 30, 700), bold("SPELLS", 150, 700), bold("FONT", 250, 700),
+            words("Abadar", 30, 640), words("polish the brass lamp gently", 130, 640), words("heal", 250, 640),
+        )
+        val lines = listOf(StatLine("Spells", "polish the brass lamp gently"), StatLine("Font", "heal"))
+        assertEquals(mapOf("Abadar" to lines), DeityTable(names).rows(listOf(page)))
+    }
+
+    @Test
+    fun aRowMayEndJustAboveTheFooter() {
+        val page = tablePage(
+            bold("DEITY", 40, 700), bold("TITLE", 120, 700), words("Abadar", 40, 22),
+            words("Master of", 100, 27), words("the Vault", 100, 18), words("Made up by us", 100, 5),
+        )
+        val title = StatLine("Title", "Master of the Vault")
+        assertEquals(mapOf("Abadar" to listOf(title)), DeityTable(names).rows(listOf(page)))
+    }
+
     @Test
     fun aLabelWithAMarkIsALabel() {
         val marked = tablePage(

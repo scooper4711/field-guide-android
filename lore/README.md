@@ -43,7 +43,7 @@ What judged them is Field Guide's own rules, run on lines made this way and on P
 
 - **The soft hyphen** is kept until a paragraph is joined. Field Guide drops it with the control characters.
 - **A line's box** counts from the page's lower left corner with y growing upward, as in Field Guide. Whatever reads the PDF turns it, once.
-- **The deity table's columns** are placed from the words whose middle is below the header, without the page's footer. Field Guide takes the lines whose top is below it, and the footer too.
+- **The deity table's columns** are parted where the fewest words stand between two labels. Field Guide parts them no further right than halfway, which on the real table cuts through Cleric Spells: with that border only 181 of 378 Divine Font cells held nothing but heal and harm, with this one all do.
 - **Two body fonts with as many letters:** the first one wins. Field Guide leaves it to chance.
 - **The number of letters** in a line is counted after accents are joined to their letters, which is close to Swift's count, not the same for joined emoji.
 - **Two names compared** (`matchKey`) keep "ß" and letters no accent can be taken from ("ø", "ł"), which Field Guide folds. It matters the day a key is stored where Field Guide reads it.
@@ -59,6 +59,6 @@ What judged them is Field Guide's own rules, run on lines made this way and on P
 
 These are differences between the readers: they were found by running Field Guide's own rules on both readers' lines.
 
-**The deity table hasn't met a real book yet.** It was tried on a made-up PDF of 60 deities in eight columns: every cell as drawn when the columns are at least 12 points apart, and two rows wrong at 7. It must be compared with the Divine Mysteries Web Supplement before the app reads books.
+**The deity table on the real one:** in the Divine Mysteries Web Supplement both readers find the same 378 deities. This one gives each of them 15 stat lines, and all cells but those of two columns, one weapon and one hyphen equal Field Guide's. The two are Cleric Spells and Divine Font, where the border differs on purpose, see above. A made-up PDF of 60 deities in eight columns, 7 points apart, comes out as drawn.
 
 **The port against Field Guide's rules, on the same lines:** equal in every field for all 249 deities of Divine Mysteries, all 16 ancestries and classes of Player Core, and everything in Field Guide's two sample books. From the letters of Monster Core, the lines made here and the port's rules give the same 445 creatures as Field Guide's rules on the lines of the trial that chose the PDF library.
