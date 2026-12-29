@@ -117,7 +117,7 @@ App and window also uses Models, Looks and Books itself: it creates all three.
 | Lists and filters | Nothing | App and window | Main thread |
 | Pages | The web view | App and window | Main thread; a page's files are answered on the web view's own |
 | Looks | Nothing | The screens | Main thread |
-| Lore rules | Nothing | Books, PDF reader | Wherever it is called |
+| Lore rules | Nothing | Models, Books, PDF reader | Wherever it is called |
 | Books | The readings, `device.json` and `index.json` | Models, for the lore a page shows; nobody yet to read a book | A thread of the caller's, never the main one, and a timer's while a book's rules run |
 | PDF reader | Nothing: its scratch file in the cache has no name, and is gone when the book is done | Nobody yet | A thread of the caller's, and one in a process of its own |
 
