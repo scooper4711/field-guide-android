@@ -14,5 +14,6 @@ class PageContentTest {
         )
         assertEquals(listOf(prose), PageContent.lines(page, sideMargin = 0.1))
         assertEquals(emptyList(), PageContent.lines(page, sideMargin = 0.4))
+        assertEquals(listOf("Prose.", "Running header"), PageContent.linesWithHeader(page, 0.1).map { it.text })
     }
 }

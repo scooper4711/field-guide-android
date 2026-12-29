@@ -1,6 +1,6 @@
 # Lore
 
-The rules that find lore in the user's own sourcebooks, ported from [Field Guide](https://github.com/scooper4711/field-guide)'s `Sources/SourcebookLore` at commit `83f2a0b`, whose reader is version 6. They get a book's lines and give creatures' lore, and ancestries' and classes' Details. They never open a PDF.
+The rules that find lore in the user's own sourcebooks, ported from [Field Guide](https://github.com/scooper4711/field-guide)'s `Sources/SourcebookLore` at commit `83f2a0b`, whose reader is version 6. They get a book's lines and give creatures' lore, ancestries' and classes' Details, and deities' write-ups. They never open a PDF.
 
 **The limits and distances in the rules are Field Guide's.** They were found on real books. Never tune them to what another PDF library measures: a difference in what is found is looked into where the lines are made.
 
@@ -18,10 +18,12 @@ The rules that find lore in the user's own sourcebooks, ported from [Field Guide
 | `ParagraphReader`, `IntercessionReader` | The same names | Our own |
 | `CreatureWriteups`, `CreatureSection` | The same names, and `StatHeading.kt` | The other 8 of `CreatureWriteupsTests` |
 | `DetailsWriteups` | The same name, `DetailsSectionReader`, `DetailsHeadings` and `DetailsParagraphs` | `DetailsWriteupsTests`, all 7, and our own |
-| `contentLines` of `CreatureWriteups` and `DetailsWriteups` | `PageContent.kt` | Our own |
+| `DeityWriteups` | The same name | `DeityWriteupsTests`, all 6, and our own |
+| `WriteupReader` | The same name, and `StatLineRules` | The same, and our own |
+| `contentLines` of all three | `PageContent.kt` | Our own |
 | `WriteupReader.bodyFont` | `BodyFont.kt` | Our own |
 
-Not ported yet: deities' write-ups, the deity table, the list of books, and the store.
+Not ported yet: the deity table, the list of books, and the store.
 
 ## Where it differs on purpose
 
@@ -42,4 +44,4 @@ Not ported yet: deities' write-ups, the deity table, the list of books, and the 
 
 These are differences between the readers: they were found by running Field Guide's own rules on both readers' lines.
 
-**The port against Field Guide's rules, on the same lines:** equal in every field for all 16 ancestries and classes of Player Core, and for the creatures and Details of Field Guide's two sample books. The port of the creatures' rules hasn't read a real book yet.
+**The port against Field Guide's rules, on the same lines:** equal in every field for all 249 deities of Divine Mysteries, all 16 ancestries and classes of Player Core, and everything in Field Guide's two sample books. The port of the creatures' rules hasn't read a real book yet.

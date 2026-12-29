@@ -22,7 +22,7 @@ internal class IntercessionReader(private val lines: List<TextLine>, private val
             when {
                 label != null -> effects.add(Effect(label.label, mutableListOf(label.text)))
                 ParagraphReader.isSubheading(line, bodySize) -> break
-                else -> effects.last().parts.add(ParagraphReader.text(line, bodySize))
+                else -> effects.lastOrNull()?.parts?.add(ParagraphReader.text(line, bodySize))
             }
         }
         return effects.map { StatLine(it.label, TextRepair.join(it.parts)) }
