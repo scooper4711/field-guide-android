@@ -49,6 +49,12 @@ class ReadingFormatTest {
     }
 
     @Test
+    fun aDeepFieldNobodyKnowsIsSkippedToo() {
+        val deep = "[".repeat(100_000) + "]".repeat(100_000)
+        assertEquals(Opened.Lore(reading), open(text.replaceFirst("{", """{"x":$deep,""")))
+    }
+
+    @Test
     fun aLaterFormatIsRefusedWhole() =
         assertRefused(Opened.Reason.FromNewerApp, open("""{"format":"field-guide-lore","version":2,"book":[]}"""))
 
@@ -68,7 +74,6 @@ class ReadingFormatTest {
             text.replace("2026-12-29T15:00:00Z", "yesterday"), text.replace(Samples.firstPrinting, "../secrets"),
             text.replace("\"android\"", "\"An-droid\""), text.replace("\"deities\":{", "\"deities\":7,\"y\":{"),
             "[".repeat(100_000),
-            text.replaceFirst("{", """{"x":${"[".repeat(100_000) + "]".repeat(100_000)},"""),
         )
         for (one in broken) assertRefused(Opened.Reason.Damaged, open(one), one.take(60))
         assertRefused(Opened.Reason.Damaged, ReadingFormat.open(name, ByteArray(0)))

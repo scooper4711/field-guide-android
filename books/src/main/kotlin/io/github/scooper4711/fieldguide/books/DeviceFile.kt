@@ -38,6 +38,10 @@ internal class DeviceFile(private val file: File) {
         held = notes
     }
 
+    /** Removes the notes that were set aside: they hold addresses of the user's files too. */
+    @Throws(IOException::class)
+    fun removeSetAside() = asideFiles().takeWhile { it.exists() }.forEach { Files.delete(it.toPath()) }
+
     private fun loadOrSetAside(): DeviceNotes = held ?: run {
         val stored = if (file.exists()) stored() ?: DeviceNotes().also { setAside() } else DeviceNotes()
         stored.also { held = it }
@@ -58,11 +62,11 @@ internal class DeviceFile(private val file: File) {
     }
 
     private fun setAside() {
-        val free = generateSequence(1) { it + 1 }
-            .map { file.resolveSibling("${file.nameWithoutExtension}-unreadable-$it.${file.extension}") }
-            .first { !it.exists() }
-        Files.move(file.toPath(), free.toPath())
+        Files.move(file.toPath(), asideFiles().first { !it.exists() }.toPath())
     }
+
+    private fun asideFiles(): Sequence<File> = generateSequence(1) { it + 1 }
+        .map { file.resolveSibling("${file.nameWithoutExtension}-unreadable-$it.${file.extension}") }
 
     private companion object {
         const val VERSION_FIELD = "version"

@@ -6,9 +6,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 
-/** Where a reading came from. Only one made on this device is ever sent to the user's Drive. */
-enum class Origin { ReadHere, FromElsewhere }
-
 /**
  * The lore this device has: for each book the best reading, a file each, and the device's own notes beside them.
  *
@@ -18,6 +15,9 @@ enum class Origin { ReadHere, FromElsewhere }
  *
  * A PDF that isn't there, or can't be opened, changes nothing here: lore outlives its book. Only `removeAll` takes
  * lore away.
+ *
+ * There is one of these for each folder in the whole app: it keeps the notes in memory, and removes files that a
+ * stopped app left half written, so a second one would undo the first one's work.
  */
 class LoreFolder(private val folder: File) {
     private val device = DeviceFile(File(folder, DEVICE_FILE))
@@ -47,21 +47,35 @@ class LoreFolder(private val folder: File) {
         return opened
     }
 
-    /** Keeps `reading` unless what is here is as good. Says whether it was kept. */
+    /** Keeps what this device read itself, unless what is here is as good. Says whether it was kept. */
     @Synchronized
     @Throws(LoreStorageError::class)
-    fun keep(reading: Reading, origin: Origin): Boolean = storing("Saving lore") {
+    fun keepOwn(reading: Reading): Boolean = storing("Saving lore") {
         val name = reading.name
         val held = readings()[name.book]
         val isKept = held == null || name.replaces(held)
-        if (isKept) {
-            AtomicFile.write(File(folder, name.fileName), ReadingFormat.bytes(reading))
-            broken -= name
-        }
+        if (isKept) write(name, ReadingFormat.bytes(reading))
         // The same lore read here after it came from elsewhere is this device's own as well.
-        if (origin == Origin.ReadHere) noteReadHere(if (isKept) name else held.takeIf(name::hasLoreOf))
+        noteReadHere(if (isKept) name else held.takeIf(name::hasLoreOf))
         if (isKept) removeOthers(name)
         isKept
+    }
+
+    /**
+     * Keeps a file that came from elsewhere, unless what is here is as good, and says what is in it. Its bytes are
+     * kept as they came: they can hold fields that only a later version of the app knows, which would be lost for
+     * good if this version wrote the file again under the same name.
+     */
+    @Synchronized
+    @Throws(LoreStorageError::class)
+    fun keepReceived(name: ReadingName, bytes: ByteArray): Opened = storing("Saving lore") {
+        val opened = ReadingFormat.open(name, bytes)
+        val held = readings()[name.book]
+        if (opened is Opened.Lore && (held == null || name.replaces(held))) {
+            write(name, bytes)
+            removeOthers(name)
+        }
+        opened
     }
 
     /** Removes all lore, and what is known of the books it came from. The chosen folder stays chosen. */
@@ -71,6 +85,7 @@ class LoreFolder(private val folder: File) {
         (files() + unfinished()).forEach { Files.deleteIfExists(it.toPath()) }
         broken.clear()
         device.save(DeviceNotes(folder = device.load().folder))
+        device.removeSetAside()
     }
 
     @Synchronized
@@ -94,6 +109,11 @@ class LoreFolder(private val folder: File) {
         val file = File(folder, name.fileName)
         if (file.length() > ReadingFormat.MOST_PACKED) return Opened.Refused(Opened.Reason.TooBig)
         return ReadingFormat.open(name, file.readBytes())
+    }
+
+    private fun write(name: ReadingName, bytes: ByteArray) {
+        AtomicFile.write(File(folder, name.fileName), bytes)
+        broken -= name
     }
 
     private fun noteReadHere(name: ReadingName?) {

@@ -6,6 +6,7 @@ import java.nio.file.Files
 import java.time.Instant
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -23,6 +24,9 @@ class LoreFolderTest {
     /** A folder as the app finds it at its next start. */
     private fun lore() = LoreFolder(folder)
 
+    private fun LoreFolder.receive(reading: Reading) =
+        assertEquals(Opened.Lore(reading), keepReceived(reading.name, ReadingFormat.bytes(reading)))
+
     private fun files() = folder.list().orEmpty().sorted()
 
     @AfterTest
@@ -33,8 +37,8 @@ class LoreFolderTest {
 
     @Test
     fun whatWasKeptIsThereAtTheNextStart() {
-        assertTrue(lore().keep(reading, Origin.ReadHere))
-        assertTrue(lore().keep(other, Origin.FromElsewhere))
+        assertTrue(lore().keepOwn(reading))
+        lore().receive(other)
         val next = lore()
         assertEquals(setOf(reading.name, other.name), next.readings().values.toSet())
         assertEquals(Opened.Lore(reading), next.open(reading.name))
@@ -51,9 +55,9 @@ class LoreFolderTest {
     @Test
     fun aBetterReadingTakesTheOldOnesPlaceAndAWorseOneDoesNot() {
         val lore = lore()
-        lore.keep(reading, Origin.ReadHere)
-        assertTrue(lore.keep(better, Origin.FromElsewhere))
-        assertFalse(lore.keep(reading, Origin.ReadHere))
+        lore.keepOwn(reading)
+        lore.receive(better)
+        assertFalse(lore.keepOwn(reading))
         assertEquals(listOf(better.name.fileName, "device.json").sorted(), files())
         assertEquals(emptyList(), lore.readHere())
         assertEquals(emptySet(), lore.notes().readHere)
@@ -66,8 +70,8 @@ class LoreFolderTest {
             sourceDigest = Samples.secondPrinting, edition = Edition.of(Instant.parse("2027-01-01T00:00:00Z")),
         )
         val lore = lore()
-        lore.keep(reading.copy(book = reissue), Origin.FromElsewhere)
-        assertFalse(lore.keep(better, Origin.ReadHere))
+        lore.receive(reading.copy(book = reissue))
+        assertFalse(lore.keepOwn(better))
         assertEquals(reissue.sourceDigest, lore.readings().values.single().sourceDigest)
         assertEquals(emptyList(), lore.readHere())
     }
@@ -75,10 +79,31 @@ class LoreFolderTest {
     @Test
     fun loreThatCameFromElsewhereIsThisDevicesOwnOnceItReadTheBookItself() {
         val lore = lore()
-        lore.keep(reading, Origin.FromElsewhere)
+        lore.receive(reading)
         assertEquals(emptyList(), lore.readHere())
-        assertFalse(lore.keep(reading.copy(catalog = 751), Origin.ReadHere))
+        assertFalse(lore.keepOwn(reading.copy(catalog = 751)))
         assertEquals(listOf(reading.name), lore.readHere())
+    }
+
+    /** Else a phone updated late would lose a new field for good: it has the name, so it never asks again. */
+    @Test
+    fun aReceivedFileIsKeptToTheByteWithFieldsThisVersionDoesNotKnow() {
+        val text = Samples.unpacked(ReadingFormat.bytes(reading))
+        val bytes = Samples.packed(text.replaceFirst("{", """{"places":[{"page":"9"}],"""))
+        assertEquals(Opened.Lore(reading), lore().keepReceived(reading.name, bytes))
+        assertFalse(lore().keepOwn(reading))
+        assertContentEquals(bytes, File(folder, reading.name.fileName).readBytes())
+    }
+
+    @Test
+    fun aReceivedFileThatIsBrokenOrNoBetterChangesNothing() {
+        val lore = lore()
+        lore.keepOwn(better)
+        val before = files()
+        assertEquals(Opened.Refused(Opened.Reason.Damaged), lore.keepReceived(other.name, byteArrayOf(1, 2)))
+        lore.receive(reading)
+        assertEquals(before, files())
+        assertEquals(listOf(better.name), lore.readHere())
     }
 
     /** Stopped after the lore was written, before the note about it: shown, not sent, its PDF looked at again. */
@@ -90,7 +115,7 @@ class LoreFolderTest {
         assertEquals(Opened.Lore(reading), next.open(next.readings().values.single()))
         assertEquals(emptyList(), next.readHere())
         assertEquals(emptyMap(), next.notes().looked)
-        next.keep(reading, Origin.ReadHere)
+        next.keepOwn(reading)
         assertEquals(listOf(reading.name), next.readHere())
     }
 
@@ -99,7 +124,7 @@ class LoreFolderTest {
     fun theLoreIsWrittenBeforeTheNote() {
         device.mkdirs()
         File(device, "in the way").writeText("")
-        assertFailsWith<LoreStorageError> { lore().keep(reading, Origin.ReadHere) }
+        assertFailsWith<LoreStorageError> { lore().keepOwn(reading) }
         assertEquals(Opened.Lore(reading), lore().open(reading.name))
     }
 
@@ -110,8 +135,8 @@ class LoreFolderTest {
         val lore = lore()
         assertEquals(Opened.Refused(Opened.Reason.Damaged), lore.open(better.name))
         assertEquals(emptyMap(), lore.readings())
-        assertTrue(lore.keep(reading, Origin.ReadHere))
-        assertTrue(lore.keep(better, Origin.ReadHere))
+        assertTrue(lore.keepOwn(reading))
+        assertTrue(lore.keepOwn(better))
         assertEquals(Opened.Lore(better), lore.open(better.name))
         assertEquals(better.name, lore.readings().values.single())
     }
@@ -140,10 +165,11 @@ class LoreFolderTest {
     fun removingAllLoreForgetsWhatBooksAnsweredButNotTheFolder() {
         val lore = lore()
         lore.chooseFolder("content://sample/tree/books")
-        lore.keep(reading, Origin.ReadHere)
+        lore.keepOwn(reading)
         lore.noteLookedAt(address, looked)
         File(folder, "fg-lore-2-of-a-later-version.json.gz").writeText("later")
         File(folder, ".fg-lore-1-half.json.gz123.tmp").writeText("half")
+        File(folder, "device-unreadable-1.json").writeText("an address")
         lore.removeAll()
         assertEquals(listOf("device.json"), files())
         assertEquals(DeviceNotes(folder = "content://sample/tree/books"), lore().notes())
@@ -154,13 +180,13 @@ class LoreFolderTest {
     fun keepingABookLeavesALaterVersionsFilesAlone() {
         folder.mkdirs()
         File(folder, "fg-lore-2-of-a-later-version.json.gz").writeText("later")
-        lore().keep(reading, Origin.ReadHere)
+        lore().keepOwn(reading)
         assertTrue("fg-lore-2-of-a-later-version.json.gz" in files())
     }
 
     @Test
     fun notesThatCannotBeReadAreSetAsideAndTheLoreStays() {
-        lore().keep(reading, Origin.ReadHere)
+        lore().keepOwn(reading)
         val later = """{"version":2,"folder":"x"}"""
         for ((index, text) in listOf(later, "{", "[]", """{"folder":"x"}""").withIndex()) {
             device.writeText(text)
@@ -180,7 +206,7 @@ class LoreFolderTest {
     fun aFolderThatCannotBeWrittenIsSaidWithoutItsPath() {
         folder.mkdirs()
         folder.setWritable(false)
-        val failure = assertFailsWith<LoreStorageError> { lore().keep(reading, Origin.ReadHere) }
+        val failure = assertFailsWith<LoreStorageError> { lore().keepOwn(reading) }
         assertEquals("Saving lore failed: the file can't be written (AccessDeniedException)", failure.message)
         assertFailsWith<LoreStorageError> { lore().chooseFolder("content://sample") }
     }

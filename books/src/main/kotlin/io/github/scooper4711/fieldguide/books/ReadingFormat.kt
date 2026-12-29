@@ -7,10 +7,6 @@ import java.time.DateTimeException
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /** What came of opening a reading's file. */
 sealed interface Opened {
@@ -71,17 +67,15 @@ object ReadingFormat {
     }
 
     private fun opened(name: ReadingName, bytes: ByteArray): Opened {
-        val text = GZIPInputStream(bytes.inputStream()).use(::unpacked)
+        val text = GZIPInputStream(bytes.inputStream()).use(::unpacked)?.decodeToString(throwOnInvalidSequence = true)
             ?: return Opened.Refused(Opened.Reason.TooBig)
-        val root = json.parseToJsonElement(text.decodeToString(throwOnInvalidSequence = true))
-        require(field(root, "format").content == FORMAT) { "Another kind of file" }
-        if (field(root, "version").int > ReadingName.FORMAT) return Opened.Refused(Opened.Reason.FromNewerApp)
-        val reading = json.decodeFromJsonElement(ReadingRecord.serializer(), root).reading()
+        // Read twice rather than into a tree first, which would take many times the text's own memory.
+        val head = json.decodeFromString(HeadRecord.serializer(), text)
+        require(head.format == FORMAT) { "Another kind of file" }
+        if (head.version > ReadingName.FORMAT) return Opened.Refused(Opened.Reason.FromNewerApp)
+        val reading = json.decodeFromString(ReadingRecord.serializer(), text).reading()
         return if (reading.name == name) Opened.Lore(reading) else damaged
     }
-
-    private fun field(root: JsonElement, name: String) =
-        requireNotNull(root.jsonObject[name]) { "No $name" }.jsonPrimitive
 
     /** All of `stream`, or null when it is more than a book's lore can be. */
     private fun unpacked(stream: InputStream): ByteArray? {

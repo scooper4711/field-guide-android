@@ -13,6 +13,10 @@ import kotlinx.serialization.Serializable
 // The fields of a reading's file. Inside `book` they are Field Guide's, name for name, so that the Apple app could read
 // one: a name here never changes.
 
+/** What says whether the rest can be read. */
+@Serializable
+internal class HeadRecord(val format: String, val version: Int)
+
 @Serializable
 internal class ReadingRecord(
     val format: String,
