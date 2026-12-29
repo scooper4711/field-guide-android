@@ -32,13 +32,13 @@ What the app talks to while it runs. **An arrow means "asks".**
 ```mermaid
 flowchart LR
     app["Field Guide for Android"]
+    others["Browser, mail app"]
     assets["Files packed in the app"]
     copy["The catalog, unpacked"]
-    others["Browser, mail app"]
 
+    app -->|"a link to outside"| others
     app --> assets
     app --> copy
-    app -->|"a link to outside"| others
 ```
 
 It gives the other Tableside Toolkit apps nothing, and takes only Field Guide's data, at build time. How the data gets here is described in the kit's [COOPERATION.md](https://github.com/scooper4711/tabletop-kit/blob/main/COOPERATION.md#the-android-apps).
