@@ -13,6 +13,7 @@ import android.os.RemoteException
 import android.os.storage.StorageManager
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
@@ -83,7 +84,7 @@ class BookOpener(private val context: Context, private val limitMillis: Long) {
             }
             return scratch
         } finally {
-            file.delete()
+            Files.deleteIfExists(file.toPath())
         }
     }
 
