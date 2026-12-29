@@ -7,7 +7,7 @@ Asks the user's own books for their lore, keeps what they gave, and chooses whic
 | File | Holds | Leaves the device? |
 | --- | --- | --- |
 | `fg-lore-1-<book>-<PDF>-<date>-<reader>-<version>-<asked>-<catalog>.json.gz` | One reading of one book: its lore, and which printing it came from | It's made so that it could, to the user's own other devices |
-| `device.json` | The chosen folder, the PDFs looked at and what came of each, which readings were made here | Never |
+| `device.json` | The chosen folder, the PDFs looked at and what came of each, the ones that were started without an answer, which readings were made here | Never |
 | `index.json` | Which entries each reading has lore for, so that a page opens only the books it needs | Never; it's made again when it doesn't fit the readings, by name and size |
 
 - **A reading's file is written once and never changed.** The same name always means the same lore.
@@ -50,3 +50,25 @@ Asks the user's own books for their lore, keeps what they gave, and chooses whic
 - **`RULES_VERSION` goes up when the rules change what they find,** so that books are read again. It says nothing about Field Guide's own number.
 
 Every reading is opened as if a stranger had written it: limits on its size, packed and unpacked, and a reason instead of a crash.
+
+## Reading many books
+
+`BookRun` reads the user's PDFs one after another, on its caller's thread. `BookPlan` says which: of a folder, the largest PDF of each book that its name says it is, unless it was answered already. What opens a PDF is behind `BookPages`, so nothing here knows Android or the PDF library.
+
+A try is noted before a book's pages are asked for, since a book can bring down the whole app. Every end that isn't a failure takes it away. One that failed once comes last in the next run; one that failed twice is read only when the user asks for it.
+
+| How a book's turn ends | Remembered | Read again |
+| --- | --- | --- |
+| It gave lore, or has none | That | No |
+| A rule fails on it, or it gives more lore than any book has | It can't be read | No |
+| It is protected, broken, or has more in it than any book has | That, or it can't be read | No |
+| Its reader died or was too slow, or the app died | The try | In the next run, last; after two only when the user asks |
+| The rules took too long | Two tries | Only when the user asks |
+| The user canceled, or something else wanted the thread | Nothing, and the run ends | In the next run |
+| The file is gone, changed meanwhile, or there is no room for reading it | Nothing | In the next run |
+| The device can't write | Nothing more, and the run ends | In the next run, perhaps last |
+| It isn't a book of the list | Nothing | When the user chooses it again |
+
+- **An answer that is there is kept,** whatever stopped the run meanwhile. A cancel comes before a reader's failure, and an interruption nobody ordered before a failure to write.
+- **Only `RunStop` interrupts the thread, and only while the rules run.** It writes down why first. At any other time an interruption could break the writing of a file.
+- **The file's digest is made only when its size or date is new.** Lore of the same PDF, rules and questions that is here already, from another device too, is used instead of reading the book.
