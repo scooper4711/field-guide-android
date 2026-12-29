@@ -46,7 +46,7 @@ Asks the user's own books for their lore, keeps what they gave, and chooses whic
 | `BookAnswer` | Puts the questions to the rules in `lore`, and gives a verdict with the lore |
 
 - **A deity's stat lines come from a table when the book has one,** else from the write-up.
-- **Whatever fails in a rule is a verdict about the book,** never a crash: nobody has checked the PDF. Only a cancellation passes through, and leaves no verdict.
+- **Whatever fails in a rule is a verdict about the book,** never a crash: nobody has checked the PDF. Only a stop passes through (`ReadingStopped`), and leaves no verdict.
 - **`RULES_VERSION` goes up when the rules change what they find,** so that books are read again. It says nothing about Field Guide's own number.
 
 Every reading is opened as if a stranger had written it: limits on its size, packed and unpacked, and a reason instead of a crash.

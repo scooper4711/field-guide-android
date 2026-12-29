@@ -1,5 +1,6 @@
 package io.github.scooper4711.fieldguide.books
 
+import io.github.scooper4711.fieldguide.lore.ReadingStopped
 import io.github.scooper4711.fieldguide.lore.TextPage
 import io.github.scooper4711.fieldguide.lore.TextRepair
 
@@ -12,6 +13,7 @@ object BookNotice {
     private const val CLOSING_PAGES = 8
     private const val SIGN = '\u00A9'
     private val holder = Regex("""\s*\d{4},?\s*Paizo""")
+    private val spaces = Regex("""\s+""")
 
     fun book(pages: List<TextPage>, list: SourcebookList): Sourcebook? {
         val closing = pages.takeLast(CLOSING_PAGES).joinToString("\n") { page ->
@@ -30,10 +32,12 @@ object BookNotice {
     private fun names(text: String): List<String> {
         var from = 0
         return text.indices.filter { text[it] == SIGN }.mapNotNull { sign ->
+            ReadingStopped.look()
             val name = text.substring(from, sign).trimEnd().substringAfterLast('\n')
             val end = holder.matchAt(text, sign + 1)?.range?.last
             from = (end ?: sign) + 1
-            name.takeIf { end != null }
+            // Thousands of spaces in a row would keep the patterns for a book's name busy for hours.
+            name.takeIf { end != null }?.replace(spaces, " ")
         }
     }
 }

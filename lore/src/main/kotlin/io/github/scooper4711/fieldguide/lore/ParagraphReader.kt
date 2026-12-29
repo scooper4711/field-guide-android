@@ -15,6 +15,7 @@ internal class ParagraphReader(private val lines: List<TextLine>, private val bo
         val introduction = lines.takeWhile { !isSubheading(it, bodySize) && IntercessionReader.label(it) == null }
         val paragraphs = mutableListOf<MutableList<String>>()
         for ((index, line) in introduction.withIndex()) {
+            ReadingStopped.look()
             val text = text(line, bodySize)
             if (text.isEmpty()) continue
             val isFirst = paragraphs.isEmpty() || startsParagraph(index, introduction)
@@ -67,6 +68,7 @@ internal class ParagraphReader(private val lines: List<TextLine>, private val bo
         fun mendingSplits(paragraphs: List<String>): List<String> {
             val mended = mutableListOf<String>()
             for (paragraph in paragraphs) {
+                ReadingStopped.look()
                 val last = mended.lastOrNull().orEmpty()
                 if (last.isNotEmpty() && !endsSentence(last) && paragraph.firstOrNull()?.isLowerCase() == true) {
                     mended[mended.lastIndex] = TextRepair.join(listOf(last, paragraph))

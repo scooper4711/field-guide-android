@@ -58,6 +58,7 @@ internal class TableHeader private constructor(private val labels: List<Label>, 
 
         /** How far above or below the first label's middle the others may stand. */
         private const val REACH = 12.0
+        private const val MOST_LABELS = 40
 
         /** A strip this narrow is a gap between two words, or none at all. */
         private const val THIN = 2.0
@@ -66,14 +67,19 @@ internal class TableHeader private constructor(private val labels: List<Label>, 
         /** Whether a page with these lines can have a header, so that others needn't have their words looked at. */
         fun mayBeIn(lines: List<TextLine>) = lines.any { FIRST in it.text }
 
-        /** The header among a page's words, or null on a page without one. A single label has no column to give. */
+        /**
+         * The header among a page's words, or null on a page without one. A single label has no column to give, and no
+         * table has more than [MOST_LABELS].
+         */
         fun of(words: List<TextLine>): TableHeader? {
             val capitals = words.flatMap(::capitals)
             val deity = capitals.firstOrNull { it.text == FIRST } ?: return null
             val row = capitals.filter { abs(it.box.middleY - deity.box.middleY) <= REACH }
             val labels = mutableListOf<Label>()
             for (word in row.sortedBy { it.box.left }) {
+                ReadingStopped.look()
                 labels.lastOrNull { it.takes(word) }?.add(word) ?: labels.add(Label(word))
+                if (labels.size > MOST_LABELS) return null
             }
             return if (labels.size > 1) TableHeader(labels, row.minOf { it.box.bottom }) else null
         }

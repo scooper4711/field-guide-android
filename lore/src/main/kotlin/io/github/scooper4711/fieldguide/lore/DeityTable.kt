@@ -73,6 +73,11 @@ internal object TableText {
             val row = rows.lastOrNull()?.takeIf { it.first().box.bottom - word.box.bottom <= LEVEL * word.size }
             if (row != null) row += word else rows += mutableListOf(word)
         }
-        return rows.map { row -> row.sortedBy { it.box.left }.reduce(TextLine::joinedTo) }
+        return rows.map { row ->
+            row.sortedBy { it.box.left }.reduce { line, word ->
+                ReadingStopped.look()
+                line.joinedTo(word)
+            }
+        }
     }
 }

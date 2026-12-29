@@ -3,8 +3,11 @@ package io.github.scooper4711.fieldguide.books
 import io.github.scooper4711.fieldguide.books.Samples.packed
 import io.github.scooper4711.fieldguide.books.Samples.reading
 import io.github.scooper4711.fieldguide.books.Samples.unpacked
+import io.github.scooper4711.fieldguide.lore.CreatureLore
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -33,6 +36,24 @@ class ReadingFormatTest {
         val bytes = ReadingFormat.bytes(undated)
         assertFalse("sourceDate" in unpacked(bytes))
         assertEquals(Opened.Lore(undated), ReadingFormat.open(undated.name, bytes))
+    }
+
+    @Test
+    fun moreLoreThanABookCanHaveIsNotWritten() {
+        fun with(introduction: String) = reading.copy(
+            book = Samples.book.copy(
+                creatures = (1..100).associate {
+                    "mouse$it" to CreatureLore(family = "Mice", familyParagraphs = listOf(introduction))
+                },
+            ),
+        )
+        val most = with("x".repeat(80_000))
+        assertEquals(Opened.Lore(most), ReadingFormat.open(most.name, ReadingFormat.bytes(most)))
+        assertFailsWith<TooMuchLore> { ReadingFormat.bytes(with("x".repeat(84_000))) }
+        val random = Random(1)
+        fun noise(length: Int) = String(CharArray(length) { random.nextInt(0x20, 0x7F).toChar() })
+        val unpackable = Samples.book.copy(creatures = mapOf("mouse" to CreatureLore(listOf(noise(6_500_000)))))
+        assertFailsWith<TooMuchLore> { ReadingFormat.bytes(reading.copy(book = unpackable)) }
     }
 
     @Test

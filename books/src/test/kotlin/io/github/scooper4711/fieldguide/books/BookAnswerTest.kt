@@ -1,17 +1,17 @@
 package io.github.scooper4711.fieldguide.books
 
 import io.github.scooper4711.fieldguide.lore.DeityLore
-import io.github.scooper4711.fieldguide.lore.PageFixture
 import io.github.scooper4711.fieldguide.lore.PageFixture.bold
 import io.github.scooper4711.fieldguide.lore.PageFixture.page
 import io.github.scooper4711.fieldguide.lore.PageFixture.stat
 import io.github.scooper4711.fieldguide.lore.PageFixture.text
+import io.github.scooper4711.fieldguide.lore.ReadingStopped
 import io.github.scooper4711.fieldguide.lore.StatLine
 import io.github.scooper4711.fieldguide.lore.TextPage
-import java.util.concurrent.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -53,8 +53,8 @@ class BookAnswerTest {
 
     private fun ask(
         vararg pages: TextPage, deities: Map<String, DeityQuestion> = emptyMap(),
-        details: Map<String, String> = emptyMap(), wantsCreatures: Boolean = false, checkpoint: () -> Unit = {},
-    ) = BookAnswer.of(BookQuestions(deities, details, wantsCreatures), pages.toList(), checkpoint)
+        details: Map<String, String> = emptyMap(), wantsCreatures: Boolean = false,
+    ) = BookAnswer.of(BookQuestions(deities, details, wantsCreatures), pages.toList())
 
     @Test
     fun aDeityGetsOnlyWhatTheBookIsAskedFor() {
@@ -110,25 +110,22 @@ class BookAnswerTest {
     @Test
     fun whateverFailsInARuleIsAboutTheBook() {
         for (failure in listOf(IllegalStateException("a rule"), StackOverflowError("a rule"))) {
-            assertEquals(
-                BookAnswer(Verdict.CannotBeRead), ask(creature, wantsCreatures = true) { throw failure }, "$failure",
-            )
+            val broken = object : AbstractList<TextPage>() {
+                override val size = 1
+                override fun get(index: Int) = throw failure
+            }
+            val questions = BookQuestions(emptyMap(), emptyMap(), wantsCreatures = true)
+            assertEquals(BookAnswer(Verdict.CannotBeRead), BookAnswer.of(questions, broken), "$failure")
         }
     }
 
+    /** Which of the rules look, and how often, the worst books show. */
     @Test
-    fun aCanceledReadingHasNoVerdictAtAnyPage() {
-        var looks = 0
+    fun aStoppedReadingHasNoVerdictAndLeavesTheThreadAsItWas() {
         val asked = mapOf("lamp" to everything)
-        fun read(stopAt: Int) = ask(
-            writeup, table, creature, potter, deities = asked, details = mapOf("a" to "Potter"), wantsCreatures = true,
-        ) { if (++looks == stopAt) throw CancellationException("by the user") }
-        read(stopAt = 0)
-        val all = looks
-        assertTrue(all > PageFixture.page().lines.size + 4 * 4, "$all looks")
-        for (stop in 1..all) {
-            looks = 0
-            assertFailsWith<CancellationException>("look $stop") { read(stop) }
-        }
+        Thread.currentThread().interrupt()
+        assertFailsWith<ReadingStopped> { ask(writeup, deities = asked) }
+        assertFalse(Thread.currentThread().isInterrupted)
+        assertEquals(Verdict.GaveLore, ask(writeup, deities = asked).verdict)
     }
 }

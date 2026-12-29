@@ -19,6 +19,7 @@ class DetailsWriteups(private val names: List<String>) {
         val reader = DetailsSectionReader(lines)
         val writeups = LinkedHashMap<String, DetailsLore>()
         for (name in names) {
+            ReadingStopped.look()
             // Of the titles naming it (a book may also have a creature of that name), the one with most sections of the
             // Details' own, then the tallest.
             val best = reader.titles(name).map { Candidate(lines[it].box.height, reader.lore(name, it)) }
