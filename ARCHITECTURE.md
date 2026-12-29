@@ -54,9 +54,12 @@ flowchart TB
     app --> about["kit-about-compose"]
     app --> compose["kit-skin-compose"]
     browser --> catalog
+    lore
     skins --> kitSkins["kit-skins"]
     compose --> kitSkins
 ```
+
+`lore` stands alone for now: the app doesn't read books yet ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
 
 To make the graph again, run this in the repository's root, and again in `kit/`:
 
@@ -96,6 +99,7 @@ App and window also uses Models and Looks itself: it creates both at the start.
 | Lists and filters | Drawing the sidebar, the list, the filters, Search Everything | Which entries match | `app`: `Sidebar`, `EntryListPane`, `FilterSheet`, `GlobalSearchPane` |
 | Pages | Drawing a page, and catching its links | Where a link leads | `app`: `PagePane`, `PageWebView`, `PeekView` |
 | Looks | Field Guide's additions to the painted looks | Drawing a painted face: the kit does | `skins`; `app`: `ui/skin` |
+| Lore rules | What a book's lines and its lore are, and writing the lore as a page's HTML | Opening a PDF, keeping what was found | `lore` |
 
 | Subsystem | Owns | Called by | Runs |
 | --- | --- | --- | --- |
@@ -105,6 +109,7 @@ App and window also uses Models and Looks itself: it creates both at the start.
 | Lists and filters | Nothing | App and window | Main thread |
 | Pages | The web view | App and window | Main thread; a page's files are answered on the web view's own |
 | Looks | Nothing | The screens | Main thread |
+| Lore rules | Nothing | Nobody yet | Wherever it is called |
 
 ### Models
 
@@ -189,8 +194,9 @@ A link to a website or a mail address goes to the app the device uses for it.
 ## Rules that hold it together
 
 - **Logic never goes in a composable or in the view model.** It goes in `browser`, where it is tested without a device.
-- **`catalog`, `browser` and `skins` never import Android,** and use only what Java 8's library has, since the oldest Android we support lacks the rest.
+- **`catalog`, `browser`, `skins` and `lore` never import Android's framework,** and use only what Java 8's library has, since the oldest Android we support lacks the rest.
 - **Only `Catalog` knows the database's tables.**
+- **The lore rules' limits are Field Guide's.** They are never tuned to what another PDF library measures.
 - **Nothing writes to the catalog.** A change to an entry is made in Field Guide's import.
 - **A page never loads from the network.** Everything it asks for comes from the app's own files, and anything else is refused.
 - **No Paizo text and no Field Guide data in this repository.** The sample catalog's words are made up.
@@ -213,7 +219,7 @@ Nobody but this app reads what it stores. Nothing of it is backed up or moved to
 ## How it differs from the Apple app
 
 - **No import.** The Apple app's is the only one. Two would sooner or later disagree about a rule.
-- **No Lore and no Lore syncing.** Reading the user's own books isn't ported, so there is no Sourcebooks screen. A page's own description still has its Lore tab.
+- **No Lore and no Lore syncing.** Of reading the user's own books only the first rules are ported, and nothing calls them yet, so there is no Sourcebooks screen. A page's own description still has its Lore tab.
 - **No battle cards.** Their stat blocks and art aren't in what this app gets.
 - **No custom creatures and no art from the user's PDFs.** They need the library that the Apple apps share.
 - **Models is a module.** In the Apple app it is a group within the user interface. Here it is apart, so it can be tested without a device.
