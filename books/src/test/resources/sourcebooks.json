@@ -1,0 +1,34 @@
+{
+  "bestiaries": [
+    {"isNewEdition": true, "title": "Teapot Core"},
+    {"isNewEdition": true, "title": "Teapot Core 2"},
+    {"title": "Kettle Book"},
+    {"title": "Kettle Book 2"},
+    {"title": "Kettle Book 3"}
+  ],
+  "books": [
+    {"title": "Teapot Core", "sku": "PZO00001E", "aliases": [], "supplies": ["creatureLore"]},
+    {"title": "Kettle Book", "aliases": ["The Old Kettle Book"], "supplies": ["creatureLore"], "isLegacy": true},
+    {"title": "Lamps & Spoons", "sku": "PZO00002E", "aliases": ["Lost Lids- Lamps & Spoons"],
+     "supplies": ["deityLore", "placeLore", "detailsLore"], "addedLater": {"page": 9}},
+    {"title": "Lamps & Spoons Web Supplement", "aliases": [], "supplies": ["deityLore"],
+     "downloadURL": "https://example.com/spoons.pdf"},
+    {"title": "Old Lamps", "aliases": [], "supplies": ["deityLore"], "isLegacy": true}
+  ],
+  "creatures": {"Compendium.pf2e.tea-party.Actor.big": {"book": "Teapot Core", "name": "Tin Mouse"}},
+  "deities": {
+    "Compendium.pf2e.deities.Item.lamp": {
+      "intercession": "Old Lamps", "prose": "Lamps & Spoons", "stats": "Lamps & Spoons Web Supplement"
+    },
+    "Compendium.pf2e.deities.Item.spoon": {"prose": "Lamps & Spoons"},
+    "Compendium.pf2e.deities.Item.notInTheCatalog": {"prose": "Lamps & Spoons"}
+  },
+  "samples": [
+    {"game": "pf2e", "book": {"title": "Sample Teapots", "aliases": [], "downloadURL": "https://example.com/a.pdf",
+      "supplies": ["deityLore", "creatureLore", "detailsLore"]}},
+    {"game": "sf2e", "book": {"title": "Sample Rockets", "aliases": [], "downloadURL": "https://example.com/b.pdf",
+      "supplies": ["deityLore", "creatureLore", "detailsLore"]}}
+  ],
+  "volumes": {"The Whole Tea Party": ["Tea Party #1", "Tea Party #2"]},
+  "addedLater": []
+}
