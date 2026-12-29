@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
     api(project(":catalog"))
+    api(project(":books"))
     api(libs.coroutines.core)
     implementation(libs.serialization.json)
     testImplementation(libs.coroutines.test)

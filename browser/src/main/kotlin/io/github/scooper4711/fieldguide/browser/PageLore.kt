@@ -1,0 +1,51 @@
+package io.github.scooper4711.fieldguide.browser
+
+import io.github.scooper4711.fieldguide.books.EntryReference
+import io.github.scooper4711.fieldguide.books.LoreShelf
+import io.github.scooper4711.fieldguide.catalog.EntryCategory
+import io.github.scooper4711.fieldguide.catalog.EntryPage
+import io.github.scooper4711.fieldguide.lore.ShownLore
+import java.io.IOException
+
+/** What the user's own books add to an entry's page. */
+fun interface PageLore {
+    /** `page` with the lore the books have for it, or as it is. Reads files, so never on the screens' thread. */
+    fun adding(to: EntryPage): EntryPage
+
+    companion object {
+        val NONE = PageLore { it }
+    }
+}
+
+/**
+ * The lore of the books on a shelf.
+ *
+ * @param open gives the shelf, when the first page asks for it. The list of books is a file, and without a list that
+ *   can be read there is no shelf: the pages then show without the books' lore.
+ */
+class ShelvedLore(private val open: () -> LoreShelf) : PageLore {
+    private val shelf: LoreShelf? by lazy { opened() }
+
+    override fun adding(to: EntryPage): EntryPage {
+        val lore = shelf?.let { found(to, it) } ?: return to
+        return to.copy(bookLore = lore.html)
+    }
+
+    private fun found(page: EntryPage, shelf: LoreShelf): ShownLore? {
+        val entry = EntryReference(page.id, page.name, page.source)
+        return when {
+            page.category == EntryCategory.DEITIES -> shelf.deity(page.id)
+            page.category == EntryCategory.BESTIARY -> shelf.creature(entry)
+            EntryPage.LORE_MARKER in page.details -> shelf.details(entry)
+            else -> null
+        }
+    }
+
+    private fun opened(): LoreShelf? = try {
+        open()
+    } catch (_: IOException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}

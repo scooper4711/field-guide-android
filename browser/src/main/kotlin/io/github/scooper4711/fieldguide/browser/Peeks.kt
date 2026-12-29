@@ -18,7 +18,7 @@ internal class Peeks(private val scope: CoroutineScope, private val reader: Cata
     /** Shows the entry `link` leads to, for a tap at `place`; nothing when there is no such entry. */
     fun show(target: EntryLink.Target, link: String, place: PeekPlacement.Point) {
         show {
-            val linked = reader.lists(null) { it.page(target.id) }
+            val linked = reader.page(target.id)
             linked?.let { Peek(it, html(it, target), target.anchor, link, place) }
         }
     }
@@ -38,7 +38,7 @@ internal class Peeks(private val scope: CoroutineScope, private val reader: Cata
         job = scope.launch { mutableShown.value = read() }
     }
 
-    /** The page as Open shows it, but whole: its Details for a link to them, else all of it, lore and all. */
+    /** The page as Open shows it, but whole: its Details for a link to them, else all of it, its own lore and all. */
     private fun html(page: EntryPage, target: EntryLink.Target): String {
         val tabs = PageTabs(page)
         return if (target.isDetails && EntryTab.DETAILS in tabs.tabs) tabs.html(EntryTab.DETAILS) else page.html

@@ -42,7 +42,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     /** One change of the page at a time, in the order asked for, though each reads the catalog first. */
     private val pageChanges = Mutex()
 
-    private val reader = CatalogReader(dispatchers.reading)
+    private val reader = CatalogReader(dispatchers.reading, environment.lore)
     private val peeks = Peeks(scope, reader)
     /** The linked page that shows over the page: an entry's before it is opened, or a trait's description. */
     val peek = peeks.shown
@@ -134,7 +134,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         pageChanges.withLock {
             val visit = saved.visits.lastOrNull() ?: return
             // The catalog may be a newer one, without the entry.
-            val entry = reader.lists(null) { it.page(visit.id) } ?: return
+            val entry = reader.page(visit.id) ?: return
             navigator.restore(saved.visits)
             show(opened(entry, visit))
         }
@@ -192,7 +192,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
     fun back() {
         changePage {
             val visit = navigator.goBack()
-            val left = visit?.let { reader.lists(null) { catalog -> catalog.page(it.id) } }
+            val left = visit?.let { reader.page(it.id) }
             if (left != null) reveal(left)
             show(left?.let { opened(it, visit) })
         }
@@ -230,7 +230,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
 
     /** Shows the entry chosen in a list or a search, from its top; false when there is no such entry. */
     private suspend fun choose(id: String): Boolean {
-        val chosen = reader.lists(null) { it.page(id) } ?: return false
+        val chosen = reader.page(id) ?: return false
         navigator.choose(id)
         show(opened(chosen, EntryNavigator.Visit(id)))
         return true
@@ -241,7 +241,7 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
      * page on the tab and at the heading the link names. Nothing changes when there is no such entry.
      */
     private suspend fun openLinked(target: EntryLink.Target) {
-        val linked = reader.lists(null) { it.page(target.id) } ?: return
+        val linked = reader.page(target.id) ?: return
         reveal(linked)
         val tab = EntryTab.DETAILS.takeIf { target.isDetails && it in PageTabs(linked).tabs }
         val visit = EntryNavigator.Visit(target.id, tab, target.anchor)
