@@ -46,8 +46,8 @@ class WorstBooksTest {
     }
 
     /** Labels far apart above words that leave a gap between any two, `rows` lines of them. */
-    private fun table(rows: Int, count: Int = 2): List<TextPage> {
-        val labels = List(count) { bold(if (it == 0) "DEITY" else "LABEL", it * WORDS * 9 / count, 20_000, 1) }
+    private fun table(rows: Int, count: Int = 2, width: Int = WORDS * 9): List<TextPage> {
+        val labels = List(count) { bold(if (it == 0) "DEITY" else "LABEL", it * width / count, 20_000, 1) }
         val words = List(WORDS - count) { text("w", it * 9, 19_000 - it % rows * 3, 1) }
         return List(LINES / WORDS) { TextPage(Box(0.0, 0.0, 612.0, 792.0), emptyList(), labels + words) }
     }
@@ -56,6 +56,9 @@ class WorstBooksTest {
         "plain words" to lines { text("Plain words fill the page.", 80, row(it)) },
         "one long write-up" to lines {
             if (it == 0) bold("LAMP", 80, 710, 30) else text("Plain words.", 80 + it % 2, row(it))
+        },
+        "one sentence without an end" to lines {
+            if (it == 0) bold("LAMP", 80, 710, 30) else text("plain words", 80 + it % 2 * 5, row(it))
         },
         "prose before a stat line" to lines {
             when (it) {
@@ -77,6 +80,7 @@ class WorstBooksTest {
         "tables of one line" to table(rows = 1),
         "tables of many lines" to table(rows = 5_000),
         "tables of labels" to table(rows = 1, count = WORDS),
+        "tables of one long label" to table(rows = 1, count = WORDS, width = WORDS * 3),
     )
 
     /** How long reading goes on after it was stopped at `millis`; null when it was done before. */
@@ -84,9 +88,13 @@ class WorstBooksTest {
         val reader = Thread.currentThread()
         val timer = Timer(true)
         var stopped = 0L
+        var isRead = false
         timer.schedule(millis) {
-            stopped = System.nanoTime()
-            reader.interrupt()
+            synchronized(timer) {
+                if (isRead) return@synchronized
+                stopped = System.nanoTime()
+                reader.interrupt()
+            }
         }
         return try {
             BookAnswer.of(questions, pages)
@@ -94,6 +102,8 @@ class WorstBooksTest {
         } catch (_: ReadingStopped) {
             (System.nanoTime() - stopped) / 1_000_000
         } finally {
+            // A stop that comes too late must not reach the next book.
+            synchronized(timer) { isRead = true }
             timer.cancel()
             Thread.interrupted()
         }

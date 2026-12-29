@@ -79,8 +79,9 @@ internal class TableHeader private constructor(private val labels: List<Label>, 
             for (word in row.sortedBy { it.box.left }) {
                 ReadingStopped.look()
                 labels.lastOrNull { it.takes(word) }?.add(word) ?: labels.add(Label(word))
+                if (labels.size > MOST_LABELS) return null
             }
-            return if (labels.size in 2..MOST_LABELS) TableHeader(labels, row.minOf { it.box.bottom }) else null
+            return if (labels.size > 1) TableHeader(labels, row.minOf { it.box.bottom }) else null
         }
 
         /** The capitals in a word, without a mark beside them such as "FONT*" has. */
