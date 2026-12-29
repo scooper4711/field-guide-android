@@ -81,8 +81,9 @@ class CatalogTest {
     fun aPageHasItsBodyAndDetails() {
         val page = catalog.page("class-fighter")
         val fighter = EntryPage("class-fighter", "Fighter", GameSystem.PATHFINDER, "<p>Fights.</p>", "<h2>Key</h2>",
-                                EntryCategory.CLASSES)
+                                EntryCategory.CLASSES, source = "Sample Core")
         assertEquals(fighter, page)
+        assertEquals("", catalog.page("spell-fireball")?.source, "credited to none")
         assertNull(catalog.page("missing"))
         assertEquals(3, catalog.page("spell-fireball")?.level)
         assertEquals(EntryCategory.CLASSES, catalog.category("class-fighter"))
@@ -155,6 +156,7 @@ class CatalogTest {
             SampleEntry("creature-wyvern", "bestiary", "Wyvern", level = 6, subtitle = "Creature 6",
                         image = "creature/x", text = "A dragon with a sting."),
             SampleEntry("class-fighter", "classes", "Fighter", subtitle = "Class", image = "rexard/c.webp",
+                        facets = """{"source":["Sample Core","Another"]}""",
                         html = "<p>Fights.</p>", details = "<h2>Key</h2>", text = "Fights."),
             SampleEntry("vehicle", "vehicles", "Cart", level = 1, subtitle = "Vehicle 1", text = "Rolls."),
             SampleEntry("sf-spell", "spells", "Laser", system = "sf2e", level = 1, subtitle = "Spell 1",

@@ -100,7 +100,8 @@ private fun show(view: WebView, document: String, scroll: Int) {
 }
 
 // JavaScript runs the pages' own two scripts: scrolling to a heading, and removing a picture the app lacks. The
-// pages are the app's own, built from its catalog, and the view loads nothing else.
+// pages are built from the app's own catalog and from the words of the user's books. Those words are a stranger's:
+// the `lore` module escapes every one, so none of them can be a script. The view loads nothing else.
 @SuppressLint("SetJavaScriptEnabled")
 private fun pageView(context: Context, onLink: (PageLink) -> Unit): WebView = TouchedWebView(context).apply {
     setBackgroundColor(Color.TRANSPARENT)

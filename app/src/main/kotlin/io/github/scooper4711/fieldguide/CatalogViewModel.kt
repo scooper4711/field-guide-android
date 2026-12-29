@@ -27,9 +27,11 @@ class CatalogViewModel(application: Application, saved: SavedStateHandle) : Andr
 
     val browser = Browser(
         viewModelScope,
-        BrowserEnvironment(choices = store, saved = saved.get<Bundle>(SCREEN)?.getString(SNAPSHOT)) {
-            CatalogInstaller(application).install()
-        },
+        BrowserEnvironment(
+            choices = store,
+            saved = saved.get<Bundle>(SCREEN)?.getString(SNAPSHOT),
+            lore = (application as FieldGuideApplication).pageLore,
+        ) { CatalogInstaller(application).install() },
     )
 
     /** The painted skins the build ships, read when first drawn. */

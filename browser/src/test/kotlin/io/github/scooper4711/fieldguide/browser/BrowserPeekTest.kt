@@ -33,7 +33,7 @@ class BrowserPeekTest {
         browser.open(SampleEntries.FIREBALL)
         browser.peek("entry:${SampleEntries.FIGHTER}#details")
         settle()
-        assertEquals(browser.peek.value?.page?.detailsWithoutLore, browser.peek.value?.html)
+        assertEquals(browser.peek.value?.page?.shownDetails, browser.peek.value?.html)
 
         browser.openPeek()
         assertNull(browser.peek.value, "it goes at the tap, before the entry is read")

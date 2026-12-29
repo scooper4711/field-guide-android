@@ -1,6 +1,6 @@
 # books
 
-Asks the user's own books for their lore, keeps what they gave, and chooses which of it a page shows. Plain Kotlin, tested on the JDK. The app doesn't use it yet ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
+Asks the user's own books for their lore, keeps what they gave, and chooses which of it a page shows. Plain Kotlin, tested on the JDK. The app shows what is kept here, but can't read a book yet ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
 
 ## Three kinds of files
 

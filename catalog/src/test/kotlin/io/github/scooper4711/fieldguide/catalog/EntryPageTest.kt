@@ -28,7 +28,9 @@ class EntryPageTest {
     fun detailsShowWithoutTheLoreMarker() {
         val page = EntryPage("id", "Elf", GameSystem.PATHFINDER, html = "<p>Elf</p>",
                              details = "<h2>Elf</h2>${EntryPage.LORE_MARKER}<h2>Elf Mechanics</h2>")
-        assertEquals("<h2>Elf</h2><h2>Elf Mechanics</h2>", page.detailsWithoutLore)
+        assertEquals("<h2>Elf</h2><h2>Elf Mechanics</h2>", page.shownDetails)
+        assertEquals("<h2>Elf</h2><p>Costs $1.</p><h2>Elf Mechanics</h2>",
+                     page.copy(bookLore = "<p>Costs $1.</p>").shownDetails)
     }
 
     @Test

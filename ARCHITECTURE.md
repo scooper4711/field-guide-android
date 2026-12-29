@@ -56,6 +56,7 @@ flowchart TB
     app --> about["kit-about-compose"]
     app --> compose["kit-skin-compose"]
     browser --> catalog
+    browser --> books
     pdf --> lore
     books --> lore
     books --> files["kit-files"]
@@ -63,7 +64,7 @@ flowchart TB
     compose --> kitSkins
 ```
 
-`pdf`, `books` and `lore` stand apart from the app for now: it doesn't read books yet ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
+`pdf` stands apart from the app for now: the app shows the lore it has, but has no way yet to read a book ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
 
 To make the graph again, run this in the repository's root, and again in `kit/`:
 
@@ -91,9 +92,10 @@ flowchart TB
     lists --> looks
     pages --> looks
     models --> catalog
+    models --> books["Books"]
 ```
 
-App and window also uses Models and Looks itself: it creates both at the start.
+App and window also uses Models, Looks and Books itself: it creates all three.
 
 | Subsystem | Responsible for | Not for | Module |
 | --- | --- | --- | --- |
@@ -115,8 +117,8 @@ App and window also uses Models and Looks itself: it creates both at the start.
 | Lists and filters | Nothing | App and window | Main thread |
 | Pages | The web view | App and window | Main thread; a page's files are answered on the web view's own |
 | Looks | Nothing | The screens | Main thread |
-| Lore rules | Nothing | Books, PDF reader | Wherever it is called |
-| Books | The readings, `device.json` and `index.json` | Nobody yet | A thread of the caller's, and a timer's while a book's rules run |
+| Lore rules | Nothing | Models, Books, PDF reader | Wherever it is called |
+| Books | The readings, `device.json` and `index.json` | Models, for the lore a page shows; nobody yet to read a book | A thread of the caller's, never the main one, and a timer's while a book's rules run |
 | PDF reader | Nothing: its scratch file in the cache has no name, and is gone when the book is done | Nobody yet | A thread of the caller's, and one in a process of its own |
 
 ### Models
@@ -208,6 +210,7 @@ A link to a website or a mail address goes to the app the device uses for it.
 - **Only `Catalog` knows the database's tables.**
 - **The lore rules' limits are Field Guide's.** They are never tuned to what another PDF library measures.
 - **Nothing writes to the catalog.** A change to an entry is made in Field Guide's import.
+- **A book's words reach a page only through the lore rules' HTML,** which escapes every one of them: a reading can come from another device, so its words are a stranger's. `ShelvedLoreTest` follows a hostile one from its file to the page.
 - **A page never loads from the network.** Everything it asks for comes from the app's own files, and anything else is refused.
 - **No Paizo text and no Field Guide data in this repository.** The sample catalog's words are made up.
 
@@ -221,6 +224,7 @@ Nobody but this app reads what it stores. Nothing of it is backed up or moved to
 | Pictures, fonts, licenses, painted looks | The app's assets | Field Guide's import |
 | The pages' stylesheet, `entry.css` | The app's assets | Field Guide's user interface |
 | The catalog as unpacked | `catalog/` in the no-backup folder, named for its version | App and window |
+| What the user's books gave, once the app can read them | `lore/` in the no-backup folder | Books |
 | System, category, Stats or Lore, Painted or Flat | The app's preferences, `choices` | Models; Looks for the last |
 | What was on the screen, for when Android ends the app | Android's saved state, as text | Models |
 
@@ -229,7 +233,7 @@ Nobody but this app reads what it stores. Nothing of it is backed up or moved to
 ## How it differs from the Apple app
 
 - **No import.** The Apple app's is the only one. Two would sooner or later disagree about a rule.
-- **No Lore and no Lore syncing.** The parts that read the user's own books and keep their lore are there, but the app doesn't use them yet, so there is no Sourcebooks screen. A page's own description still has its Lore tab.
+- **No way to add a book, and no syncing of lore.** The parts that read the user's own books and the Lore tab that shows what they gave are there, but there is no Sourcebooks screen yet, so for now the tab shows only a page's own description.
 - **No battle cards.** Their stat blocks and art aren't in what this app gets.
 - **No custom creatures and no art from the user's PDFs.** They need the library that the Apple apps share.
 - **Models is a module.** In the Apple app it is a group within the user interface. Here it is apart, so it can be tested without a device.

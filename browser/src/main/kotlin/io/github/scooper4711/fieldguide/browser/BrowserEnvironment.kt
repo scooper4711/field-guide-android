@@ -12,11 +12,12 @@ class BrowserDispatchers(
 /**
  * What a browser is given: where the user's choices are kept, its threads, and `install`, which puts the catalog in
  * a file and gives its path. `install` runs once, off the caller's thread. `saved` is what `Browser.snapshot` gave
- * before the system closed the app, if it did.
+ * before the system closed the app, if it did. `lore` is what the user's own books add to the pages.
  */
 class BrowserEnvironment(
     val choices: ChoiceStore = MemoryChoiceStore(),
     val dispatchers: BrowserDispatchers = BrowserDispatchers(),
     val saved: String? = null,
+    val lore: PageLore = PageLore.NONE,
     val install: () -> String,
 )
