@@ -5,6 +5,7 @@ import io.github.scooper4711.fieldguide.books.LoreStorageError
 import io.github.scooper4711.tabletopkit.drive.DriveError
 import io.github.scooper4711.tabletopkit.drive.DriveFolder
 import io.github.scooper4711.tabletopkit.drive.Opening
+import io.github.scooper4711.tabletopkit.drive.Pause
 import io.github.scooper4711.tabletopkit.drive.Removal
 import io.github.scooper4711.tabletopkit.drive.SharedFolder
 import java.io.File
@@ -159,9 +160,17 @@ class LoreSync(private val tools: SyncTools) {
     }
 
     private suspend fun finishRemoval(note: SyncNote): SyncEnd.Removed {
-        val how = SharedFolder(tools.folder(), PREFIX).remove(note.known)
+        val how = remove(note)
         file.remove()
         return SyncEnd.Removed(how)
+    }
+
+    /** When the account changes on the way, that is said at once and not only by the next try. */
+    private suspend fun remove(note: SyncNote): Removal = try {
+        SharedFolder(tools.folder(), PREFIX).remove(note.known)
+    } catch (failure: DriveError) {
+        if (failure.code != DriveError.Code.OtherAccount) throw failure
+        Removal.OtherAccount
     }
 
     /** Does `action` when it is its turn, as something that [stopped] can stop. */
@@ -185,7 +194,9 @@ class LoreSync(private val tools: SyncTools) {
     private suspend fun ended(action: suspend () -> SyncEnd): SyncEnd = try {
         action()
     } catch (failure: DriveError) {
-        SyncEnd.Failed(failure.code)
+        // The next sync would pause for the user, so this one does too: trying again doesn't help.
+        if (failure.code == DriveError.Code.OtherAccount) SyncEnd.Paused(Pause.OtherAccount)
+        else SyncEnd.Failed(failure.code)
     } catch (_: LoreStorageError) {
         SyncEnd.NotSaved
     }
