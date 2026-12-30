@@ -13,7 +13,10 @@ set -euo pipefail
 fail() { echo "fetch-book-list: $*" >&2; exit 1; }
 
 # pinned <key>: the value of "<key>=..." in the pin file
-pinned() { sed -n "s/^$1=//p" "$PIN"; }
+pinned() {
+    local key="$1"
+    sed -n "s/^$key=//p" "$PIN"
+}
 
 # named_ids: the entries the list names, one a line
 named_ids() { jq -er '(.deities, .creatures) | keys[]' "$LIST"; }
