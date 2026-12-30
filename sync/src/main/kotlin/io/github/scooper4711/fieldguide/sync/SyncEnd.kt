@@ -38,7 +38,7 @@ sealed interface SyncEnd {
     /** Sync was turned off meanwhile. */
     data object Stopped : SyncEnd
 
-    /** The next sync tries again. What was fetched and sent before stays. */
+    /** The next sync tries again. What was fetched and sent before stays. Never `OtherAccount`: that is a pause. */
     data class Failed(val why: DriveError.Code) : SyncEnd
 
     /** The device couldn't store something: it is full, for example. */

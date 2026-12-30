@@ -21,6 +21,7 @@ Keeps the lore of the user's own devices in step, so that a book has to be read 
 
 ## When something goes wrong
 
+- **The Google account changes in the middle of a sync:** nothing goes to the other account (the kit sees to that), and the sync waits for the user at once, as it would at the start. A removal ends then, and says that files were left behind.
 - **Drive is full:** lore still comes in, and what couldn't be sent is sent later.
 - **The folder holds more files than the kit lists:** lore comes in, and nothing is sent, since it may be there already.
 - **A damaged file** is remembered by its ID and not fetched again, until the app is updated. It doesn't count as there.
