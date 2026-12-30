@@ -45,6 +45,8 @@ fun Application.sourcebooks(lore: LoreFolder): Sourcebooks {
                 opener.read(book, watch)
             },
             TimeLimit.of(RULES_MILLIS), ::bookKnowledge,
+            // Nothing is synced yet.
+            turnSyncOff = {},
             startWork = { reading.start() },
         ),
     )
