@@ -71,9 +71,12 @@ class Sourcebooks(private val tools: BookTools) {
     /** Stops the reading, and forgets what waits. What was read stays. */
     fun cancel() = orders.cancel()
 
-    /** Removes the lore of every book. Not while books are read, which would bring some of it back. */
+    /**
+     * Removes the lore of every book. Not while books are read, which would bring some of it back. Nor would it stay
+     * away with sync on, so that is turned off first: when the app is stopped in between, the lore is still there.
+     */
     fun removeLore() {
-        if (!orders.isIdle || !storing(lore::removeAll)) return
+        if (!orders.isIdle || !storing(tools.turnSyncOff) || !storing(lore::removeAll)) return
         synchronized(this) { results = emptyList() }
         mutableState.update { it.copy(added = emptyList(), message = null) }
         show()

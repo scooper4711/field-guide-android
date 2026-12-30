@@ -55,6 +55,17 @@ class LoreFolder(private val folder: File) {
         return opened
     }
 
+    /** A reading's file as it is sent, or null when it can't be opened, or isn't the lore its name says. */
+    @Synchronized
+    fun bytes(name: ReadingName): ByteArray? {
+        if (open(name) !is Opened.Lore) return null
+        return try {
+            File(folder, name.fileName).readBytes()
+        } catch (_: IOException) {
+            null
+        }
+    }
+
     /** Keeps what this device read itself, unless what is here is as good. Says whether it was kept. */
     @Synchronized
     @Throws(LoreStorageError::class, TooMuchLore::class)

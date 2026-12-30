@@ -19,6 +19,7 @@ import java.io.IOException
 class MadeUpBooks(root: File) : BookFolders, BookPages {
     val loreFolder = File(root, "lore")
     val lore = LoreFolder(loreFolder)
+    var turnSyncOff = {}
 
     /** The PDFs in each folder; one that isn't here can't be opened. */
     val folders = mutableMapOf<String, List<BookFile>>()
@@ -36,7 +37,7 @@ class MadeUpBooks(root: File) : BookFolders, BookPages {
     }
 
     fun sourcebooks() = Sourcebooks(
-        BookTools(lore, this, this, { Closeable { } }, { knowledge() }, startWork = { starts += 1 }),
+        BookTools(lore, this, this, { Closeable { } }, { knowledge() }, { turnSyncOff() }, startWork = { starts += 1 }),
     )
 
     fun pdf(name: String) = BookFile("content://$name", "$name.pdf", size = 1, modified = 1)

@@ -10,6 +10,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LoreFolderTest {
@@ -94,6 +95,16 @@ class LoreFolderTest {
         assertEquals(Opened.Lore(reading), lore().keepReceived(reading.name, bytes))
         assertFalse(lore().keepOwn(reading))
         assertContentEquals(bytes, File(folder, reading.name.fileName).readBytes())
+    }
+
+    @Test
+    fun onlyAFileThatIsWhatItsNameSaysIsSent() {
+        val lore = lore()
+        lore.keepOwn(reading)
+        assertContentEquals(ReadingFormat.bytes(reading), lore.bytes(reading.name))
+        assertNull(lore.bytes(better.name))
+        File(folder, reading.name.fileName).writeText("broken")
+        assertNull(lore.bytes(reading.name))
     }
 
     @Test
