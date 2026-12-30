@@ -84,8 +84,8 @@ class Sourcebooks(private val tools: BookTools) {
      * Returns at once when another thread is at it.
      */
     fun work() {
-        if (knowledge == null) orders.forget()
-        if (!orders.work(::carryOut)) return
+        // Asked once: an order that comes now has a worker of its own, which finds the same.
+        if (knowledge == null) orders.forget() else if (!orders.work(::carryOut)) return
         // An order may have come since, and another worker with it: then the progress is that one's.
         mutableState.update { if (orders.isIdle) it.copy(progress = null) else it }
         show()
