@@ -48,7 +48,19 @@ class PickedBooks<F : Closeable>(
         } catch (_: IOException) {
             return PagesRead.Unreachable
         }
-        return book.use { answer(reader(it, WatchOfRun(watch))) }
+        return try {
+            answer(reader(book, WatchOfRun(watch)))
+        } finally {
+            close(book)
+        }
+    }
+
+    private fun close(book: F) {
+        try {
+            book.close()
+        } catch (_: IOException) {
+            // It was read already: what came of it stands.
+        }
     }
 
     private fun answer(reading: Reading): PagesRead = when (reading.verdict) {

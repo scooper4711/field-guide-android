@@ -17,20 +17,22 @@ import kotlin.test.assertTrue
 import io.github.scooper4711.fieldguide.books.Verdict as Answer
 
 class PickedBooksTest {
-    private class OpenFile(val address: String) : Closeable {
+    private class OpenFile(val address: String, private val failsToClose: Boolean) : Closeable {
         var closings = 0
         override fun close() {
             closings++
+            if (failsToClose) throw IOException("closing")
         }
     }
 
     private class MadeUpFiles : PickedFiles<OpenFile> {
         var isThere = true
+        var failToClose = false
         val opened = mutableListOf<OpenFile>()
 
         override fun facts(address: String) = ifThere { FileFacts(7, 8) }
         override fun stream(address: String) = ifThere { address.byteInputStream() }
-        override fun open(address: String) = ifThere { OpenFile(address).also(opened::add) }
+        override fun open(address: String) = ifThere { OpenFile(address, failToClose).also(opened::add) }
         private fun <T> ifThere(give: () -> T) = if (isThere) give() else throw IOException("gone")
     }
 
@@ -61,6 +63,13 @@ class PickedBooksTest {
         )
         assertEquals(expected, Verdict.entries.associateWith { read(Reading(it, pages, date, needed = 310)) })
         assertEquals(List(Verdict.entries.size) { 1 }, files.opened.map { it.closings })
+    }
+
+    @Test
+    fun aFileThatFailsToCloseWasReadAllTheSame() {
+        files.failToClose = true
+        assertEquals(PagesRead.Pages(emptyList(), null), read(Reading(Verdict.READ)))
+        assertEquals(1, files.opened.single().closings)
     }
 
     @Test
