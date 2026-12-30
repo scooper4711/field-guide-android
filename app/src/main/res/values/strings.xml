@@ -5,6 +5,7 @@
     <string name="categories">Categories</string>
     <string name="back">Back</string>
     <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
     <string name="open">Open</string>
     <string name="remove">Remove</string>
     <!-- Read by a screen reader at the mark beside what is chosen in a menu. -->
@@ -60,6 +61,15 @@
     <!-- Over the number on a painted page's level badge. -->
     <string name="level_badge">LEVEL</string>
     <string name="level_badge_description">Level %1$d</string>
+
+    <!-- The user's own books. -->
+    <!-- The kind of notification, as Android's settings list it. -->
+    <string name="reading_channel">Reading books</string>
+    <string name="reading_looking">Looking for new sourcebooks…</string>
+    <!-- With the book's title. -->
+    <string name="reading_book">Processing %1$s</string>
+    <string name="reading_place">Page %1$d of %2$d · Book %3$d of %4$d</string>
+    <string name="reading_place_book">Book %1$d of %2$d</string>
 
     <!-- The look. -->
     <string name="style_button">Style: %1$s</string>

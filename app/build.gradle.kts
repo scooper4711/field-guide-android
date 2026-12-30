@@ -172,6 +172,7 @@ androidComponents {
 
 dependencies {
     implementation(project(":browser"))
+    implementation(project(":pdf"))
     implementation(project(":skins"))
     implementation(project(":kit-skin-compose"))
     implementation(project(":kit-about-compose"))

@@ -7,7 +7,7 @@ import java.io.IOException
 /** Puts the catalog the app was built with where SQLite can open it: in a file, which an asset is not. */
 class CatalogInstaller(private val context: Context) {
     /** The installed catalog's path. This build's catalog is copied out of the assets first when it isn't there. */
-    fun install(): String {
+    fun install(): String = synchronized(LOCK) {
         val version = context.assets.open(VERSION_ASSET).bufferedReader().use { it.readText().trim() }
         val folder = File(context.noBackupFilesDir, "catalog").apply { mkdirs() }
         val installed = File(folder, "catalog-$version.sqlite")
@@ -15,7 +15,7 @@ class CatalogInstaller(private val context: Context) {
             folder.listFiles().orEmpty().forEach(File::delete)
             copyCatalog(to = installed)
         }
-        return installed.path
+        installed.path
     }
 
     /** Copied under another name first, so a copy cut short is never taken for the catalog. */
@@ -28,6 +28,8 @@ class CatalogInstaller(private val context: Context) {
     }
 
     private companion object {
+        /** The browser and the user's books both ask for it, each on a thread of its own. */
+        val LOCK = Any()
         const val CATALOG_ASSET = "catalog.sqlite"
         const val VERSION_ASSET = "catalog.version"
     }
