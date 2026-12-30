@@ -5,6 +5,7 @@ import io.github.scooper4711.fieldguide.books.LoreStorageError
 import io.github.scooper4711.tabletopkit.drive.DriveError
 import io.github.scooper4711.tabletopkit.drive.DriveFolder
 import io.github.scooper4711.tabletopkit.drive.Opening
+import io.github.scooper4711.tabletopkit.drive.Removal
 import io.github.scooper4711.tabletopkit.drive.SharedFolder
 import java.io.File
 import java.time.DateTimeException
@@ -61,16 +62,26 @@ class LoreSync(private val tools: SyncTools) {
 
     /**
      * Turns sync on for the account the user has chosen, and syncs. Also how the user goes on after a pause, or when
-     * the note can't be read. A removal that isn't done is finished first.
+     * the note can't be read. A removal that isn't done is finished first. When that leaves files in Drive, sync stays
+     * off and the end says so, since the user has to hear it: turning it on once more then works.
      */
     suspend fun turnOn(): SyncEnd = stoppable {
-        val before = file.load()
-        if (before is Noted.Known && before.note.state == SyncNote.State.Removing) finishRemoval(before.note)
+        val removed = unfinishedRemoval()
+        if (removed == null || removed.how == Removal.Done) start() else removed
+    }
+
+    private suspend fun unfinishedRemoval(): SyncEnd.Removed? {
+        val noted = file.load()
+        if (noted !is Noted.Known || noted.note.state != SyncNote.State.Removing) return null
+        return finishRemoval(noted.note)
+    }
+
+    private suspend fun start(): SyncEnd {
         val folder = tools.folder()
         val known = SharedFolder(folder, PREFIX).start()
         val note = SyncNote(SyncNote.State.On, known.owner, known.mark)
         file.save(note)
-        exchange(folder, note)
+        return exchange(folder, note)
     }
 
     /** Fetches and sends what is new, or goes on with a removal that isn't done. */
@@ -147,7 +158,7 @@ class LoreSync(private val tools: SyncTools) {
         return SyncEnd.Done(report)
     }
 
-    private suspend fun finishRemoval(note: SyncNote): SyncEnd {
+    private suspend fun finishRemoval(note: SyncNote): SyncEnd.Removed {
         val how = SharedFolder(tools.folder(), PREFIX).remove(note.known)
         file.remove()
         return SyncEnd.Removed(how)

@@ -6,7 +6,7 @@ Keeps the lore of the user's own devices in step, so that a book has to be read 
 
 - **Only readings,** as the files `books` keeps, byte for byte: what a book gave. No PDF, and nothing about the user or the device.
 - **Only what this device read itself.** Lore that came from Drive is never sent on, so one person's can't get into another person's Drive through a shared tablet.
-- **While sync is off, nothing is asked of Google,** and no folder is made.
+- **While sync is off, nothing is asked of Google,** and no folder is made, except when the user asks to have the files removed from Drive.
 
 ## A sync
 
@@ -32,4 +32,5 @@ It holds whether sync is on or files are still to be removed, Google's number fo
 
 - **A note that can't be read, or is a later version's,** stays where it is, and nothing is sent or fetched. Moved away, it would look like "off" at the next start, and nobody would be told. It goes when the user turns sync on again or removes the files from Drive.
 - **Removing the files from Drive** is noted before Drive is asked, and goes on after a restart until it's done. Without a readable note it is a new removal, from the account the user chooses then: there is no known folder to hold it to. The user may have asked for a removal before the note broke, so the screen has to offer it again.
+- **A removal can leave files behind:** they are another account's, or another device has started again since. That is always said, also when it only shows as the user turns sync on.
 - **Turning sync off** stops a sync that runs and returns when it has ended. Removing all lore turns sync off first (`Sourcebooks.removeLore`), or the next sync would bring it back.

@@ -150,6 +150,18 @@ class SwitchTest {
         assertEquals(SyncEnd.Paused(Pause.Emptied), phone.sync.sync())
     }
 
+    /** The files are still in the other account, and the user believes them gone. */
+    @Test
+    fun turningOnSaysWhenAnOldRemovalLeftFilesBehind() = runTest {
+        sharedTeapot()
+        drive.troubles += MadeUpDrive.Trouble.Offline
+        tablet.sync.removeFromDrive()
+        drive.owner = "2002"
+        assertEquals(SyncEnd.Removed(Removal.OtherAccount), tablet.sync.turnOn())
+        assertEquals(SyncStanding.Off to 2, tablet.sync.standing() to drive.names.size)
+        assertEquals(SyncEnd.Done(SyncReport()), tablet.sync.turnOn())
+    }
+
     @Test
     fun aNoteThatCannotBeReadSendsAndFetchesNothing() = runTest {
         val later = """{"version": 2, "state": "on", "owner": "1001", "mark": "file-1"}"""
