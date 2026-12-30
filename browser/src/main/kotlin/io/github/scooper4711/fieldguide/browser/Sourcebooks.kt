@@ -59,6 +59,8 @@ class Sourcebooks(private val tools: BookTools) {
         val folder = lore.notes().folder
         if (!storing { lore.chooseFolder("") }) return
         letGo(folder)
+        // What the last run found was about this folder.
+        mutableState.update { it.copy(message = null) }
         refresh()
     }
 

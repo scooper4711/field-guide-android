@@ -147,8 +147,10 @@ class SourcebooksTest {
         books.chooseFolder("More")
         books.work()
         assertEquals(listOf("Books"), made.letGo)
+        assertEquals(RunMessage.NothingNew, shown.message)
         books.stopReadingFolder()
         assertEquals(listOf("Books", "More"), made.letGo)
+        assertNull(shown.message)
         assertNull(shown.folder)
         assertEquals(BookState.Processed, states()["Teapot Core"])
     }

@@ -30,10 +30,16 @@ class RunReportTest {
         val others = listOf(
             RunResult(emptyList(), End.Canceled),
             RunResult(emptyList(), End.Interrupted),
-            RunResult(results(Outcome.Failed), End.Done),
+            RunResult(results(Outcome.Failed), End.Canceled),
             RunResult(emptyList(), End.Done, known = results(gaveLore)),
         )
         for (other in others) assertEquals(null, RunMessage.of(other), "$other")
+    }
+
+    @Test
+    fun booksThatGaveNoLoreAreNotPassedOver() {
+        val tried = results(Outcome.Answered(Verdict.HasNone), Outcome.Failed)
+        assertEquals(RunMessage.WithoutLore(2), RunMessage.of(RunResult(tried, End.Done)))
     }
 
     @Test

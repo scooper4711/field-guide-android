@@ -1,14 +1,18 @@
 package io.github.scooper4711.fieldguide.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -25,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -58,20 +63,35 @@ private fun BookList(model: SourcebooksModel) {
     var search by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(SourcebookFilter.ALL) }
     val rows = remember(state.rows, search, filter) { filter.rows(state.rows, search) }
-    LazyColumn(Modifier.fillMaxSize()) {
-        item { BookSource(state, model) }
+    // The keyboard would cover what is found below the buttons, so they make room while somebody searches.
+    val isSearching = search.isNotBlank() || WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    LazyColumn(Modifier.fillMaxSize(), rememberListThatReturns(isSearching)) {
+        if (!isSearching) item(key = "source") { BookSource(state, model) }
         if (state.isListBroken) {
             item { Text(stringResource(R.string.books_list_broken), Modifier.padding(16.dp)) }
             return@LazyColumn
         }
-        items(state.added, key = { it.file.address }) { AddedPdfItem(it, model::tryAgain) }
-        item {
+        if (!isSearching) items(state.added, key = { it.file.address }) { AddedPdfItem(it, model::tryAgain) }
+        // The key keeps the keyboard up when the items above it go.
+        item(key = "search") {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SearchField(search, stringResource(R.string.search_hint_names)) { search = it }
             FilterChoice(filter) { filter = it }
         }
         bookRows(state, rows, model) { NothingLeft(filter, search) }
     }
+}
+
+/** A list that goes back to its top after a search, or the buttons there would seem to be gone. */
+@Composable
+private fun rememberListThatReturns(isSearching: Boolean): LazyListState {
+    val list = rememberLazyListState()
+    var hasSearched by remember { mutableStateOf(false) }
+    LaunchedEffect(isSearching) {
+        if (hasSearched && !isSearching) list.scrollToItem(0)
+        hasSearched = isSearching
+    }
+    return list
 }
 
 private fun LazyListScope.bookRows(

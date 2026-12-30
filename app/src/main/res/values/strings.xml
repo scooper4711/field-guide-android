@@ -73,7 +73,7 @@
 
     <!-- The Sourcebooks screen. -->
     <string name="books_title">Sourcebooks</string>
-    <string name="books_intro">Lore for deities, creatures, ancestries and classes comes from your own Paizo sourcebooks. Choose the folder Scrollkeeper keeps them in, or add PDFs. Field Guide reads them on this device and changes nothing in them.</string>
+    <string name="books_intro">Lore for deities, creatures, ancestries and classes comes from your own Paizo sourcebooks. Choose the folder Scrollkeeper keeps them in, or add PDFs. Field Guide reads them on this device and changes nothing in them. A large book can take several minutes, and longer on an older phone. You can use other apps meanwhile.</string>
     <!-- Android calls that folder "Download". -->
     <string name="books_download_folder">Android doesn’t let you choose the Download folder itself. Choose a folder inside it, or add the PDFs one by one.</string>
     <string name="books_choose_folder">Choose Folder…</string>
@@ -92,13 +92,17 @@
     <!-- With what was searched for. -->
     <string name="books_no_match">No sourcebooks match “%1$s”.</string>
     <string name="books_remove">Remove Lore from Books</string>
-    <string name="books_remove_question">Remove the lore from all books on this device? Your PDFs stay as they are.</string>
+    <string name="books_remove_question">Remove the lore from all books on this device? Your PDFs stay as they are. To get the lore back, Field Guide has to read the books again.</string>
     <string name="books_list_broken">The list of sourcebooks can’t be read, so pages show no lore from your books. Updating Field Guide may help.</string>
 
     <!-- What a run came to. -->
     <plurals name="run_processed">
         <item quantity="one">Processed %1$d sourcebook.</item>
         <item quantity="other">Processed %1$d sourcebooks.</item>
+    </plurals>
+    <plurals name="run_without_lore">
+        <item quantity="one">No lore found in %1$d new book. The list below says why.</item>
+        <item quantity="other">No lore found in %1$d new books. The list below says why.</item>
     </plurals>
     <string name="run_nothing_new">No new sourcebooks found.</string>
     <string name="run_not_saved">The lore couldn’t be saved. Free some space, then tap Check Again.</string>
