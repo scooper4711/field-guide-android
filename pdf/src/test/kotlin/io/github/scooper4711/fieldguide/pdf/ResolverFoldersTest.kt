@@ -48,6 +48,15 @@ class ResolverFoldersTest {
     }
 
     @Test
+    fun aDeletedFolderIsNotAnEmptyOne() {
+        val folder = Listed("1", "Books", Listed.Kind.FOLDER, FileFacts(0, 8))
+        assertEquals(folder, folderIn(listOf(folder)))
+        for (gone in listOf(emptyList(), listOf(folder.copy(kind = Listed.Kind.OTHER)))) {
+            assertFailsWith<IOException> { folderIn(gone) }
+        }
+    }
+
+    @Test
     fun noMoreRowsAreReadThanAskedFor() {
         val rows = List(5) { listOf(8L, null, null, "$it.pdf", 7L) }.toTypedArray()
         assertEquals(listOf("0.pdf", "1.pdf"), listedIn(answer(columns, *rows), most = 2).map { it.name })

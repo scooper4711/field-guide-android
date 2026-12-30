@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,7 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.scooper4711.fieldguide.R
 import io.github.scooper4711.fieldguide.SourcebooksModel
+import io.github.scooper4711.fieldguide.browser.BookState
 import io.github.scooper4711.fieldguide.browser.ChosenFolder
+import io.github.scooper4711.fieldguide.browser.RunMessage
 import io.github.scooper4711.fieldguide.browser.RunProgress
 import io.github.scooper4711.fieldguide.browser.SourcebooksState
 
@@ -38,9 +41,19 @@ fun BookSource(state: SourcebooksState, model: SourcebooksModel) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.books_intro))
         SourceButtons(hasFolder = state.folder != null, model)
+        // Since Android 11. Its own words there don't say what to do.
+        if (state.folder == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Small(stringResource(R.string.books_download_folder))
+        }
         state.folder?.let { Folder(it, model::stopReadingFolder) }
         state.progress?.let { Progress(it, model::cancel) }
-        state.message?.let { Text(it.text(), color = MaterialTheme.colorScheme.primary) }
+        // That the folder is gone stands at the folder already.
+        state.message?.takeUnless { it == RunMessage.FolderGone && state.folder != null }
+            ?.let { Text(it.text(), color = MaterialTheme.colorScheme.primary) }
+        // Here and not under the list, whose end is hundreds of books away.
+        if (state.rows.any { it.state == BookState.Processed }) {
+            RemoveLore(isEnabled = state.progress == null, onRemove = model::removeLore)
+        }
     }
 }
 
@@ -60,13 +73,18 @@ private fun SourceButtons(hasFolder: Boolean, model: SourcebooksModel) {
         }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { folder.launch(null) }) { Text(stringResource(R.string.books_choose_folder)) }
+        // The first thing to do stands out until it is done; then it is one of several.
+        if (hasFolder) OutlinedButton(onClick = { folder.launch(null) }) { ChooseFolder() }
+        else Button(onClick = { folder.launch(null) }) { ChooseFolder() }
         OutlinedButton(onClick = { files.launch(arrayOf("application/pdf")) }) {
             Text(stringResource(R.string.books_add))
         }
-        OutlinedButton(onClick = model::checkAgain, enabled = hasFolder) { Text(stringResource(R.string.books_check)) }
+        if (hasFolder) OutlinedButton(onClick = model::checkAgain) { Text(stringResource(R.string.books_check)) }
     }
 }
+
+@Composable
+private fun ChooseFolder() = Text(stringResource(R.string.books_choose_folder))
 
 /** Asks for Android 13's permission to show the notification. The books are read whatever the answer is. */
 @Composable
@@ -102,7 +120,7 @@ private fun Progress(progress: RunProgress, onCancel: () -> Unit) {
 @Composable
 fun RemoveLore(isEnabled: Boolean, onRemove: () -> Unit) {
     var asks by remember { mutableStateOf(false) }
-    TextButton(onClick = { asks = true }, Modifier.padding(horizontal = 4.dp, vertical = 16.dp), isEnabled) {
+    TextButton(onClick = { asks = true }, enabled = isEnabled) {
         Text(stringResource(R.string.books_remove))
     }
     if (!asks) return

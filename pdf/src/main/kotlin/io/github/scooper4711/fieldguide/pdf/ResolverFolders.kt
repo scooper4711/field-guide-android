@@ -14,17 +14,14 @@ class ResolverFolders(private val resolver: ContentResolver) {
     /** Every PDF in the folder and in those below it. */
     @Throws(IOException::class)
     fun pdfs(address: String): List<BookFile> {
-        val (tree, root) = provided { Uri.parse(address).let { it to DocumentsContract.getTreeDocumentId(it)!! } }
-        return FolderWalk(Tree(tree)).pdfs(root, name(address).orEmpty())
+        val tree = provided { Uri.parse(address) }
+        val folder = folderIn(root(tree))
+        return FolderWalk(Tree(tree)).pdfs(folder.id, folder.name)
     }
 
     /** The folder's name, or null when the other app doesn't tell it. */
     fun name(address: String): String? = try {
-        provided {
-            val tree = Uri.parse(address)
-            val folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            resolver.query(folder, columns, null, null, null)?.use { listedIn(it, most = 1) }
-        }.firstOrNull()?.name?.takeIf { it.isNotEmpty() }
+        root(provided { Uri.parse(address) }).firstOrNull()?.name?.takeIf { it.isNotEmpty() }
     } catch (_: IOException) {
         null
     }
@@ -49,6 +46,12 @@ class ResolverFolders(private val resolver: ContentResolver) {
         }
     }
 
+    /** What the other app says of the chosen folder itself. */
+    private fun root(tree: Uri): List<Listed> = provided {
+        val folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        resolver.query(folder, columns, null, null, null)?.use { listedIn(it, most = 1) }
+    }
+
     private inner class Tree(private val tree: Uri) : FolderListing {
         override fun children(folder: String, most: Int): List<Listed> = provided {
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder)
@@ -65,6 +68,13 @@ class ResolverFolders(private val resolver: ContentResolver) {
         )
     }
 }
+
+/**
+ * The chosen folder in what is said of it. One that was deleted has to be told from an empty one: Android 10's own
+ * storage lists nothing for both, but says of the deleted one that it is a file.
+ */
+internal fun folderIn(answer: List<Listed>): Listed = answer.firstOrNull { it.kind == Listed.Kind.FOLDER }
+    ?: throw IOException("listing a chosen folder: it is gone")
 
 /** What the first `most` rows of the answer to a question for files and folders say. */
 internal fun listedIn(answer: Cursor, most: Int): List<Listed> = buildList {

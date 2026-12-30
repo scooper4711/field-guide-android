@@ -42,6 +42,7 @@ fun SourcebooksScreen(model: SourcebooksModel, onDismiss: () -> Unit) {
     LaunchedEffect(model) { model.refresh() }
     val whole = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     Dialog(onDismiss, whole) {
+        SystemBarIcons(isLight = null)
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding().imePadding()) {
                 PaneBar(stringResource(R.string.books_title), onBack = onDismiss)
@@ -70,7 +71,6 @@ private fun BookList(model: SourcebooksModel) {
             FilterChoice(filter) { filter = it }
         }
         bookRows(state, rows, model) { NothingLeft(filter, search) }
-        item { RemoveLore(isEnabled = state.progress == null, onRemove = model::removeLore) }
     }
 }
 

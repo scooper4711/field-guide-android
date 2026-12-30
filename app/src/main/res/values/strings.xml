@@ -74,11 +74,13 @@
     <!-- The Sourcebooks screen. -->
     <string name="books_title">Sourcebooks</string>
     <string name="books_intro">Lore for deities, creatures, ancestries and classes comes from your own Paizo sourcebooks. Choose the folder Scrollkeeper keeps them in, or add PDFs. Field Guide reads them on this device and changes nothing in them.</string>
+    <!-- Android calls that folder "Download". -->
+    <string name="books_download_folder">Android doesn’t let you choose the Download folder itself. Choose a folder inside it, or add the PDFs one by one.</string>
     <string name="books_choose_folder">Choose Folder…</string>
     <string name="books_add">Add PDFs…</string>
     <string name="books_check">Check Again</string>
     <!-- With the folder's name. -->
-    <string name="books_folder">Reading books from %1$s</string>
+    <string name="books_folder">Your books folder: %1$s</string>
     <string name="books_stop">Stop Reading This Folder</string>
     <string name="books_stop_note">The lore already found stays. To delete it, use Remove Lore from Books.</string>
     <string name="books_folder_gone">Field Guide can’t open this folder anymore. Choose it again</string>

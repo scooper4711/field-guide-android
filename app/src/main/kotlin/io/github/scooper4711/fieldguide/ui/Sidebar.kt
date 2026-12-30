@@ -43,8 +43,8 @@ import io.github.scooper4711.fieldguide.ui.skin.title
 import kotlinx.coroutines.flow.first
 
 /**
- * Pathfinder or Starfinder, the search across everything, the categories and About. `onChosen` follows a choice
- * that changes what the list shows.
+ * Pathfinder or Starfinder, the search across everything, the user's own books, the categories and About.
+ * `onChosen` follows a choice that changes what the list shows.
  */
 @Composable
 fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onChosen: () -> Unit = {}) {
@@ -54,16 +54,27 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onChosen: () -> U
     Column(modifier.padding(horizontal = 8.dp)) {
         SystemPicker(browse.system, model.browser::chooseSystem)
         SearchEverythingItem(model, onChosen)
+        SourcebooksItem { showsBooks = true }
         CategoryList(model, Modifier.weight(1f), onChosen)
         // Beside each other where they fit; with large text, one under the other.
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { showsBooks = true }) { Text(stringResource(R.string.books_title)) }
             TextButton(onClick = { showsAbout = true }) { Text(stringResource(R.string.about_button)) }
             StyleMenu(LocalStylePicker.current)
         }
     }
     if (showsBooks) SystemLook { SourcebooksScreen(model.books, onDismiss = { showsBooks = false }) }
     if (showsAbout) SystemLook { AboutFieldGuide(onDismiss = { showsAbout = false }) }
+}
+
+/** Up here with the search, not in the small print at the foot: nobody looks for it who doesn't know of it. */
+@Composable
+private fun SourcebooksItem(onClick: () -> Unit) {
+    NavigationDrawerItem(
+        label = { Text(stringResource(R.string.books_title)) },
+        icon = { Icon(painterResource(R.drawable.ic_books), contentDescription = null) },
+        selected = false,
+        onClick = onClick,
+    )
 }
 
 @Composable
