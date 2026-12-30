@@ -1,7 +1,7 @@
 package io.github.scooper4711.fieldguide.lore
 
 /** Text made safe to put in HTML. */
-internal object HtmlText {
+object HtmlText {
     fun escape(text: String): String = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
     /** Each of `texts` as a paragraph. */

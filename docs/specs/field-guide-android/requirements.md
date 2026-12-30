@@ -12,9 +12,9 @@ on Android, and what Android adds.
   Android phone.
 - A1.2 R1 (data) is met by Field Guide itself: the Android app has no importer. It ships the catalog, pictures,
   fonts, licenses, skin art and stylesheet that Field Guide's import wrote (A3).
-- A1.3 Left out: iCloud, art read from the user's PDFs (R6), sourcebook lore (R9), battle cards (R8, R10.4), custom
-  creatures, and what belongs to the Mac (R7.1's disk image, R7.4, R7.5). So there is no Sourcebooks screen, a
-  creature has no picture, and an item shows the icon stored with it.
+- A1.3 Left out: iCloud, art read from the user's PDFs (R6), battle cards (R8, R10.4), custom creatures, and what
+  belongs to the Mac (R7.1's disk image, R7.4, R7.5). So a creature has no picture, and an item shows the icon
+  stored with it. Sourcebook lore (R9) is A5's.
 - A1.4 A deity or a creature whose page has a description section shows it on a Lore tab, as Field Guide does
   without any sourcebook: Overview and Lore for a deity, Stats and Lore for a creature. A deity's lore leaves its
   overview; a creature's stats keep the description under them. The side chosen for one creature is the side every
@@ -82,3 +82,19 @@ on Android, and what Android adds.
 - A4.2 Changed code has tests for at least 80% of its lines and of its branches. The Compose screens are checked
   by screen tests and by hand on the emulator, at tablet and phone size, in light and dark.
 - A4.3 The app works with TalkBack and with the system's largest text, and its text meets a contrast of 4.5 to 1.
+
+## A5 The user's books
+
+- A5.1 **Sourcebooks** stands under Search Everything. It asks for a folder or for single PDFs through Android's file
+  picker, and reads only what was chosen, also in the folders below. Choosing a folder stands out until it is done.
+- A5.2 New books are read only when the user asks: reading takes minutes and battery, and the screen says so before.
+- A5.3 Reading goes on while another app is in front or the screen is off, with a notification that says how far it is
+  and has a Cancel button. Without permission for the notification the books are read all the same.
+- A5.4 Every book on Field Guide's list is shown with how it stands, and can be searched. A book that can't be read says
+  what to do. A run that found nothing says so.
+- A5.5 The lore shows on the pages of deities and creatures, and in the Details of ancestries and classes. Details
+  without their book name the book to add.
+- A5.6 Stopping a folder keeps the lore. Removing the lore asks first, and says that the books have to be read again.
+- A5.7 A PDF is only read, and only in a process of its own without any permission. The PDFs and the lore stay on the
+  device, outside Android's backup.
+- A5.8 The build asks Android for no permission that isn't on the list in `app/build.gradle.kts`.

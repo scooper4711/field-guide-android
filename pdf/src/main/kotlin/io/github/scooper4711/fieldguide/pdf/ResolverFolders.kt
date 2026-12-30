@@ -30,8 +30,7 @@ class ResolverFolders(private val resolver: ContentResolver) {
     @Throws(IOException::class)
     fun file(address: String): BookFile {
         val listed = provided { resolver.query(Uri.parse(address), columns, null, null, null)?.use { listedIn(it, 1) } }
-        val file = listed.firstOrNull() ?: throw IOException("asking for a picked PDF: it is gone")
-        return BookFile(address, file.name, size = file.facts.size, modified = file.facts.modified)
+        return pickedIn(listed, address)
     }
 
     /** Gives back the permission to read the folder. One that is gone already is no failure. */
@@ -67,6 +66,12 @@ class ResolverFolders(private val resolver: ContentResolver) {
             Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED,
         )
     }
+}
+
+/** The PDF the user picked, in what is said of it. */
+internal fun pickedIn(answer: List<Listed>, address: String): BookFile {
+    val file = answer.firstOrNull() ?: throw IOException("asking for a picked PDF: it is gone")
+    return BookFile(address, file.name, size = file.facts.size, modified = file.facts.modified)
 }
 
 /**

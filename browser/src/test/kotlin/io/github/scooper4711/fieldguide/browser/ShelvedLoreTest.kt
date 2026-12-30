@@ -59,6 +59,17 @@ class ShelvedLoreTest {
     }
 
     @Test
+    fun detailsWithoutTheirBookNameTheBookToAdd() {
+        val lore = ShelvedLore(::fail, ::shelf)
+        val note = "Add your copy of &lt;b&gt;Lamps&lt;/b&gt; &amp; Spoons in Sourcebooks to read the lore for Fighter."
+        assertEquals("<p class=\"note\"><em>$note</em></p>", lore.adding(fighter).shownDetails)
+        val uncredited = fighter.copy(source = "")
+        assertSame(uncredited, lore.adding(uncredited))
+        // The other pages have no gap to fill: without the book they show their own words, or no Lore tab.
+        listOf(ember, wyvern).forEach { assertSame(it, lore.adding(it)) }
+    }
+
+    @Test
     fun anotherEntrysPageStaysAsItIs() {
         keep(hostile)
         val lore = ShelvedLore(::fail, ::shelf)

@@ -10,6 +10,14 @@ third-party code that reports anything. Nothing you do in the app is sent to the
 - **The compendium** ships inside the app and is read offline.
 - **Your settings**, such as the game system and category you last chose, are saved on your device. They are left
   out of Android's backup and of the transfer to a new device.
+- **Books you add** are read on your device. You choose the folder or the files in Android's file picker, for
+  example the books Scrollkeeper downloaded, and Field Guide can read only what you chose. It keeps the lore it
+  finds in them (write-ups of creatures and deities, and details of ancestries and classes), which books it has
+  read, and Android's permission to read that folder again. It changes nothing in the books and never sends them
+  or the lore anywhere. While it reads a book, it may keep a temporary copy of parts of it, which it deletes
+  afterward. None of this is in Android's backup.
+- **Stop Reading This Folder** gives Android's permission back. The lore already found stays until you choose
+  Remove Lore from Books.
 
 Uninstalling the app deletes all of this.
 

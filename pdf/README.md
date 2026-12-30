@@ -1,6 +1,6 @@
 # PDF
 
-Opens the user's own PDFs and gives their pages' lines to [`lore`](../lore/README.md). The app doesn't use it yet ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
+Opens the user's own PDFs and gives their pages' lines to [`lore`](../lore/README.md). The app asks it through `Sourcebooks` in `browser`.
 
 **The only module that declares the PDF library,** [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) 2.0.27.0; `checkOnlyThisModuleHasTheLibrary` holds that. BouncyCastle is left out: only a PDF locked with a certificate needs it, and such a book is reported as protected.
 

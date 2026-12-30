@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Sourcebooks, under Search Everything: choose the folder with your own Paizo PDFs, or add PDFs one by one, and their
+  lore for deities, creatures, ancestries and classes shows on the pages. The books are read on your device
 - About Field Guide shows the app's version and build, and its text can be selected and copied
 
 ### Changed
