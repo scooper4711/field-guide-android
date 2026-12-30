@@ -15,7 +15,7 @@ class FieldGuideApplication : Application() {
     private val lore by lazy { LoreFolder(File(noBackupFilesDir, "lore")) }
 
     val pageLore: PageLore = ShelvedLore(
-        report = { Log.e(TAG, "A page shows without the books' lore", it) },
+        report = { Log.e(TAG, "A page shows without the books' lore: $it") },
         open = { LoreShelf(lore, bookList()) },
     )
 

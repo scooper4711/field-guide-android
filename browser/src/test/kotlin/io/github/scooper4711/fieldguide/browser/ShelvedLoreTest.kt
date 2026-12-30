@@ -73,27 +73,30 @@ class ShelvedLoreTest {
     }
 
     @Test
-    fun aListThatCannotBeReadLeavesThePagesAsTheyAre() {
-        for (failure in listOf(IOException("no list"), IllegalArgumentException("not a list"))) {
+    fun withoutAShelfThePagesStayAsTheyAreAndItIsSaidOnce() {
+        for (failure in listOf(IOException(), IllegalArgumentException(), IllegalStateException())) {
             var opened = 0
-            val reported = mutableListOf<Exception>()
+            val reported = mutableListOf<String>()
             val lore = ShelvedLore(reported::add) {
                 opened += 1
                 throw failure
             }
             repeat(2) { assertSame(ember, lore.adding(ember)) }
             assertEquals(1, opened)
-            assertEquals(listOf(failure), reported)
+            assertEquals(listOf(failure.traceWithoutMessages()), reported)
         }
     }
 
     @Test
     fun aShelfThatFailsCostsThePageItsLoreAndNothingElse() {
-        val bug = IllegalStateException("a bug")
-        val reported = mutableListOf<Exception>()
-        val lore = ShelvedLore(reported::add) { throw bug }
+        val sources = object : AbstractMap<String, LoreSources>() {
+            override val entries: Set<Map.Entry<String, LoreSources>> get() = error("A. Player")
+        }
+        val reported = mutableListOf<String>()
+        val lore = ShelvedLore(reported::add) { LoreShelf(LoreFolder(folder), SourcebookList(deities = sources)) }
         assertSame(ember, lore.adding(ember))
-        assertEquals(listOf<Exception>(bug), reported)
+        assertContains(reported.single(), "IllegalStateException")
+        assertFalse("Player" in reported.single())
     }
 
     @Test
@@ -115,7 +118,7 @@ class ShelvedLoreTest {
         assertEquals(listOf("Teapot Core", "Sample Teapots"), SourcebookList.parse(text).books.map { it.title })
     }
 
-    private fun fail(failure: Exception): Unit = throw AssertionError("Nothing should fail here", failure)
+    private fun fail(trace: String): Unit = throw AssertionError("Nothing should fail here: $trace")
 
     private fun shelf(): LoreShelf {
         val sources = LoreSources(stats = TITLE, prose = TITLE, intercession = TITLE)

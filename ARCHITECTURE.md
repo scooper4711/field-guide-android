@@ -205,6 +205,7 @@ A link to a website or a mail address goes to the app the device uses for it.
 
 - **Logic never goes in a composable or in the view model.** It goes in `browser`, where it is tested without a device.
 - **Only `pdf` knows the PDF library,** and a PDF is only ever opened in its isolated process: see [its README](pdf/README.md).
+- **Nothing of a book's words goes to Android's log,** not even in a failure's message: a user may send that log along with a report.
 - **`catalog`, `browser`, `skins`, `lore` and `books` never import Android's framework,** and use only what Java 8's library has, since the oldest Android we support lacks the rest.
 - **A reading's file says nothing about the device or the user.** What does is in `device.json`, which never leaves the device: see [the module's README](books/README.md).
 - **Only `Catalog` knows the database's tables.**

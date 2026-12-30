@@ -5,7 +5,6 @@ import io.github.scooper4711.fieldguide.books.LoreShelf
 import io.github.scooper4711.fieldguide.catalog.EntryCategory
 import io.github.scooper4711.fieldguide.catalog.EntryPage
 import io.github.scooper4711.fieldguide.lore.ShownLore
-import java.io.IOException
 
 /** What the user's own books add to an entry's page. */
 fun interface PageLore {
@@ -20,20 +19,23 @@ fun interface PageLore {
 /**
  * The lore of the books on a shelf.
  *
- * @param report hears why pages show without the books' lore, for the developer: the reader isn't told
+ * @param report hears why pages show without the books' lore, as a text for Android's log: the reader isn't told
  * @param open gives the shelf, when the first page asks for it. The list of books is a file, and without a list that
  *   can be read there is no shelf: the pages then show without the books' lore.
  */
-class ShelvedLore(private val report: (Exception) -> Unit, private val open: () -> LoreShelf) : PageLore {
+class ShelvedLore(private val report: (String) -> Unit, private val open: () -> LoreShelf) : PageLore {
     private val shelf: LoreShelf? by lazy { opened() }
 
-    /** The books' lore is only an addition: whatever fails here costs the page that, and never the page itself. */
+    /**
+     * The books' lore is only an addition, so any exception here costs the page that, and never the page itself. An
+     * error such as running out of memory still passes.
+     */
     @Suppress("TooGenericExceptionCaught")
     override fun adding(to: EntryPage): EntryPage = try {
         val lore = shelf?.let { found(to, it) }
         if (lore == null) to else to.copy(bookLore = lore.html)
-    } catch (failure: RuntimeException) {
-        report(failure)
+    } catch (failure: Exception) {
+        report(failure.traceWithoutMessages())
         to
     }
 
@@ -47,13 +49,12 @@ class ShelvedLore(private val report: (Exception) -> Unit, private val open: () 
         }
     }
 
+    /** Whatever fails, no shelf is the answer for good: else every page would try again. */
+    @Suppress("TooGenericExceptionCaught")
     private fun opened(): LoreShelf? = try {
         open()
-    } catch (failure: IOException) {
-        report(failure)
-        null
-    } catch (failure: IllegalArgumentException) {
-        report(failure)
+    } catch (failure: Exception) {
+        report(failure.traceWithoutMessages())
         null
     }
 }
