@@ -13,8 +13,7 @@ import io.github.scooper4711.fieldguide.lore.TextRepair
  * only those are opened, and the last two stay in memory.
  */
 class LoreShelf(private val lore: LoreFolder, private val list: SourcebookList) {
-    private val index = LoreIndex(lore.indexFile)
-    private val contents by lazy { index.load().toMutableMap() }
+    private val index = lore.index
     private val opened = LinkedHashMap<ReadingName, BookLore>()
 
     /** The deity's stat lines, prose and divine intercession, each from the book the list names, else its sample's. */
@@ -43,7 +42,8 @@ class LoreShelf(private val lore: LoreFolder, private val list: SourcebookList) 
     fun details(entry: EntryReference): SourcedLore<DetailsLore>? {
         val key = TextRepair.matchKey(entry.name)
         return (listOf(list.titleOf(entry.credited)) + sampleTitles(entry.id)).firstNotNullOfOrNull { title ->
-            book(title) { key in it.details }?.details?.get(key)?.let { SourcedLore(it, listOf(title)) }
+            book(title) { key in it.details }?.details?.get(key)?.takeUnless { it.isEmpty }
+                ?.let { SourcedLore(it, listOf(title)) }
         }
     }
 
@@ -52,7 +52,8 @@ class LoreShelf(private val lore: LoreFolder, private val list: SourcebookList) 
         val titles = list.creatureBooks(creature.credited) + sampleTitles(creature.id)
         return titles.firstNotNullOfOrNull { title ->
             val creatures = book(title) { found -> keys.any { it in found.creatures } }?.creatures.orEmpty()
-            keys.firstNotNullOfOrNull(creatures::get)?.let { SourcedLore(it, listOf(title)) }
+            keys.firstNotNullOfOrNull { key -> creatures[key]?.takeUnless { it.isEmpty } }
+                ?.let { SourcedLore(it, listOf(title)) }
         }
     }
 
@@ -77,36 +78,28 @@ class LoreShelf(private val lore: LoreFolder, private val list: SourcebookList) 
     private fun book(title: String, hasAnswer: (FileContents) -> Boolean): BookLore? {
         fitIndex()
         val name = lore.readings()[ReadingName.bookKey(title)] ?: return null
-        val held = contents[name.fileName] ?: return null
+        val held = index[name] ?: return null
         return if (hasAnswer(held)) loreOf(name) else null
     }
 
     /**
-     * Makes the index fit the files. A file that turns out broken makes room for an older reading of its book, so the
-     * files are looked at until they stay the same. One that can't be opened right now is tried at the next question.
+     * Makes the index fit the files, which it does already unless a file is broken or the app was stopped in between.
+     * A file that turns out broken makes room for an older reading of its book, so the files are looked at until they
+     * stay the same. One that can't be opened right now is tried at the next question.
      */
     private fun fitIndex() {
         var sizes = lore.sizes()
-        while (!fits(sizes)) {
-            val fitting = sizes.mapNotNull { (name, size) -> contentsOf(name, size)?.let { name.fileName to it } }
-                .toMap()
-            if (contents != fitting) {
-                contents.clear()
-                contents.putAll(fitting)
-                index.save(contents)
-            }
-            opened.keys.retainAll(sizes.keys)
+        while (!index.fits(sizes)) {
+            index.replace(sizes.mapNotNull { (name, size) -> contentsOf(name, size)?.let { name to it } }.toMap())
             val before = sizes
             sizes = lore.sizes()
-            if (sizes == before) return
+            if (sizes == before) break
         }
+        opened.keys.retainAll(sizes.keys)
     }
 
-    private fun fits(sizes: Map<ReadingName, Long>): Boolean =
-        contents.mapValues { it.value.size } == sizes.mapKeys { it.key.fileName }
-
     private fun contentsOf(name: ReadingName, size: Long): FileContents? =
-        contents[name.fileName]?.takeIf { it.size == size } ?: loreOf(name)?.let { FileContents.of(it, size) }
+        index[name]?.takeIf { it.size == size } ?: loreOf(name)?.let { FileContents.of(it, size) }
 
     private fun loreOf(name: ReadingName): BookLore? {
         val book = opened.remove(name) ?: (lore.open(name) as? Opened.Lore)?.reading?.book ?: return null

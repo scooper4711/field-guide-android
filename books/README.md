@@ -8,7 +8,7 @@ Asks the user's own books for their lore, keeps what they gave, and chooses whic
 | --- | --- | --- |
 | `fg-lore-1-<book>-<PDF>-<date>-<reader>-<version>-<asked>-<catalog>.json.gz` | One reading of one book: its lore, and which printing it came from | It's made so that it could, to the user's own other devices |
 | `device.json` | The chosen folder, the PDFs looked at and what came of each, the ones that were started without an answer, which readings were made here | Never |
-| `index.json` | Which entries each reading has lore for, so that a page opens only the books it needs | Never; it's made again when it doesn't fit the readings, by name and size |
+| `index.json` | Which entries each reading has lore for, so that a page opens only the books it needs. An entry is made while its reading is kept | Never; it's made again when it doesn't fit the readings, by name and size |
 
 - **A reading's file is written once and never changed.** The same name always means the same lore.
 - **A file from another device is kept as the bytes that came,** never written again: it can hold fields that only a later version knows.

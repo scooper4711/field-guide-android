@@ -21,7 +21,8 @@ import java.nio.file.Files
  */
 class LoreFolder(private val folder: File) {
     private val device = DeviceFile(File(folder, DEVICE_FILE))
-    internal val indexFile = File(folder, INDEX_FILE)
+    private val indexFile = File(folder, INDEX_FILE)
+    internal val index = LoreIndex(indexFile)
 
     /** Files that turned out broken. They don't count as there, so good lore can take their place. */
     private val broken = mutableSetOf<ReadingName>()
@@ -61,10 +62,11 @@ class LoreFolder(private val folder: File) {
         val name = reading.name
         val held = readings()[name.book]
         val isKept = held == null || name.replaces(held)
-        if (isKept) write(name, ReadingFormat.bytes(reading))
+        val bytes = if (isKept) ReadingFormat.bytes(reading) else null
+        if (bytes != null) write(name, bytes)
         // The same lore read here after it came from elsewhere is this device's own as well.
         noteReadHere(if (isKept) name else held.takeIf(name::hasLoreOf))
-        if (isKept) removeOthers(name)
+        if (bytes != null) finish(name, reading.book, bytes)
         isKept
     }
 
@@ -80,7 +82,7 @@ class LoreFolder(private val folder: File) {
         val held = readings()[name.book]
         if (opened is Opened.Lore && (held == null || name.replaces(held))) {
             write(name, bytes)
-            removeOthers(name)
+            finish(name, opened.reading.book, bytes)
         }
         opened
     }
@@ -89,6 +91,7 @@ class LoreFolder(private val folder: File) {
     @Synchronized
     @Throws(LoreStorageError::class)
     fun removeAll() = storing("Removing lore") {
+        index.replace(emptyMap())
         (files() + unfinished() + indexFile).forEach { Files.deleteIfExists(it.toPath()) }
         broken.clear()
         device.save(DeviceNotes(folder = device.load().folder))
@@ -135,6 +138,12 @@ class LoreFolder(private val folder: File) {
         if (name == null) return
         val notes = device.load()
         device.save(notes.copy(readHere = notes.readHere + name.fileName))
+    }
+
+    /** What comes after a reading is written: those it replaces go, and the index learns what is in it. */
+    private fun finish(name: ReadingName, book: BookLore, bytes: ByteArray) {
+        removeOthers(name)
+        index.add(name, FileContents.of(book, bytes.size.toLong()), readings().values)
     }
 
     private fun removeOthers(kept: ReadingName) {

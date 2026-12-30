@@ -11,11 +11,13 @@ import io.github.scooper4711.fieldguide.lore.DetailsLore
 import io.github.scooper4711.fieldguide.lore.DetailsSection
 import io.github.scooper4711.fieldguide.lore.Intercession
 import io.github.scooper4711.fieldguide.lore.StatLine
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -44,6 +46,8 @@ class LoreShelfTest {
     private fun deityIn(title: String, id: String, deity: DeityLore) = book(title).copy(deities = mapOf(id to deity))
 
     private fun readerFindsMouse(on: LoreShelf = shelf) = on.creature(mouse)?.lore?.paragraphs?.single()
+
+    private fun afterRestart() = LoreShelf(LoreFolder(folder), list)
 
     @Test
     fun aDeityTakesEachPartFromTheBookTheListNames() {
@@ -132,9 +136,21 @@ class LoreShelfTest {
         )
         for (text in wrong) {
             indexFile.writeText(text)
-            assertEquals("From Kettle Book.", readerFindsMouse(LoreShelf(lore, list)), text)
+            assertEquals("From Kettle Book.", readerFindsMouse(afterRestart()), text)
             assertEquals(right, indexFile.readText())
         }
+    }
+
+    @Test
+    fun aReadingWhoseIndexEntryWasNeverWrittenIsFoundAtTheNextStart() {
+        keep(mouseIn("Kettle Book"))
+        val before = indexFile.readText()
+        keep(mouseIn("Teapot Core"))
+        keep(mouseIn("Kettle Book").copy(readerVersion = 2))
+        val after = indexFile.readText()
+        indexFile.writeText(before)
+        assertEquals("From Teapot Core.", readerFindsMouse(afterRestart()))
+        assertEquals(Json.parseToJsonElement(after), Json.parseToJsonElement(indexFile.readText()))
     }
 
     @Test
@@ -157,16 +173,37 @@ class LoreShelfTest {
         assertEquals("From Kettle Book.", readerFindsMouse())
     }
 
-    /** With the index of the last start, a page opens the one book it needs and no other. */
+    /** The index is made while a reading is kept, so already the first page opens the one book it needs. */
     @Test
     fun onlyTheBookThatHasTheAnswerIsOpened() {
         keep(mouseIn("Kettle Book"))
-        keep(book("Teapot Core"))
-        readerFindsMouse()
-        val other = File(folder, lore.readings().getValue(ReadingName.bookKey("Teapot Core")).fileName)
-        other.writeBytes(ByteArray(other.length().toInt()))
-        assertEquals("From Kettle Book.", readerFindsMouse(LoreShelf(lore, list)))
+        val other = Samples.reading.copy(book = book("Teapot Core"))
+        lore.keepReceived(other.name, ReadingFormat.bytes(other))
+        File(folder, other.name.fileName).run { writeBytes(ByteArray(length().toInt())) }
+        for (reader in listOf(shelf, afterRestart())) assertEquals("From Kettle Book.", readerFindsMouse(reader))
         assertEquals(2, lore.readings().size)
+    }
+
+    @Test
+    fun theIndexForgetsTheReadingThatWasReplaced() {
+        keep(mouseIn("Kettle Book"))
+        keep(mouseIn("Kettle Book").copy(readerVersion = 2))
+        assertEquals(1, Regex("tinmouse").findAll(indexFile.readText()).count())
+        assertEquals("From Kettle Book.", readerFindsMouse(afterRestart()))
+        lore.removeAll()
+        assertFalse(indexFile.exists())
+    }
+
+    /** Our reader writes none, but a reading can come from another one. */
+    @Test
+    fun loreWithoutAWordInItIsNone() {
+        val nothing = mapOf("potter" to DetailsLore(listOf(DetailsSection("Empty"))))
+        keep(book("Teapot Core").copy(creatures = mapOf("tinmouse" to CreatureLore(emptyList()))))
+        keep(book(LAMPS).copy(details = nothing))
+        assertNull(shelf.creature(mouse))
+        assertNull(shelf.details(potter))
+        keep(mouseIn("Kettle Book"))
+        assertEquals("From Kettle Book.", readerFindsMouse())
     }
 
     @Test
