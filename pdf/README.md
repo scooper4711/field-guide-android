@@ -21,6 +21,8 @@ What goes through the pipe is never stored.
 
 **`PickedBooks` is what a run through the user's books asks** (`BookPages` in [`books`](../books/README.md)). It finds each PDF by the address Android's file picker gave, and turns the reader's verdict into the run's answer. `ResolverFiles` opens the files. They belong to another app, so whatever that app fails to give is an `IOException`. This module uses nothing else of `books`.
 
+**`ResolverFolders` lists the folder the user chose,** and `FolderWalk` goes through those below it, as the Mac does: one that can't be listed is left out. The tree is another app's answer too, so the walk has limits (`WalkLimits`).
+
 ## What can come of a book
 
 | Verdict | When | Is it about the book? |
