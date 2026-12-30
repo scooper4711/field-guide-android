@@ -20,15 +20,21 @@ fun interface PageLore {
 /**
  * The lore of the books on a shelf.
  *
+ * @param report hears why pages show without the books' lore, for the developer: the reader isn't told
  * @param open gives the shelf, when the first page asks for it. The list of books is a file, and without a list that
  *   can be read there is no shelf: the pages then show without the books' lore.
  */
-class ShelvedLore(private val open: () -> LoreShelf) : PageLore {
+class ShelvedLore(private val report: (Exception) -> Unit, private val open: () -> LoreShelf) : PageLore {
     private val shelf: LoreShelf? by lazy { opened() }
 
-    override fun adding(to: EntryPage): EntryPage {
-        val lore = shelf?.let { found(to, it) } ?: return to
-        return to.copy(bookLore = lore.html)
+    /** The books' lore is only an addition: whatever fails here costs the page that, and never the page itself. */
+    @Suppress("TooGenericExceptionCaught")
+    override fun adding(to: EntryPage): EntryPage = try {
+        val lore = shelf?.let { found(to, it) }
+        if (lore == null) to else to.copy(bookLore = lore.html)
+    } catch (failure: RuntimeException) {
+        report(failure)
+        to
     }
 
     private fun found(page: EntryPage, shelf: LoreShelf): ShownLore? {
@@ -43,9 +49,11 @@ class ShelvedLore(private val open: () -> LoreShelf) : PageLore {
 
     private fun opened(): LoreShelf? = try {
         open()
-    } catch (_: IOException) {
+    } catch (failure: IOException) {
+        report(failure)
         null
-    } catch (_: IllegalArgumentException) {
+    } catch (failure: IllegalArgumentException) {
+        report(failure)
         null
     }
 }
