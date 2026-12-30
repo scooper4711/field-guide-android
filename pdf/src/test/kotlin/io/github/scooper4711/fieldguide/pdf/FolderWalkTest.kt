@@ -11,9 +11,9 @@ class FolderWalkTest {
     private val folders = mutableMapOf<String, List<Listed>>()
     private val asked = mutableListOf<String>()
     private val listing = object : FolderListing {
-        override fun children(folder: String): List<Listed> {
+        override fun children(folder: String, most: Int): List<Listed> {
             asked += folder
-            return folders[folder] ?: throw IOException("gone")
+            return folders[folder]?.take(most) ?: throw IOException("gone")
         }
 
         override fun address(id: String) = "content://$id"
@@ -61,10 +61,20 @@ class FolderWalkTest {
         folders["root"] = listOf(folder("1"), pdf("a"))
         folders["1"] = listOf(folder("2"), other("b"))
         folders["2"] = emptyList()
-        val enough = WalkLimits(depth = 2, folders = 3, files = 2)
+        val enough = WalkLimits(depth = 2, folders = 3, entries = 4)
         assertEquals(1, walk(enough).size)
-        for (less in listOf(enough.copy(depth = 1), enough.copy(folders = 2), enough.copy(files = 1))) {
+        for (less in listOf(enough.copy(depth = 1), enough.copy(folders = 2), enough.copy(entries = 3))) {
             assertFailsWith<IOException>("$less") { walk(less) }
         }
+    }
+
+    /** It isn't left out as one that can't be listed: its books would be missing without a word. */
+    @Test
+    fun aFolderBelowWithTooMuchInItEndsTheWalkToo() {
+        folders["root"] = listOf(folder("full"))
+        folders["full"] = List(1_000) { pdf("$it") }
+        assertEquals(1_000, walk(WalkLimits(entries = 1_001)).size)
+        assertFailsWith<IOException> { walk(WalkLimits(entries = 1_000)) }
+        assertFailsWith<IOException> { walk(WalkLimits(entries = 5)) }
     }
 }

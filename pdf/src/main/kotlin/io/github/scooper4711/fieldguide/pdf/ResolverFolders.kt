@@ -23,8 +23,8 @@ class ResolverFolders(private val resolver: ContentResolver) {
         provided {
             val tree = Uri.parse(address)
             val folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            resolver.query(folder, columns, null, null, null)?.use(::listedIn)
-        }.firstOrNull()?.name
+            resolver.query(folder, columns, null, null, null)?.use { listedIn(it, most = 1) }
+        }.firstOrNull()?.name?.takeIf { it.isNotEmpty() }
     } catch (_: IOException) {
         null
     }
@@ -42,9 +42,9 @@ class ResolverFolders(private val resolver: ContentResolver) {
     }
 
     private inner class Tree(private val tree: Uri) : FolderListing {
-        override fun children(folder: String): List<Listed> = provided {
+        override fun children(folder: String, most: Int): List<Listed> = provided {
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder)
-            resolver.query(children, columns, null, null, null)?.use(::listedIn)
+            resolver.query(children, columns, null, null, null)?.use { listedIn(it, most) }
         }
 
         override fun address(id: String): String = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
@@ -58,13 +58,17 @@ class ResolverFolders(private val resolver: ContentResolver) {
     }
 }
 
-/** What the answer to a question for files and folders says. One without an ID can't be asked for, and is left out. */
-internal fun listedIn(answer: Cursor): List<Listed> = buildList {
-    while (answer.moveToNext()) {
-        val id = answer.text(Document.COLUMN_DOCUMENT_ID) ?: continue
-        val name = answer.text(Document.COLUMN_DISPLAY_NAME).orEmpty()
-        add(Listed(id, name, kindOf(name, answer.text(Document.COLUMN_MIME_TYPE)), factsOf(answer)))
-    }
+/** What the first `most` rows of the answer to a question for files and folders say. */
+internal fun listedIn(answer: Cursor, most: Int): List<Listed> = buildList {
+    while (size < most && answer.moveToNext()) add(listed(answer))
+}
+
+/** One without an ID can't be asked for, so it is neither a folder nor a PDF. It counts all the same. */
+private fun listed(row: Cursor): Listed {
+    val id = row.text(Document.COLUMN_DOCUMENT_ID)
+    val name = row.text(Document.COLUMN_DISPLAY_NAME).orEmpty()
+    val kind = if (id == null) Listed.Kind.OTHER else kindOf(name, row.text(Document.COLUMN_MIME_TYPE))
+    return Listed(id.orEmpty(), name, kind, factsOf(row))
 }
 
 private fun kindOf(name: String, type: String?) = when {

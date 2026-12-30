@@ -17,7 +17,7 @@ class ResolverFoldersTest {
     )
 
     private fun kind(name: String, type: String?) =
-        listedIn(answer(columns, listOf(8L, type, "1", name, 7L))).single().kind
+        listedIn(answer(columns, listOf(8L, type, "1", name, 7L)), most = 9).single().kind
 
     @Test
     fun aFolderThatIsGoneCannotBeListedAndHasNoName() {
@@ -36,17 +36,29 @@ class ResolverFoldersTest {
     }
 
     @Test
-    fun whatTheOtherAppDoesNotSayIsLeftOut() {
+    fun oneWithoutAnIdOrANameIsNoPdf() {
         val rows = answer(columns, listOf(8L, null, null, "No ID.pdf", 7L), listOf(null, null, "2", null, null))
-        assertEquals(listOf(Listed("2", "", Listed.Kind.OTHER, FileFacts(0, 0))), listedIn(rows))
-        assertEquals(emptyList(), listedIn(answer(listOf("else"), listOf("a"))))
+        val expected = listOf(
+            Listed("", "No ID.pdf", Listed.Kind.OTHER, FileFacts(7, 8)),
+            Listed("2", "", Listed.Kind.OTHER, FileFacts(0, 0)),
+        )
+        assertEquals(expected, listedIn(rows, most = 9))
+        val nothing = answer(listOf("else"), listOf("a"))
+        assertEquals(listOf(Listed("", "", Listed.Kind.OTHER, FileFacts(0, 0))), listedIn(nothing, most = 9))
+    }
+
+    @Test
+    fun noMoreRowsAreReadThanAskedFor() {
+        val rows = List(5) { listOf(8L, null, null, "$it.pdf", 7L) }.toTypedArray()
+        assertEquals(listOf("0.pdf", "1.pdf"), listedIn(answer(columns, *rows), most = 2).map { it.name })
+        assertEquals(5, listedIn(answer(columns, *rows), most = 5).size)
     }
 
     /** Or every book would look changed right after it was read. */
     @Test
     fun aListedFileHasTheFactsItHasWhenAskedForAlone() {
         for (row in listOf(listOf(8L, null, "1", "a.pdf", 7L), listOf(null, null, "1", "a.pdf", null))) {
-            assertEquals(factsIn(answer(columns, row)), listedIn(answer(columns, row)).single().facts)
+            assertEquals(factsIn(answer(columns, row)), listedIn(answer(columns, row), most = 1).single().facts)
         }
     }
 }

@@ -5,8 +5,9 @@ import java.io.IOException
 
 /** What is in a folder that the user chose, by the names the app that has it gives: its documents' IDs. */
 internal interface FolderListing {
+    /** What is in it, but never more than `most`: an answer without an end would take all of the app's memory. */
     @Throws(IOException::class)
-    fun children(folder: String): List<Listed>
+    fun children(folder: String, most: Int): List<Listed>
 
     /** Where a file is found again. */
     fun address(id: String): String
@@ -18,7 +19,7 @@ internal data class Listed(val id: String, val name: String, val kind: Kind, val
 }
 
 /** How much a chosen folder may hold: far more than anyone's books, and an end when the other app has none. */
-internal data class WalkLimits(val depth: Int = 20, val folders: Int = 2_000, val files: Int = 50_000)
+internal data class WalkLimits(val depth: Int = 20, val folders: Int = 2_000, val entries: Int = 50_000)
 
 /** Finds the PDFs in a folder and in those below it. */
 internal class FolderWalk(private val listing: FolderListing, private val limits: WalkLimits = WalkLimits()) {
@@ -32,15 +33,16 @@ internal class FolderWalk(private val listing: FolderListing, private val limits
         val seen = mutableSetOf(id)
         val waiting = ArrayDeque(listOf(Folder(id, name, depth = 0)))
         val found = mutableListOf<BookFile>()
-        var files = 0
+        var entries = 0
         while (waiting.isNotEmpty()) {
             val folder = waiting.removeFirst()
-            val (folders, others) = children(folder).partition { it.kind == Listed.Kind.FOLDER }
-            files += others.size
+            val children = children(folder)
+            entries += children.size
+            val (folders, others) = children.partition { it.kind == Listed.Kind.FOLDER }
             found += others.filter { it.kind == Listed.Kind.PDF }.map { it.inFolder(folder.name) }
             // A folder seen before isn't looked at again: another app's folders could go round in a circle.
             waiting += folders.filter { seen.add(it.id) }.map { Folder(it.id, it.name, folder.depth + 1) }
-            if (files > limits.files || seen.size > limits.folders) throw tooMuch()
+            if (entries > limits.entries || seen.size > limits.folders) throw tooMuch()
         }
         return found
     }
@@ -48,7 +50,8 @@ internal class FolderWalk(private val listing: FolderListing, private val limits
     private fun children(folder: Folder): List<Listed> {
         if (folder.depth > limits.depth) throw tooMuch()
         return try {
-            listing.children(folder.id)
+            // One more than may be there, so that a list cut short ends the walk.
+            listing.children(folder.id, limits.entries + 1)
         } catch (error: IOException) {
             if (folder.depth == 0) throw error
             emptyList()
