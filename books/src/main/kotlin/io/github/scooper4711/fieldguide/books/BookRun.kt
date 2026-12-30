@@ -21,8 +21,10 @@ class BookRun(
         read(BookPlan(asking, lore).inFolder(files), watch)
 
     /** Reads the PDFs the user chose, also those that failed before. */
-    fun readChosen(files: List<BookFile>, watch: RunWatch): RunResult =
-        read(BookPlan(asking, lore).chosen(files), watch)
+    fun readChosen(files: List<BookFile>, watch: RunWatch): RunResult {
+        val plan = BookPlan(asking, lore)
+        return read(plan.chosen(files), watch).copy(known = plan.known(files))
+    }
 
     private fun read(books: List<PlannedBook>, watch: RunWatch): RunResult {
         val results = mutableListOf<BookResult>()

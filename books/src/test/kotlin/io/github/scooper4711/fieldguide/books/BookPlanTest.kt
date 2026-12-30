@@ -101,12 +101,57 @@ class BookPlanTest {
     }
 
     @Test
-    fun aChosenPdfThatAnsweredIsNotReadAgain() {
-        val file = books.put("Teapot Core.pdf")
+    fun aChosenPdfThatAnsweredIsNotReadAgainButItsAnswerIsTold() {
+        val teapot = books.put("Teapot Core.pdf")
+        val kettle = books.put("Kettle Book.pdf")
+        books.pagesOf[kettle.name] = { PagesRead.Refused(Verdict.IsProtected) }
         read()
         books.done.clear()
-        assertEquals(RunResult(emptyList(), RunResult.End.Done), books.readChosen(file))
+        val known = listOf(teapot to Verdict.GaveLore, kettle to Verdict.IsProtected)
+            .map { (file, verdict) -> BookResult(file, Outcome.Answered(verdict)) }
+        assertEquals(RunResult(emptyList(), RunResult.End.Done, known), books.readChosen(teapot, kettle))
         assertEquals(emptyList(), books.done)
+    }
+
+    private fun standings(vararg files: BookFile) = BookStanding.all(files.toList(), books.asking, books.lore)
+
+    @Test
+    fun everyBookOfTheListStandsSomewhereAndNoPdfIsOpened() {
+        val none = standings(books.put("Holiday.pdf"))
+        assertEquals(MadeUpList.list.books.map { BookStanding(it, null, Standing.Unread) }, none)
+        val small = books.put("Maps.pdf", folder = "Teapot Core", size = 50)
+        val large = books.put("Teapot Core.pdf", size = 200)
+        assertEquals(large to Standing.Unread, standings(small, large).first().run { file to standing })
+        assertEquals(emptyList(), books.done)
+    }
+
+    @Test
+    fun aBookStandsAsItsLastTurnEnded() {
+        val kettle = books.put("Kettle Book.pdf")
+        fun standing(file: BookFile = kettle) =
+            standings(file).single { it.book.title == "Kettle Book" }.standing
+        books.pagesOf[kettle.name] = { PagesRead.Failed }
+        for (expected in listOf(Standing.Failed, Standing.Parked)) {
+            read()
+            assertEquals(expected, standing())
+        }
+        assertEquals(Standing.Unread, standing(kettle.copy(modified = 2)))
+        books.pagesOf[kettle.name] = { PagesRead.Refused(Verdict.CannotBeRead) }
+        books.readChosen(kettle)
+        assertEquals(Standing.Answered(Verdict.CannotBeRead), standing())
+        books.nextRun()
+        books.pagesOf.remove(kettle.name)
+        val changed = books.put(kettle.name, modified = 2)
+        books.readChosen(changed)
+        assertEquals(Standing.Answered(Verdict.GaveLore), standing(changed))
+    }
+
+    @Test
+    fun loreThatIsHereCountsWithoutItsPdf() {
+        books.put("Kettle Book.pdf")
+        read()
+        val kettle = standings().single { it.book.title == "Kettle Book" }
+        assertEquals(null to Standing.Answered(Verdict.GaveLore), kettle.file to kettle.standing)
     }
 
     @Test

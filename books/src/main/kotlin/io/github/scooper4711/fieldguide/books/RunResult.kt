@@ -8,8 +8,12 @@ interface RunWatch {
     fun onPage(number: Int, count: Int)
 }
 
-/** What came of a [BookRun]: of each book it took up, in that order, and why it ended. */
-data class RunResult(val books: List<BookResult>, val end: End) {
+/**
+ * What came of a [BookRun]: of each book it took up, in that order, and why it ended.
+ *
+ * @property known the PDFs the user chose that had answered before, with that answer: they weren't read again
+ */
+data class RunResult(val books: List<BookResult>, val end: End, val known: List<BookResult> = emptyList()) {
     enum class End {
         Done,
         Canceled,
