@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.first
 @Composable
 fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onChosen: () -> Unit = {}) {
     var showsAbout by rememberSaveable { mutableStateOf(false) }
+    var showsBooks by rememberSaveable { mutableStateOf(false) }
     val browse = model.browse
     Column(modifier.padding(horizontal = 8.dp)) {
         SystemPicker(browse.system, model.browser::chooseSystem)
@@ -56,10 +57,12 @@ fun Sidebar(model: ScreenModel, modifier: Modifier = Modifier, onChosen: () -> U
         CategoryList(model, Modifier.weight(1f), onChosen)
         // Beside each other where they fit; with large text, one under the other.
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { showsBooks = true }) { Text(stringResource(R.string.books_title)) }
             TextButton(onClick = { showsAbout = true }) { Text(stringResource(R.string.about_button)) }
             StyleMenu(LocalStylePicker.current)
         }
     }
+    if (showsBooks) SystemLook { SourcebooksScreen(model.books, onDismiss = { showsBooks = false }) }
     if (showsAbout) SystemLook { AboutFieldGuide(onDismiss = { showsAbout = false }) }
 }
 

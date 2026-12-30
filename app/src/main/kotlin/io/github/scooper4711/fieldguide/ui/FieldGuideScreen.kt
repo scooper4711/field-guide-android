@@ -30,7 +30,7 @@ import io.github.scooper4711.tabletopkit.skins.compose.skinFace
 
 @Composable
 fun FieldGuideScreen(holder: CatalogViewModel = viewModel()) {
-    val model = rememberScreenModel(holder.browser)
+    val model = rememberScreenModel(holder.browser, holder.sourcebooks)
     val system = model.browse.system
     val moreContrast = asksForMoreContrast()
     val skin = remember(holder.style, system, moreContrast) {

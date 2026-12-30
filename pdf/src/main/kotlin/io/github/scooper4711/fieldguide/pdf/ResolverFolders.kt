@@ -9,7 +9,7 @@ import android.provider.DocumentsContract.Document
 import io.github.scooper4711.fieldguide.books.BookFile
 import java.io.IOException
 
-/** The folder the user chose, as Android's file picker gave it, through the app that has it. */
+/** The folder and the PDFs the user chose, as Android's file picker gave them, through the app that has them. */
 class ResolverFolders(private val resolver: ContentResolver) {
     /** Every PDF in the folder and in those below it. */
     @Throws(IOException::class)
@@ -27,6 +27,14 @@ class ResolverFolders(private val resolver: ContentResolver) {
         }.firstOrNull()?.name?.takeIf { it.isNotEmpty() }
     } catch (_: IOException) {
         null
+    }
+
+    /** A PDF the user picked by itself. */
+    @Throws(IOException::class)
+    fun file(address: String): BookFile {
+        val listed = provided { resolver.query(Uri.parse(address), columns, null, null, null)?.use { listedIn(it, 1) } }
+        val file = listed.firstOrNull() ?: throw IOException("asking for a picked PDF: it is gone")
+        return BookFile(address, file.name, size = file.facts.size, modified = file.facts.modified)
     }
 
     /** Gives back the permission to read the folder. One that is gone already is no failure. */

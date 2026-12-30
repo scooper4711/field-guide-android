@@ -6,7 +6,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import io.github.scooper4711.fieldguide.browser.RunProgress
 import io.github.scooper4711.fieldguide.browser.Sourcebooks
@@ -28,12 +27,6 @@ class ReadingService : Service(), CoroutineScope by MainScope() {
     private val books: Sourcebooks by lazy { (application as FieldGuideApplication).sourcebooks }
     private val notifications by lazy { ReadingNotification(this) }
     private var watching: Job? = null
-
-    /** Keeps the processor going with the screen off, which the service alone doesn't. */
-    private val awake by lazy {
-        getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FieldGuide:books").apply { setReferenceCounted(false) }
-    }
 
     override fun onBind(intent: Intent?) = null
 
@@ -57,10 +50,7 @@ class ReadingService : Service(), CoroutineScope by MainScope() {
         stopSelf()
     }
 
-    override fun onDestroy() {
-        if (awake.isHeld) awake.release()
-        cancel()
-    }
+    override fun onDestroy() = cancel()
 
     private fun comeForward(notification: Notification): Boolean = try {
         ServiceCompat.startForeground(
@@ -76,13 +66,8 @@ class ReadingService : Service(), CoroutineScope by MainScope() {
     private suspend fun watch(startId: Int) {
         val manager = getSystemService(NotificationManager::class.java)
         books.state.map { it.progress }.distinctUntilChanged().conflate().collect { progress ->
-            if (progress == null) {
-                stopSelf(startId)
-            } else {
-                // The time starts anew: a reading that hangs doesn't empty the battery.
-                awake.acquire(AWAKE_MILLIS)
-                manager.notify(ReadingNotification.ID, notifications.of(progress))
-            }
+            if (progress == null) stopSelf(startId)
+            else manager.notify(ReadingNotification.ID, notifications.of(progress))
             delay(BETWEEN_NOTES)
         }
     }
@@ -93,9 +78,6 @@ class ReadingService : Service(), CoroutineScope by MainScope() {
 
         /** Android drops notifications that come faster than a few a second. */
         private const val BETWEEN_NOTES = 500L
-
-        /** Longer than the rules may take for one book, which tell nothing on their way. */
-        private const val AWAKE_MILLIS = 15 * 60_000L
 
         /** Whether Android lets the service start. Android 12 and later refuse while the app isn't on screen. */
         fun start(context: Context): Boolean = try {
