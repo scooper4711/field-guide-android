@@ -27,7 +27,8 @@ class LoreFolderTest {
     private fun LoreFolder.receive(reading: Reading) =
         assertEquals(Opened.Lore(reading), keepReceived(reading.name, ReadingFormat.bytes(reading)))
 
-    private fun files() = folder.list().orEmpty().sorted()
+    /** Without the index, which is `LoreShelfTest`'s. */
+    private fun files() = (folder.list().orEmpty().toList() - "index.json").sorted()
 
     @AfterTest
     fun cleanUp() {

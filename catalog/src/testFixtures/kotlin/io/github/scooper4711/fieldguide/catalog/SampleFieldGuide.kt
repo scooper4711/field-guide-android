@@ -47,7 +47,7 @@ a { color: var(--link); }
     private const val BOOKS = """
 {
   "bestiaries": [{"isNewEdition": true, "title": "Teapot Core"}],
-  "books": [{"title": "Teapot Core", "aliases": [], "supplies": ["creatureLore"]}],
+  "books": [{"title": "Teapot Core", "aliases": [], "supplies": ["deityLore", "creatureLore", "detailsLore"]}],
   "creatures": {},
   "deities": {},
   "samples": [{"game": "pf2e", "book": {"title": "Sample Teapots", "aliases": [], "supplies": ["creatureLore"]}}]

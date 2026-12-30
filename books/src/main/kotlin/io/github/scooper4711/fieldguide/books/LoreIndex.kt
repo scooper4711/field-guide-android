@@ -21,14 +21,42 @@ internal data class FileContents(
 }
 
 /**
- * What every reading has lore for, by file name, so that a page opens only the books that have something for it. It is
- * made from the readings and can always be made again, so nothing that goes wrong with this file is an error.
+ * What every reading has lore for, by file name, so that a page opens only the books that have something for it. An
+ * entry is made while its reading is in memory anyway; made for a page, it would keep that page waiting. It can always
+ * be made again from the readings, so nothing that goes wrong with this file is an error.
  */
 internal class LoreIndex(private val file: File) {
     @Serializable
     private class Record(val version: Int, val files: Map<String, FileContents>)
 
-    fun load(): Map<String, FileContents> = try {
+    private val files by lazy { load().toMutableMap() }
+
+    @Synchronized
+    operator fun get(name: ReadingName): FileContents? = files[name.fileName]
+
+    /** Whether it knows each of `sizes`, and nothing else. */
+    @Synchronized
+    fun fits(sizes: Map<ReadingName, Long>): Boolean =
+        files.mapValues { it.value.size } == sizes.mapKeys { it.key.fileName }
+
+    /** Takes in what `name` holds. Only the readings in `kept` stay. */
+    @Synchronized
+    fun add(name: ReadingName, contents: FileContents, kept: Collection<ReadingName>) {
+        files[name.fileName] = contents
+        files.keys.retainAll(kept.map { it.fileName }.toSet())
+        save()
+    }
+
+    @Synchronized
+    fun replace(contents: Map<ReadingName, FileContents>) {
+        val fitting = contents.mapKeys { it.key.fileName }
+        if (files == fitting) return
+        files.clear()
+        files.putAll(fitting)
+        save()
+    }
+
+    private fun load(): Map<String, FileContents> = try {
         val record = json.decodeFromString(Record.serializer(), file.readText())
         if (record.version == VERSION) record.files else emptyMap()
     } catch (_: IOException) {
@@ -37,7 +65,7 @@ internal class LoreIndex(private val file: File) {
         emptyMap()
     }
 
-    fun save(files: Map<String, FileContents>) {
+    private fun save() {
         try {
             AtomicFile.write(file, json.encodeToString(Record.serializer(), Record(VERSION, files)).toByteArray())
         } catch (_: IOException) {

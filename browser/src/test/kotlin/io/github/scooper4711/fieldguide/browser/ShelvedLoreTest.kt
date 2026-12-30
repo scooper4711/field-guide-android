@@ -45,7 +45,7 @@ class ShelvedLoreTest {
     fun everyTextOfAReadingIsShownAsTextNeverAsHtml() {
         // A reading can come from another device, so its words are a stranger's.
         keep(hostile)
-        val lore = ShelvedLore(::shelf)
+        val lore = ShelvedLore(::fail, ::shelf)
         val shown = listOf(
             lore.adding(ember).bookLore to listOf("stat", "prose", "opening", "boon", "effect"),
             lore.adding(wyvern).bookLore to listOf("own", "family", "kin"),
@@ -61,7 +61,7 @@ class ShelvedLoreTest {
     @Test
     fun anotherEntrysPageStaysAsItIs() {
         keep(hostile)
-        val lore = ShelvedLore(::shelf)
+        val lore = ShelvedLore(::fail, ::shelf)
         val others = listOf(
             page(SampleEntries.EMBER, "Ember", EntryCategory.SPELLS),
             page("trait:fire", "Wyvern", category = null),
@@ -73,22 +73,36 @@ class ShelvedLoreTest {
     }
 
     @Test
-    fun aListThatCannotBeReadLeavesThePagesAsTheyAre() {
-        for (failure in listOf(IOException("no list"), IllegalArgumentException("not a list"))) {
+    fun withoutAShelfThePagesStayAsTheyAreAndItIsSaidOnce() {
+        for (failure in listOf(IOException(), IllegalArgumentException(), IllegalStateException())) {
             var opened = 0
-            val lore = ShelvedLore {
+            val reported = mutableListOf<String>()
+            val lore = ShelvedLore(reported::add) {
                 opened += 1
                 throw failure
             }
             repeat(2) { assertSame(ember, lore.adding(ember)) }
             assertEquals(1, opened)
+            assertEquals(listOf(failure.traceWithoutMessages()), reported)
         }
+    }
+
+    @Test
+    fun aShelfThatFailsCostsThePageItsLoreAndNothingElse() {
+        val sources = object : AbstractMap<String, LoreSources>() {
+            override val entries: Set<Map.Entry<String, LoreSources>> get() = error("A. Player")
+        }
+        val reported = mutableListOf<String>()
+        val lore = ShelvedLore(reported::add) { LoreShelf(LoreFolder(folder), SourcebookList(deities = sources)) }
+        assertSame(ember, lore.adding(ember))
+        assertContains(reported.single(), "IllegalStateException")
+        assertFalse("Player" in reported.single())
     }
 
     @Test
     fun theShelfIsOpenedForTheFirstPageOnly() {
         var opened = 0
-        val lore = ShelvedLore {
+        val lore = ShelvedLore(::fail) {
             opened += 1
             shelf()
         }
@@ -103,6 +117,8 @@ class ShelvedLoreTest {
         val text = root.toPath().resolve("Sources/SourcebookLore/Resources/sourcebooks.json").readText()
         assertEquals(listOf("Teapot Core", "Sample Teapots"), SourcebookList.parse(text).books.map { it.title })
     }
+
+    private fun fail(trace: String): Unit = throw AssertionError("Nothing should fail here: $trace")
 
     private fun shelf(): LoreShelf {
         val sources = LoreSources(stats = TITLE, prose = TITLE, intercession = TITLE)
