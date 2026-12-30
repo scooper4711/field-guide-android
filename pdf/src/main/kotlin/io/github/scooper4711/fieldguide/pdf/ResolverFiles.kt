@@ -26,9 +26,14 @@ class ResolverFiles(private val resolver: ContentResolver) : PickedFiles<ParcelF
 /** What the answer to a question for a file's size and date says, in whatever order the other app gave them. */
 internal fun factsIn(answer: Cursor): FileFacts {
     if (!answer.moveToFirst()) throw IOException("asking for a picked file: it is gone")
+    return factsOf(answer)
+}
+
+/** The facts in an answer's present row. A file in a listing and the same one asked for alone must give the same. */
+internal fun factsOf(row: Cursor): FileFacts {
     fun number(name: String): Long {
-        val column = answer.getColumnIndex(name)
-        return if (column < 0 || answer.isNull(column)) 0 else answer.getLong(column)
+        val column = row.getColumnIndex(name)
+        return if (column < 0 || row.isNull(column)) 0 else row.getLong(column)
     }
     return FileFacts(size = number(Document.COLUMN_SIZE), modified = number(Document.COLUMN_LAST_MODIFIED))
 }

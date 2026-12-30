@@ -1,0 +1,83 @@
+package io.github.scooper4711.fieldguide.pdf
+
+import android.content.ContentResolver
+import android.content.Intent
+import android.database.Cursor
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import io.github.scooper4711.fieldguide.books.BookFile
+import java.io.IOException
+
+/** The folder the user chose, as Android's file picker gave it, through the app that has it. */
+class ResolverFolders(private val resolver: ContentResolver) {
+    /** Every PDF in the folder and in those below it. */
+    @Throws(IOException::class)
+    fun pdfs(address: String): List<BookFile> {
+        val (tree, root) = provided { Uri.parse(address).let { it to DocumentsContract.getTreeDocumentId(it)!! } }
+        return FolderWalk(Tree(tree)).pdfs(root, name(address).orEmpty())
+    }
+
+    /** The folder's name, or null when the other app doesn't tell it. */
+    fun name(address: String): String? = try {
+        provided {
+            val tree = Uri.parse(address)
+            val folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+            resolver.query(folder, columns, null, null, null)?.use { listedIn(it, most = 1) }
+        }.firstOrNull()?.name?.takeIf { it.isNotEmpty() }
+    } catch (_: IOException) {
+        null
+    }
+
+    /** Gives back the permission to read the folder. One that is gone already is no failure. */
+    fun letGo(address: String) {
+        try {
+            provided {
+                val permission = Intent.FLAG_GRANT_READ_URI_PERMISSION
+                resolver.releasePersistableUriPermission(Uri.parse(address), permission)
+            }
+        } catch (_: IOException) {
+            // Then there is nothing to give back.
+        }
+    }
+
+    private inner class Tree(private val tree: Uri) : FolderListing {
+        override fun children(folder: String, most: Int): List<Listed> = provided {
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder)
+            resolver.query(children, columns, null, null, null)?.use { listedIn(it, most) }
+        }
+
+        override fun address(id: String): String = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
+    }
+
+    private companion object {
+        val columns = arrayOf(
+            Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE,
+            Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED,
+        )
+    }
+}
+
+/** What the first `most` rows of the answer to a question for files and folders say. */
+internal fun listedIn(answer: Cursor, most: Int): List<Listed> = buildList {
+    while (size < most && answer.moveToNext()) add(listed(answer))
+}
+
+/** One without an ID can't be asked for, so it is neither a folder nor a PDF. It counts all the same. */
+private fun listed(row: Cursor): Listed {
+    val id = row.text(Document.COLUMN_DOCUMENT_ID)
+    val name = row.text(Document.COLUMN_DISPLAY_NAME).orEmpty()
+    val kind = if (id == null) Listed.Kind.OTHER else kindOf(name, row.text(Document.COLUMN_MIME_TYPE))
+    return Listed(id.orEmpty(), name, kind, factsOf(row))
+}
+
+private fun kindOf(name: String, type: String?) = when {
+    type == Document.MIME_TYPE_DIR -> Listed.Kind.FOLDER
+    type == "application/pdf" || name.endsWith(".pdf", ignoreCase = true) -> Listed.Kind.PDF
+    else -> Listed.Kind.OTHER
+}
+
+private fun Cursor.text(name: String): String? {
+    val column = getColumnIndex(name)
+    return if (column < 0) null else getString(column)
+}
