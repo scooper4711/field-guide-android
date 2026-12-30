@@ -10,11 +10,11 @@ PACKAGE := io.github.scooper4711.fieldguide
 
 .PHONY: test check limits hooks app release install run try stop emulator avd clean
 
-test: ## The unit tests of the catalog, the browser, the skins, the lore, the books and the PDF reader, on this Mac (no emulator)
-	./gradlew :catalog:test :browser:test :skins:test :lore:test :books:test :pdf:testDebugUnitTest :kit-skins:test
+test: ## The unit tests of the catalog, the browser, the skins, the lore, the books, the sync and the PDF reader, on this Mac (no emulator)
+	./gradlew :catalog:test :browser:test :skins:test :lore:test :books:test :sync:test :pdf:testDebugUnitTest :kit-skins:test
 
 check: ## What CI runs: tests, coverage, code limits, Lint and a build with the sample catalog (no Field Guide import)
-	./gradlew :catalog:check :browser:check :skins:check :lore:check :books:check :pdf:check :kit-skins:test :app:codeLimits :app:lintDebug \
+	./gradlew :catalog:check :browser:check :skins:check :lore:check :books:check :sync:check :pdf:check :kit-skins:test :app:codeLimits :app:lintDebug \
 		:app:assembleDebug :app:assembleRelease -PfieldGuide=sample
 
 limits: ## The code limits (the Swift repos' SwiftLint limits) of every module, as the pre-commit hook runs them
