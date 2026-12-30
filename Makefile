@@ -14,6 +14,7 @@ test: ## The unit tests of the catalog, the browser, the skins, the lore, the bo
 	./gradlew :catalog:test :browser:test :skins:test :lore:test :books:test :sync:test :pdf:testDebugUnitTest :kit-skins:test
 
 check: ## What CI runs: tests, coverage, code limits, Lint and a build with the sample catalog (no Field Guide import)
+	scripts/test-fetch-book-list.sh
 	./gradlew :catalog:check :browser:check :skins:check :lore:check :books:check :sync:check :pdf:check :kit-skins:test :app:codeLimits :app:lintDebug \
 		:app:assembleDebug :app:assembleRelease -PfieldGuide=sample
 
