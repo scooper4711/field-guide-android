@@ -19,6 +19,8 @@ What goes through the pipe is never stored.
 
 **`BookOpener.kt`, `ReaderService.kt` and `DescriptorFile.kt` hold only calls into Android,** which no test on the JDK can make. So they are outside the coverage gate, and `BookOpenerTest` runs them on an emulator: a change to one of them says in its pull request which run it had. Whatever decides something goes into another file, where the JDK tests it.
 
+**`PickedBooks` is what a run through the user's books asks** (`BookPages` in [`books`](../books/README.md)). It finds each PDF by the address Android's file picker gave, and turns the reader's verdict into the run's answer. `ResolverFiles` opens the files. They belong to another app, so whatever that app fails to give is an `IOException`. This module uses nothing else of `books`.
+
 ## What can come of a book
 
 | Verdict | When | Is it about the book? |

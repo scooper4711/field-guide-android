@@ -29,5 +29,8 @@ enum class Verdict {
  * given.
  *
  * @property modified when the PDF was last changed, by its own word, or null when it doesn't say or can't be right
+ * @property needed with [Verdict.NO_ROOM], how many bytes have to be free
  */
-class Reading(val verdict: Verdict, val pages: List<TextPage> = emptyList(), val modified: Instant? = null)
+class Reading(
+    val verdict: Verdict, val pages: List<TextPage> = emptyList(), val modified: Instant? = null, val needed: Long = 0,
+)

@@ -38,6 +38,8 @@ android {
 
 dependencies {
     api(project(":lore"))
+    // Only for what `BookPages` asks: see pdf/README.md.
+    api(project(":books"))
     implementation(libs.pdfbox.android) {
         // Only certificate-encrypted PDFs need it, and those are reported as protected.
         exclude(group = "org.bouncycastle")
