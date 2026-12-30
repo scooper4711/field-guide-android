@@ -15,6 +15,9 @@ sealed interface RunMessage {
     /** The device couldn't write the lore. */
     data object NotSaved : RunMessage
 
+    /** The folder with the books can't be opened anymore. */
+    data object FolderGone : RunMessage
+
     companion object {
         /** Null when the rows say it all: no book gave lore, but some were tried, or the user canceled. */
         fun of(result: RunResult): RunMessage? {
