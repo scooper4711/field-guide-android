@@ -105,6 +105,7 @@
         <item quantity="other">No lore found in %1$d new books. The list below says why.</item>
     </plurals>
     <string name="run_nothing_new">No new sourcebooks found.</string>
+    <string name="run_time_up">Android stopped the reading because it took hours. The books already read are kept. To go on, tap Check Again or add the PDFs again.</string>
     <string name="run_not_saved">The lore couldn’t be saved. Free some space, then tap Check Again.</string>
 
     <!-- A book: what it may hold, and how it stands. -->

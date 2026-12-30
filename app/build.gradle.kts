@@ -207,7 +207,8 @@ androidComponents {
             manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
             allowed = permissions
         }
-        tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(checked) }
+        // The APK, and the bundle that Google Play takes.
+        tasks.matching { it.name in setOf("assemble$name", "bundle$name") }.configureEach { dependsOn(checked) }
     }
 }
 

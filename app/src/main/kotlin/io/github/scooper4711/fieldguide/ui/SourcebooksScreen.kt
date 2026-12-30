@@ -1,6 +1,8 @@
 package io.github.scooper4711.fieldguide.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,11 +15,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -101,17 +102,16 @@ private fun LazyListScope.bookRows(
     items(rows, key = { it.book.title }) { SourcebookItem(it, model::tryAgain) }
 }
 
+/** Chips and not one row of buttons, which breaks its words when the text is large. */
 @Composable
 private fun FilterChoice(chosen: SourcebookFilter, onChoose: (SourcebookFilter) -> Unit) {
     val titles = listOf(R.string.books_all, R.string.books_processed, R.string.books_not_processed)
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        SourcebookFilter.entries.zip(titles).forEachIndexed { index, (filter, title) ->
-            SegmentedButton(
-                selected = filter == chosen,
-                onClick = { onChoose(filter) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = titles.size),
-                icon = {},
-            ) { Text(stringResource(title)) }
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).selectableGroup(),
+        Arrangement.spacedBy(8.dp),
+    ) {
+        SourcebookFilter.entries.zip(titles).forEach { (filter, title) ->
+            FilterChip(filter == chosen, { onChoose(filter) }, { Text(stringResource(title)) })
         }
     }
 }

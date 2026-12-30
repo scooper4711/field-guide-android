@@ -156,6 +156,20 @@ class SourcebooksTest {
     }
 
     @Test
+    fun aReadingThatAndroidEndsSaysSoUntilTheNextOne() {
+        books.stopForTime()
+        assertNull(shown.message)
+        made.reading[kettle.name] = {
+            books.stopForTime()
+            PagesRead.Failed
+        }
+        readFolder()
+        assertEquals(null to RunMessage.TimeUp, shown.progress to shown.message)
+        books.checkAgain()
+        assertNull(shown.message)
+    }
+
+    @Test
     fun removingTheLoreWaitsUntilNothingIsRead() {
         made.reading[kettle.name] = {
             books.removeLore()

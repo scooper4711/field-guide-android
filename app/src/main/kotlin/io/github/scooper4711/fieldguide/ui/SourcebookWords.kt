@@ -30,6 +30,7 @@ fun RunMessage.text(): String = when (this) {
     is RunMessage.Processed -> pluralStringResource(R.plurals.run_processed, count, count)
     is RunMessage.WithoutLore -> pluralStringResource(R.plurals.run_without_lore, count, count)
     RunMessage.NothingNew -> stringResource(R.string.run_nothing_new)
+    RunMessage.TimeUp -> stringResource(R.string.run_time_up)
     RunMessage.NotSaved -> stringResource(R.string.run_not_saved)
     RunMessage.FolderGone -> stringResource(R.string.books_folder_gone)
 }

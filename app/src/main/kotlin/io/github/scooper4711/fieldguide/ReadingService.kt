@@ -33,11 +33,12 @@ class ReadingService : Service(), CoroutineScope by MainScope() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Always, and before anything else: Android ends an app whose service starts without it. The books may be
         // done by now, when there was nothing to read.
-        if (!comeForward(notifications.of(books.state.value.progress))) {
+        val isForward = comeForward(notifications.of(books.state.value.progress))
+        if (intent?.action == CANCEL) books.cancel()
+        if (!isForward) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (intent?.action == CANCEL) books.cancel()
         watching?.cancel()
         watching = launch { watch(startId) }
         // One that Android brought back later would have nothing to show.
@@ -46,7 +47,7 @@ class ReadingService : Service(), CoroutineScope by MainScope() {
 
     /** Android's time for a service that reads files is up. It gives a few seconds, so nothing is waited for. */
     override fun onTimeout(startId: Int, fgsType: Int) {
-        books.cancel()
+        books.stopForTime()
         stopSelf()
     }
 

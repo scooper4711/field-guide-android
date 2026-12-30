@@ -18,6 +18,9 @@ sealed interface RunMessage {
     /** The device couldn't write the lore. */
     data object NotSaved : RunMessage
 
+    /** Android ended the reading: it gives an app that isn't on screen only some hours for this. */
+    data object TimeUp : RunMessage
+
     /** The folder with the books can't be opened anymore. */
     data object FolderGone : RunMessage
 

@@ -20,7 +20,10 @@ object BookListCheck {
 
     private fun problems(list: SourcebookList): List<String> {
         val supplied = list.books.filterNot { list.isSample(it.title) }.flatMap { it.supplies }.toSet()
-        return (Sourcebook.Supply.entries - supplied).map { "No book on the list supplies $it" }
+        val titles = list.books.groupingBy { it.title }.eachCount()
+        // The app tells books apart by their titles, on the screen and in what it keeps.
+        return (Sourcebook.Supply.entries - supplied).map { "No book on the list supplies $it" } +
+            titles.filterValues { it > 1 }.keys.map { "More than one book on the list is called $it" }
     }
 }
 
