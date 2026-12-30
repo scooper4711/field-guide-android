@@ -55,6 +55,8 @@ Every reading is opened as if a stranger had written it: limits on its size, pac
 
 `BookRun` reads the user's PDFs one after another, on its caller's thread. `BookPlan` says which: of a folder, the largest PDF of each book that its name says it is, unless it was answered already. What opens a PDF is behind `BookPages`, so nothing here knows Android or the PDF library.
 
+`BookStanding` says for the screen how each book of the list stands, by the same rules and without opening a PDF.
+
 A try is noted before a book's pages are asked for, since a book can bring down the whole app. Every end that isn't a failure takes it away. One that failed once comes last in the next run; one that failed twice is read only when the user asks for it.
 
 | How a book's turn ends | Remembered | Read again |

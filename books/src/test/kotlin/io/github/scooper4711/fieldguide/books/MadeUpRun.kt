@@ -29,6 +29,8 @@ class MadeUpRun(val folder: File) : BookPages {
     private var current = ""
     lateinit var run: BookRun
         private set
+    lateinit var asking: Asking
+        private set
 
     init {
         restart()
@@ -45,7 +47,7 @@ class MadeUpRun(val folder: File) : BookPages {
             limits += isUp
             Closeable { }
         }
-        val asking = Asking(MadeUpList.list, LoreSubjects(mapOf(MadeUpList.LAMP to "Lamp")), CATALOG) { _, _ ->
+        asking = Asking(MadeUpList.list, LoreSubjects(mapOf(MadeUpList.LAMP to "Lamp")), CATALOG) { _, _ ->
             done += "rules $current"
             rulesOf[current]?.invoke() ?: gaveLore
         }
