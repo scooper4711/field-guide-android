@@ -57,7 +57,8 @@ jobs:
           umask 077
           printf '%s' "$RELEASE_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.p12"
 
-      # Tests, coverage and Lint ran on the commit's own CI; a release never ships Flat (-PreleaseSkins).
+      # Tests, coverage and Lint ran on the commit's own CI; a release never ships Flat, nor a
+      # catalog without a number (-PreleaseSkins).
       - name: Build the signed release
         env:
           FIELD_GUIDE_KEYSTORE: ${{ runner.temp }}/release.p12

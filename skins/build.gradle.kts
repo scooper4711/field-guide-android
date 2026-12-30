@@ -27,7 +27,8 @@ tasks.register<JavaExec>("checkSkins") {
     if (choice.get() == "sample") dependsOn("sampleSkins")
     classpath = sourceSets["main"].runtimeClasspath
     mainClass = "io.github.scooper4711.fieldguide.skins.FieldGuideSkinsKt"
-    // A release is never Flat: strict whenever the release key is given (as the app reads it), or -PreleaseSkins.
+    // A release is never Flat: strict whenever the release key is given (as the app reads it), or -PreleaseSkins,
+    // which `catalogNumber` in books/build.gradle.kts reads too.
     val isRelease = providers.environmentVariable("FIELD_GUIDE_KEYSTORE").isPresent ||
         providers.gradleProperty("releaseSkins").isPresent
     argumentProviders.add { listOf(folder.get().asFile.path) + if (isRelease) listOf("release") else emptyList() }

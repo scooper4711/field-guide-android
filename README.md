@@ -85,6 +85,8 @@ The workflow builds on GitHub, never on a Mac, with the scripts in `kit/scripts/
 
 - It fetches the catalog bundle that `catalog-bundle.pin` names (the bundle's release tag and its SHA-256) from the
   private repository `field-guide-bundle`, where Field Guide uploads one per import, and checks it before unpacking.
+  **The pin only goes forward:** lore keeps the number of the catalog it was read with, so after a bad bundle pin a
+  newer one, never the one before it.
 - It fetches Field Guide's public list of sourcebooks that `book-list.pin` names (the commit, the file's SHA-256, and
   how many of the entries it names the pinned catalog lacks), and stops when any of them differs. **A new catalog bundle
   is pinned together with the list's number:** when it changes, look at the entries before you write the new one.
