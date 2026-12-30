@@ -61,11 +61,14 @@ flowchart TB
     pdf --> books
     books --> lore
     books --> files["kit-files"]
+    sync --> books
+    sync --> drive["kit-drive"]
+    drive --> http["kit-http"]
     skins --> kitSkins["kit-skins"]
     compose --> kitSkins
 ```
 
-`pdf` stands apart from the app for now: the app shows the lore it has, but has no way yet to read a book ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
+`sync` stands apart from the app: it is tested against a made-up Drive only, and the app has no permission to use the internet. So does `pdf` for now: the app shows the lore it has, but has no way yet to read a book ([#77](https://github.com/scooper4711/field-guide-android/issues/77)).
 
 To make the graph again, run this in the repository's root, and again in `kit/`:
 
@@ -109,6 +112,7 @@ App and window also uses Models, Looks and Books itself: it creates all three.
 | Lore rules | Making a page's lines from its letters, finding creatures' and deities' lore and ancestries' and classes' Details in the lines of a book, and writing it as a page's HTML | Opening a PDF, keeping what was found | `lore` |
 | PDF reader | Opening the user's PDFs in a process of its own, handing their letters to the lore rules, and saying how it went | Finding lore, keeping what was found | `pdf` |
 | Books | Knowing which book a PDF is, asking it for its lore, reading many of them one after another, and keeping what each book gave, a file for each reading, and what this device knows of its PDFs | Opening a PDF, the rules that find lore | `books` |
+| Sync | Which readings of the user's other devices come to this one through their Google Drive, and which go there; when it waits for the user | Speaking to Google: the kit does. What a reading holds | `sync` |
 
 | Subsystem | Owns | Called by | Runs |
 | --- | --- | --- | --- |
@@ -120,6 +124,7 @@ App and window also uses Models, Looks and Books itself: it creates all three.
 | Looks | Nothing | The screens | Main thread |
 | Lore rules | Nothing | Models, Books, PDF reader | Wherever it is called |
 | Books | The readings, `device.json` and `index.json` | Models, for the lore a page shows and for reading the user's books, which no screen asks for yet | A thread of the caller's, never the main one, and a timer's while a book's rules run |
+| Sync | `sync.json` | Nobody yet | A thread of the caller's, never the main one, one thing at a time |
 | PDF reader | Nothing: its scratch file in the cache has no name, and is gone when the book is done | Nobody yet | A thread of the caller's, and one in a process of its own |
 
 ### Models
@@ -215,6 +220,8 @@ A link to a website or a mail address goes to the app the device uses for it.
 - **Only `Catalog` knows the database's tables.**
 - **The lore rules' limits are Field Guide's.** They are never tuned to what another PDF library measures.
 - **Nothing writes to the catalog.** A change to an entry is made in Field Guide's import.
+- **Only `sync` compiles against the kit's Drive.** Models turns the sync off through a function it is given, before it removes lore.
+- **Nothing that happens in Drive removes lore from the device.**
 - **A book's words reach a page only through the lore rules' HTML,** which escapes every one of them: a reading can come from another device, so its words are a stranger's. `ShelvedLoreTest` follows a hostile one from its file to the page.
 - **A page never loads from the network.** Everything it asks for comes from the app's own files, and anything else is refused.
 - **No Paizo text and no Field Guide data in this repository.** The sample catalog's words are made up.
@@ -230,6 +237,7 @@ Nobody but this app reads what it stores. Nothing of it is backed up or moved to
 | The pages' stylesheet, `entry.css` | The app's assets | Field Guide's user interface |
 | The catalog as unpacked | `catalog/` in the no-backup folder, named for its version | App and window |
 | What the user's books gave, once the app can read them | `lore/` in the no-backup folder | Books |
+| This device's note of the sync, once the app has one | `sync.json` beside it | Sync |
 | System, category, Stats or Lore, Painted or Flat | The app's preferences, `choices` | Models; Looks for the last |
 | What was on the screen, for when Android ends the app | Android's saved state, as text | Models |
 

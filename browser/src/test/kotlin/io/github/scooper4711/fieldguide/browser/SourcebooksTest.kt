@@ -1,5 +1,6 @@
 package io.github.scooper4711.fieldguide.browser
 
+import io.github.scooper4711.fieldguide.books.LoreStorageError
 import io.github.scooper4711.fieldguide.books.PagesRead
 import io.github.scooper4711.fieldguide.catalog.CatalogException
 import java.io.IOException
@@ -166,6 +167,29 @@ class SourcebooksTest {
         assertEquals(setOf(BookState.NotProcessed), states().values.toSet())
         assertEquals(changes + 1 to null, books.loreChanges.value to shown.message)
         assertEquals(ChosenFolder("Books", true), shown.folder)
+    }
+
+    /** The other way around, the next sync would bring the lore back. */
+    @Test
+    fun syncIsTurnedOffBeforeTheLoreGoesAndOnlyWhenNothingIsRead() {
+        val held = mutableListOf<Int>()
+        made.turnSyncOff = { held += made.lore.readings().size }
+        made.reading[kettle.name] = {
+            books.removeLore()
+            PagesRead.Failed
+        }
+        readFolder()
+        assertEquals(emptyList(), held)
+        books.removeLore()
+        assertEquals(listOf(1) to 0, held.toList() to made.lore.readings().size)
+    }
+
+    @Test
+    fun theLoreStaysWhenSyncCannotBeTurnedOff() {
+        readFolder()
+        made.turnSyncOff = { throw LoreStorageError("Removing the note", "the disk is full") }
+        books.removeLore()
+        assertEquals(2 to RunMessage.NotSaved, made.lore.readings().size to shown.message)
     }
 
     @Test
