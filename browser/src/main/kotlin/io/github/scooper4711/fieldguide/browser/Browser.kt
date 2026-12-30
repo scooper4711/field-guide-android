@@ -206,6 +206,13 @@ class Browser(private val scope: CoroutineScope, environment: BrowserEnvironment
         mutablePage.value = open.copy(tab = tab, anchor = "", scroll = 0)
     }
 
+    /** Reads the page that shows once more, since lore of the user's books came or went. */
+    fun readAgain() = changePage {
+        val visit = navigator.visits.lastOrNull() ?: return@changePage
+        val entry = reader.page(visit.id)
+        if (entry != null && entry != page.value?.page) show(opened(entry, visit))
+    }
+
     /** Notes how far the page that shows is scrolled, as its view counts it, so Back returns to it there. */
     fun scrolled(to: Int) = navigator.scrolled(to)
 

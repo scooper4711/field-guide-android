@@ -112,13 +112,13 @@ App and window also uses Models, Looks and Books itself: it creates all three.
 | Subsystem | Owns | Called by | Runs |
 | --- | --- | --- | --- |
 | Catalog | Its connection to the database, which it only reads | Models | Off the main thread, one read at a time for each connection |
-| Models | The open entry, the entries left for Back, the searches, the choices | The screens | State on the main thread; reading and filtering off it |
+| Models | The open entry, the entries left for Back, the searches, the choices | The screens | State on the main thread, except that of `Sourcebooks`; reading and filtering off it |
 | App and window | The unpacked catalog | Android | Main thread; unpacking off it |
 | Lists and filters | Nothing | App and window | Main thread |
 | Pages | The web view | App and window | Main thread; a page's files are answered on the web view's own |
 | Looks | Nothing | The screens | Main thread |
 | Lore rules | Nothing | Models, Books, PDF reader | Wherever it is called |
-| Books | The readings, `device.json` and `index.json` | Models, for the lore a page shows; nobody yet to read a book | A thread of the caller's, never the main one, and a timer's while a book's rules run |
+| Books | The readings, `device.json` and `index.json` | Models, for the lore a page shows and for reading the user's books, which no screen asks for yet | A thread of the caller's, never the main one, and a timer's while a book's rules run |
 | PDF reader | Nothing: its scratch file in the cache has no name, and is gone when the book is done | Nobody yet | A thread of the caller's, and one in a process of its own |
 
 ### Models
@@ -152,8 +152,10 @@ flowchart TB
 | `LinkTaps`, `Peeks` | Where a tapped link leads, and the page that shows over the open one |
 | `EntryNavigator` | The entries left, for Back |
 | `CatalogReader` | Opens the catalog, and says why when it can't be read |
+| `Sourcebooks` | The user's books: what is being read, and how each one stands. No screen shows it yet |
 
 - **The newest request wins.** A list, a search or a link that is still being read is stopped when the next one comes. Changes of the open page wait for each other instead, in the order they were asked for.
+- **`Sourcebooks` never runs on the main thread,** except for canceling and its state. One worker at a time reads the books, on a thread of its own, since stopping a run interrupts that thread.
 - **The catalog is opened twice,** so a slow search of the texts never holds up a page.
 
 ## How data moves

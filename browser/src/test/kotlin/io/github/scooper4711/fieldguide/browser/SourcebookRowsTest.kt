@@ -81,6 +81,7 @@ class SourcebookRowsTest {
         assertEquals(BookState.NeedsRoom(310), kettleState(Standing.Unread, Outcome.NoRoom(310)))
         assertEquals(BookState.Unreachable, kettleState(Standing.Failed, Outcome.Unreachable))
         assertEquals(BookState.Parked, kettleState(Standing.Parked, Outcome.Failed))
+        assertEquals(BookState.NotProcessed, kettleState(Standing.Unread, Outcome.Changed))
         assertEquals(BookState.Processed, kettleState(Standing.Answered(Verdict.GaveLore), Outcome.Unreachable))
     }
 
