@@ -30,7 +30,7 @@ internal class BookSession<F : Closeable>(private val scratch: ScratchFiles<F>, 
             if (scratch.hasRoom(room)) {
                 scratch.make(room).use { file -> reader(file).use { pages(it, watch) } }
             } else {
-                Reading(Verdict.NO_ROOM)
+                Reading(Verdict.NO_ROOM, needed = room)
             }
         } catch (_: IOException) {
             Reading(Verdict.NOT_THIS_TIME)

@@ -65,7 +65,8 @@ class BookSessionTest {
     @Test
     fun onlyAFullDiskIsNoRoom() {
         disk.free = roomToRead(100) - 1
-        assertEquals(Verdict.NO_ROOM, read(FakeReader(wholeBook)).verdict)
+        val refused = read(FakeReader(wholeBook))
+        assertEquals(Verdict.NO_ROOM to roomToRead(100), refused.verdict to refused.needed)
         assertEquals(emptyList(), disk.opened)
         disk.free++
         assertEquals(Verdict.READ, read(FakeReader(wholeBook)).verdict)

@@ -58,6 +58,7 @@ flowchart TB
     browser --> catalog
     browser --> books
     pdf --> lore
+    pdf --> books
     books --> lore
     books --> files["kit-files"]
     skins --> kitSkins["kit-skins"]
@@ -206,6 +207,7 @@ A link to a website or a mail address goes to the app the device uses for it.
 ## Rules that hold it together
 
 - **Logic never goes in a composable or in the view model.** It goes in `browser`, where it is tested without a device.
+- **`pdf` answers for the books' files and keeps nothing.** Of `books` it uses only what `BookPages` asks of it, never what keeps the lore or decides what to read.
 - **Only `pdf` knows the PDF library,** and a PDF is only ever opened in its isolated process: see [its README](pdf/README.md).
 - **Nothing of a book's words goes to Android's log,** not even in a failure's message: a user may send that log along with a report.
 - **`catalog`, `browser`, `skins`, `lore` and `books` never import Android's framework,** and use only what Java 8's library has, since the oldest Android we support lacks the rest.
