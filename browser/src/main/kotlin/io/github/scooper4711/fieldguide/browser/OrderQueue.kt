@@ -17,6 +17,10 @@ internal class OrderQueue(private val newRun: () -> BookRun) {
     private var current: BookRun? = null
     private var isWorking = false
 
+    /** Whether nothing waits and nothing is being done. */
+    @get:Synchronized
+    val isIdle get() = !isWorking && waiting.isEmpty()
+
     @Synchronized
     fun add(order: Order) {
         waiting += order

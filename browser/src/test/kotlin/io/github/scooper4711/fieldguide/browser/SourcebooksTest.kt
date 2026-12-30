@@ -105,6 +105,8 @@ class SourcebooksTest {
         assertEquals(BookState.NotProcessed, states()["Teapot Core"])
         assertEquals(null to null, shown.progress to shown.message)
         books.checkAgain()
+        books.removeLore()
+        assertEquals(RunProgress(), shown.progress)
         books.cancel()
         books.work()
         assertEquals(1 to null, made.read.size to shown.progress)
@@ -216,6 +218,7 @@ class SourcebooksTest {
         books.work()
         assertTrue(Thread.interrupted())
         assertEquals(listOf("Teapot Core.pdf"), made.read)
+        assertEquals(BookState.NotProcessed, states()["Teapot Core"])
         assertNull(shown.progress)
     }
 }

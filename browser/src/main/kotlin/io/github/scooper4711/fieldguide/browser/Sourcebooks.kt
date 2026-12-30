@@ -73,7 +73,7 @@ class Sourcebooks(private val tools: BookTools) {
 
     /** Removes the lore of every book. Not while books are read, which would bring some of it back. */
     fun removeLore() {
-        if (state.value.progress != null || !storing(lore::removeAll)) return
+        if (!orders.isIdle || !storing(lore::removeAll)) return
         synchronized(this) { results = emptyList() }
         mutableState.update { it.copy(added = emptyList(), message = null) }
         show()
@@ -86,7 +86,8 @@ class Sourcebooks(private val tools: BookTools) {
     fun work() {
         if (knowledge == null) orders.forget()
         if (!orders.work(::carryOut)) return
-        mutableState.update { it.copy(progress = null) }
+        // An order may have come since, and another worker with it: then the progress is that one's.
+        mutableState.update { if (orders.isIdle) it.copy(progress = null) else it }
         show()
     }
 
