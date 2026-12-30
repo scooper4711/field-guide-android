@@ -20,7 +20,8 @@ cat > "$WORK/bin/curl" <<'CURL'
 #!/usr/bin/env bash
 echo "$*" >> "$CALLS"
 [[ "$STUB" == refuses ]] && { echo "curl: (22) 404" >&2; exit 22; }
-while [[ "$1" != --output ]]; do shift; done
+while [[ $# -gt 0 && "$1" != --output ]]; do shift; done
+[[ $# -ge 2 ]] || { echo "curl was called without --output" >&2; exit 2; }
 cp "$SERVED" "$2"
 CURL
 chmod +x "$WORK/bin/curl"
