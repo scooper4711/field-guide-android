@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 
 /** The lore of the user's books, on every way to a page. */
 class BrowserLoreTest {
@@ -42,6 +43,29 @@ class BrowserLoreTest {
         browser.peek("entry:${SampleEntries.EMBER}")
         settle()
         assertFalse("Ember's lore" in browser.peek.value!!.html)
+    }
+
+    @Test
+    fun aPageThatIsReadAgainShowsTheNewLoreWhereTheReaderWas() {
+        var lore = "Old."
+        browserTest(BrowserSetup(lore = { it.copy(bookLore = "<p>$lore</p>") })) {
+            browser.readAgain()
+            settle()
+            assertEquals(null, pageName)
+            browser.open(SampleEntries.EMBER)
+            settle()
+            browser.showTab(EntryTab.LORE)
+            browser.scrolled(to = 40)
+            val before = browser.page.value
+            browser.readAgain()
+            settle()
+            assertSame(before, browser.page.value, "nothing new to draw")
+            lore = "New."
+            browser.readAgain()
+            settle()
+            assertEquals("<p>New.</p>" to 40, shown to browser.page.value?.scroll)
+            assertFalse(browser.canGoBack.value)
+        }
     }
 
     @Test
