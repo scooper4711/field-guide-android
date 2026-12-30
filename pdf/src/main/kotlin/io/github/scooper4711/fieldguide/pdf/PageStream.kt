@@ -67,18 +67,23 @@ internal class PageReader(
     input: InputStream, private val limits: Limits = Limits(), private val today: Instant = Instant.now(),
 ) {
     /**
-     * More than any book has: a big one is 400 pages, 40,000 lines and some 5 MB. A book beyond them is remembered as
-     * one that can't be read, so raising one of them takes a new `BookAnswer.RULES_VERSION` too, or that book is never
-     * read again.
+     * More than any book we have counted: the largest of thirteen has 70,643 lines and words, and 7 MB. A book beyond
+     * them is remembered as one that can't be read, so raising one of them takes a new `BookAnswer.RULES_VERSION` too,
+     * or that book is never read again.
+     *
+     * `bookLines` and `allBytes` are also what fits in memory. Android 10 promises an app on a phone of 280 to 320 dpi
+     * 80 MB, and the worst books of this size take up to 60 MB there, the rules' work included. That was measured with
+     * nothing beside them, so the other 20 MB are all the app has for itself. With 200,000 lines two of them ran out
+     * of memory, so raising these two takes that measurement again.
      */
     class Limits(
         val pages: Int = 5_000,
         val lines: Int = 5_000,
         val words: Int = 10_000,
-        val bookLines: Int = 200_000,
+        val bookLines: Int = 100_000,
         val runs: Int = 2_000,
         val textBytes: Int = 100_000,
-        val allBytes: Long = 20_000_000,
+        val allBytes: Long = 12_000_000,
     )
 
     private val input = DataInputStream(input.buffered())

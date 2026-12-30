@@ -161,7 +161,7 @@ class WorstBooksTest {
 
     private companion object {
         const val PAGE_LINES = 5_000
-        const val LINES = 200_000
+        const val LINES = 100_000
         const val WORDS = 10_000
         const val MARGIN = 4
         val STOPS = listOf(50L, 200L, 500L, 1_000L, 2_000L, 3_000L)
