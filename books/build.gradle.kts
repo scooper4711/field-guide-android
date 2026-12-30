@@ -29,3 +29,21 @@ tasks.register<JavaExec>("checkBookList") {
     mainClass = "io.github.scooper4711.fieldguide.books.BookListCheckKt"
     argumentProviders.add { listOf(list.get().asFile.path) }
 }
+
+tasks.register<JavaExec>("catalogNumber") {
+    description = "Writes the number that orders the catalog a build ships among the others; a release must have one."
+    // The same choice as above. Only scripts/fetch-bundle.sh writes the tag, so a checkout has none.
+    val choice = providers.gradleProperty("fieldGuide").orElse("../field-guide")
+    val tag = rootProject.layout.projectDirectory.file(
+        choice.map { (if (it == "sample") "catalog/build/sample-field-guide" else it) + "/catalog-bundle.tag" },
+    ).get().asFile
+    val number = layout.buildDirectory.file("catalog-number/catalog.number").get().asFile
+    if (choice.get() == "sample") dependsOn(":catalog:sampleFieldGuide")
+    inputs.files(tag)
+    outputs.file(number)
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass = "io.github.scooper4711.fieldguide.books.CatalogNumberKt"
+    args(tag.path, number.path)
+    // -PreleaseSkins says what a release never ships: Flat, and a catalog without a number.
+    if (providers.gradleProperty("releaseSkins").isPresent) args("release")
+}

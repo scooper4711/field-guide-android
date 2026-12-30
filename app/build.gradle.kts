@@ -8,7 +8,7 @@ plugins {
  * Copies what Field Guide's importer wrote on the Mac (`make import` in the field-guide checkout) into the app's
  * assets: the catalog, its pictures, fonts and licenses, the pages' stylesheet, the list of
  * sourcebooks and the painted skins. None of it is
- * in this repo.
+ * in this repo. The catalog's number comes with it.
  */
 abstract class CatalogAssets : DefaultTask() {
     @get:Internal
@@ -25,6 +25,10 @@ abstract class CatalogAssets : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val bookList: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val number: RegularFileProperty
 
     @get:Internal
     abstract val skins: DirectoryProperty
@@ -52,6 +56,7 @@ abstract class CatalogAssets : DefaultTask() {
             from(generated.dir("Licenses")) { into("licenses") }
             from(stylesheet) { into("style") }
             from(bookList) { into("books") }
+            from(number)
             from(skins) { into("skins") }
         }
         // The app copies the catalog out of its assets once per version of it.
@@ -62,8 +67,8 @@ abstract class CatalogAssets : DefaultTask() {
 /**
  * The Field Guide checkout whose import is shipped: beside this one, or where `-PfieldGuide=<path>` says.
  * `-PfieldGuide=sample` ships the sample catalog instead, which needs no import: CI builds with it.
- * `checkCatalog` in catalog/build.gradle.kts, `checkBookList` in books/build.gradle.kts and `checkSkins` in
- * skins/build.gradle.kts make the same choice: change them together.
+ * `checkCatalog` in catalog/build.gradle.kts, `checkBookList` and `catalogNumber` in books/build.gradle.kts and
+ * `checkSkins` in skins/build.gradle.kts make the same choice: change them together.
  */
 val fieldGuideChoice = providers.gradleProperty("fieldGuide").orElse("../field-guide")
 val shipsSample = fieldGuideChoice.map { it == "sample" }
@@ -82,6 +87,8 @@ val catalogAssets = tasks.register<CatalogAssets>("catalogAssets") {
     dependsOn(":catalog:checkCatalog")
     // Nor with a list of books it can't use.
     dependsOn(":books:checkBookList")
+    // Nor a release from a catalog that no other can be compared with.
+    dependsOn(":books:catalogNumber")
     // Nor with painted skins it can't draw.
     dependsOn(":skins:checkSkins")
     if (shipsSample.get()) dependsOn(":skins:sampleSkins")
@@ -91,6 +98,7 @@ val catalogAssets = tasks.register<CatalogAssets>("catalogAssets") {
     })
     stylesheet = fieldGuide.map { it.file("Sources/FieldGuideUI/Resources/entry.css") }
     bookList = fieldGuide.map { it.file("Sources/SourcebookLore/Resources/sourcebooks.json") }
+    number = rootProject.layout.projectDirectory.file("books/build/catalog-number/catalog.number")
     skins = rootProject.layout.projectDirectory.dir(
         fieldGuideChoice.map { if (it == "sample") "skins/build/sample-skins" else "$it/Generated/SkinArt" },
     )
