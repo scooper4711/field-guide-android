@@ -27,7 +27,7 @@ Asks the user's own books for their lore, keeps what they gave, and chooses whic
 
 ## Which book gives what
 
-`SourcebookList` reads Field Guide's `sourcebooks.json`; the choice is ported from Field Guide's `SourcebookList.swift` and `LoreStore.swift` at commit `fdde4e7d`.
+`SourcebookList` reads Field Guide's `sourcebooks.json`; `checkBookList` stops a build whose list the app can't use. The choice is ported from Field Guide's `SourcebookList.swift` and `LoreStore.swift` at commit `fdde4e7d`.
 
 - **A deity:** the list names a book each for the stat lines, the prose and the divine intercession.
 - **A creature of an adventure:** the lore of the bestiary creature the list names, else its own book's.

@@ -62,8 +62,8 @@ abstract class CatalogAssets : DefaultTask() {
 /**
  * The Field Guide checkout whose import is shipped: beside this one, or where `-PfieldGuide=<path>` says.
  * `-PfieldGuide=sample` ships the sample catalog instead, which needs no import: CI builds with it.
- * `checkCatalog` in catalog/build.gradle.kts and `checkSkins` in skins/build.gradle.kts make the same choice:
- * change them together.
+ * `checkCatalog` in catalog/build.gradle.kts, `checkBookList` in books/build.gradle.kts and `checkSkins` in
+ * skins/build.gradle.kts make the same choice: change them together.
  */
 val fieldGuideChoice = providers.gradleProperty("fieldGuide").orElse("../field-guide")
 val shipsSample = fieldGuideChoice.map { it == "sample" }
@@ -80,6 +80,8 @@ val catalogAssets = tasks.register<CatalogAssets>("catalogAssets") {
     if (shipsSample.get()) dependsOn(":catalog:sampleFieldGuide")
     // No app is built from a catalog with a category or a filter the app doesn't know.
     dependsOn(":catalog:checkCatalog")
+    // Nor with a list of books it can't use.
+    dependsOn(":books:checkBookList")
     // Nor with painted skins it can't draw.
     dependsOn(":skins:checkSkins")
     if (shipsSample.get()) dependsOn(":skins:sampleSkins")

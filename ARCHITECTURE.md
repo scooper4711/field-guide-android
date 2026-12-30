@@ -16,18 +16,18 @@ flowchart TB
     bundle["Catalog, pictures, fonts, licenses"]
     looks["Painted looks"]
     list["Field Guide's list of sourcebooks"]
-    check["The build's two checks"]
+    check["The build's checks"]
     app["Field Guide for Android"]
 
     import --> bundle
     import --> looks
     bundle --> check
-    list --> app
+    list --> check
     looks --> check
     check --> app
 ```
 
-The checks are `checkCatalog` and `checkSkins`. They stop a build whose data has a category, a filter or a look that this app doesn't know, which it would otherwise leave out without a word. Without Field Guide's data, the app is built with a small made-up catalog.
+The checks are `checkCatalog`, `checkSkins` and `checkBookList`. They stop a build whose data has a category, a filter or a look that this app doesn't know, or a list of books it can't use, which it would otherwise leave out without a word. Without Field Guide's data, the app is built with a small made-up catalog.
 
 What the app talks to while it runs. **An arrow means "asks".**
 
