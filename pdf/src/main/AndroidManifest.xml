@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- As the app has it: no backup, and nothing goes over a network. -->
+    <!-- By itself nothing of this module's is backed up, and nothing goes over a network. The app says what is. -->
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="false">

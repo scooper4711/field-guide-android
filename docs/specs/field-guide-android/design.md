@@ -104,7 +104,7 @@ flowchart LR
 - Links are caught in `shouldOverrideUrlLoading` and handed to the browser: `entry:` and `trait:` links open in the
   app, web and mail links in the app the device uses for them, and a link of any other kind does nothing.
 - The web view's own usage statistics are switched off in the manifest (`WebView.MetricsOptOut`), so the privacy
-  policy's "nothing is sent to anyone" is something the app enforces.
+  policy's "nothing you do in the app is sent to the developer" is something the app enforces.
 - JavaScript is on for the pages' own scripts only: a page's picture removes itself when its file is missing.
 
 ## Layout

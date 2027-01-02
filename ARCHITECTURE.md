@@ -270,7 +270,7 @@ The service reads nothing itself. So when Android refuses it, or ends it after i
 
 ## What is stored where
 
-Nobody but this app reads what it stores. Nothing of it is backed up or moved to a new device.
+Nobody but this app reads what it stores. Only the preferences are in Android's backup and move to a new device; `BackupRulesTest` holds the rules to that.
 
 | What | Where | Owner |
 | --- | --- | --- |

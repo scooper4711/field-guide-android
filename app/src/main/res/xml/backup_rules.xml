@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The same as data_extraction_rules.xml, for Android 11 and earlier: nothing is backed up. -->
+<!-- The same as data_extraction_rules.xml, for Android 11 and earlier. What isn't included is left out: the lore, the
+     list of books that were read, the permission to read a folder, and the note of a sync. -->
 <full-backup-content>
-    <exclude domain="root" path="." />
-    <exclude domain="file" path="." />
-    <exclude domain="database" path="." />
-    <exclude domain="sharedpref" path="." />
-    <exclude domain="external" path="." />
+    <include domain="sharedpref" path="choices.xml" />
 </full-backup-content>

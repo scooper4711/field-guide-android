@@ -3,13 +3,14 @@
 Effective January 2, 2027. This policy covers Field Guide for Android phones and tablets.
 
 **Field Guide collects no data.** It has no account, no analytics, no advertising, no tracking and no
-third-party code that reports anything. Nothing you do in the app is sent to the developer or anyone else.
+third-party code that reports anything. Nothing you do in the app is sent to the developer.
 
 ## What stays on your device
 
 - **The compendium** ships inside the app and is read offline.
-- **Your settings**, such as the game system and category you last chose, are saved on your device. They are left
-  out of Android's backup and of the transfer to a new device.
+- **Your settings**, such as the game system and category you last chose, are saved on your device. If Android's
+  backup is on, they are part of it, and of a move to a new device: Android keeps that backup in your own Google
+  Account, under Google's privacy policy. Nothing else of Field Guide's is in the backup.
 - **Books you add** are read on your device. You choose the folder or the files in Android's file picker, for
   example the books Scrollkeeper downloaded, and Field Guide can read only what you chose. It keeps the lore it
   finds in them (write-ups of creatures and deities, and details of ancestries and classes), which books it has
@@ -19,7 +20,7 @@ third-party code that reports anything. Nothing you do in the app is sent to the
 - **Stop Reading This Folder** gives Android's permission back. The lore already found stays until you choose
   Remove Lore from Books.
 
-Uninstalling the app deletes all of this.
+Uninstalling the app deletes all of this from your device.
 
 ## Network
 

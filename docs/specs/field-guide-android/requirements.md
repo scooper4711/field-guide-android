@@ -43,6 +43,7 @@ on Android, and what Android adds.
 - A2.5 About has a link to the developer's Ko-fi page, with the note that the app is free and has no purchases.
 - A2.6 What the user last chose (system, category, style, a creature's tab) is kept on the device. What is on screen
   (search text, filters, the open entry) survives the system closing the app in the background.
+  Only the choices are in Android's own backup, when it is on, and move to a new device with it.
 - A2.7 The filters (R4.3) open in a sheet from the foot of the screen on a tablet too, not in a popover. The sheet
   opens whole, so a field in it and the values it suggests stay above the keyboard. A tap on a chosen value's chip
   removes it.

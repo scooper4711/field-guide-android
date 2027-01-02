@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nothing the app keeps leaves the device: no cloud backup and no transfer to a new device. -->
+<!-- Only what the user last chose leaves the device (DeviceChoiceStore), in a backup or for a new device. What isn't
+     included is left out: the lore, the list of books that were read, the permission to read a folder, and the note of
+     a sync. -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+        <include domain="sharedpref" path="choices.xml" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+        <include domain="sharedpref" path="choices.xml" />
     </device-transfer>
 </data-extraction-rules>
