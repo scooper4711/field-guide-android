@@ -113,6 +113,39 @@ class SwitchTest {
         assertEquals(SyncEnd.Done(SyncReport(sent = 1)), tablet.sync.turnOn())
     }
 
+    /** Another account is chosen just before the device's next call of that kind. */
+    private fun MadeUpDevice.changeAccountBefore(call: String) {
+        drive.otherTokens["other"] = "2002"
+        folder = { real ->
+            object : DriveFolder by real {
+                override suspend fun add(name: String, bytes: ByteArray) = changed("add").add(name, bytes)
+                override suspend fun remove(file: DriveFile) = changed("remove").remove(file)
+
+                private fun changed(now: String) = real.also { if (now == call) token = "other" }
+            }
+        }
+    }
+
+    @Test
+    fun anAccountThatChangesInTheMiddleOfASyncPausesAtOnce() = runTest {
+        sharedTeapot()
+        val before = drive.names
+        tablet.lore.keepOwn(MadeUpDevice.reading("Second Book"))
+        tablet.changeAccountBefore("add")
+        repeat(2) { assertEquals(SyncEnd.Paused(Pause.OtherAccount), tablet.sync.sync()) }
+        assertEquals(before, drive.names)
+        assertEquals(2, tablet.lore.readings().size)
+    }
+
+    @Test
+    fun anAccountThatChangesInTheMiddleOfARemovalIsSaidAtOnce() = runTest {
+        sharedTeapot()
+        val before = drive.names
+        tablet.changeAccountBefore("remove")
+        assertEquals(SyncEnd.Removed(Removal.OtherAccount), tablet.sync.removeFromDrive())
+        assertEquals(before to SyncStanding.Off, drive.names to tablet.sync.standing())
+    }
+
     @Test
     fun removingFromDriveTurnsSyncOffAndTheOtherDevicePauses() = runTest {
         sharedTeapot()

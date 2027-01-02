@@ -36,6 +36,10 @@ jobs:
       - name: Check the Gradle wrapper
         run: scripts/check-gradle-wrapper.sh
 
+      # With a stand-in for curl: nothing is downloaded here.
+      - name: Test the book list's fetch script
+        run: scripts/test-fetch-book-list.sh
+
       # The kit's skins are built with this build's versions of Kotlin and its libraries, so their tests run here
       # too; their coverage gate is the kit's own business.
       - name: Test the catalog, the browser, the skins, the lore, the books, the sync and the PDF reader, with coverage and code limits, and the kit's skins

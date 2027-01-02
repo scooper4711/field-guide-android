@@ -11,6 +11,7 @@ import io.github.scooper4711.fieldguide.lore.CreatureLore
 import io.github.scooper4711.tabletopkit.drive.DriveFile
 import io.github.scooper4711.tabletopkit.drive.DriveFolder
 import io.github.scooper4711.tabletopkit.drive.DriveList
+import io.github.scooper4711.tabletopkit.drive.DriveTokens
 import io.github.scooper4711.tabletopkit.drive.MadeUpDrive
 import java.io.File
 import java.nio.file.Files
@@ -27,6 +28,9 @@ class MadeUpDevice(private val drive: MadeUpDrive) {
 
     /** What the app gets to work with instead of the plain folder, and how often it asked for one. */
     var folder: (DriveFolder) -> DriveFolder = { it }
+
+    /** What lets it into the Drive: set to another account's while a sync runs, it is as if the user had chosen one. */
+    var token = "sample-token"
     var foldersMade = 0
 
     /** The app as it is after a start. */
@@ -43,9 +47,14 @@ class MadeUpDevice(private val drive: MadeUpDrive) {
     private fun started() = LoreSync(
         SyncTools(lore, note, version, { NOW }) {
             foldersMade += 1
-            folder(SlowFolder(drive.folder()))
+            folder(SlowFolder(drive.folder(Tokens())))
         },
     )
+
+    private inner class Tokens : DriveTokens {
+        override suspend fun current(): String = token
+        override suspend fun replacing(refused: String): String = token
+    }
 
     companion object {
         val NOW: Instant = Instant.parse("2026-12-30T07:00:00Z")
