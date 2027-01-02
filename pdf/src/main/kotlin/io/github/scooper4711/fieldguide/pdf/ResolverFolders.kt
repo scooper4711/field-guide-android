@@ -9,24 +9,28 @@ import android.provider.DocumentsContract.Document
 import io.github.scooper4711.fieldguide.books.BookFile
 import java.io.IOException
 
-/** The folder the user chose, as Android's file picker gave it, through the app that has it. */
+/** The folder and the PDFs the user chose, as Android's file picker gave them, through the app that has them. */
 class ResolverFolders(private val resolver: ContentResolver) {
     /** Every PDF in the folder and in those below it. */
     @Throws(IOException::class)
     fun pdfs(address: String): List<BookFile> {
-        val (tree, root) = provided { Uri.parse(address).let { it to DocumentsContract.getTreeDocumentId(it)!! } }
-        return FolderWalk(Tree(tree)).pdfs(root, name(address).orEmpty())
+        val tree = provided { Uri.parse(address) }
+        val folder = folderIn(root(tree))
+        return FolderWalk(Tree(tree)).pdfs(folder.id, folder.name)
     }
 
     /** The folder's name, or null when the other app doesn't tell it. */
     fun name(address: String): String? = try {
-        provided {
-            val tree = Uri.parse(address)
-            val folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            resolver.query(folder, columns, null, null, null)?.use { listedIn(it, most = 1) }
-        }.firstOrNull()?.name?.takeIf { it.isNotEmpty() }
+        root(provided { Uri.parse(address) }).firstOrNull()?.name?.takeIf { it.isNotEmpty() }
     } catch (_: IOException) {
         null
+    }
+
+    /** A PDF the user picked by itself. */
+    @Throws(IOException::class)
+    fun file(address: String): BookFile {
+        val listed = provided { resolver.query(Uri.parse(address), columns, null, null, null)?.use { listedIn(it, 1) } }
+        return pickedIn(listed, address)
     }
 
     /** Gives back the permission to read the folder. One that is gone already is no failure. */
@@ -39,6 +43,12 @@ class ResolverFolders(private val resolver: ContentResolver) {
         } catch (_: IOException) {
             // Then there is nothing to give back.
         }
+    }
+
+    /** What the other app says of the chosen folder itself. */
+    private fun root(tree: Uri): List<Listed> = provided {
+        val folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        resolver.query(folder, columns, null, null, null)?.use { listedIn(it, most = 1) }
     }
 
     private inner class Tree(private val tree: Uri) : FolderListing {
@@ -57,6 +67,19 @@ class ResolverFolders(private val resolver: ContentResolver) {
         )
     }
 }
+
+/** The PDF the user picked, in what is said of it. */
+internal fun pickedIn(answer: List<Listed>, address: String): BookFile {
+    val file = answer.firstOrNull() ?: throw IOException("asking for a picked PDF: it is gone")
+    return BookFile(address, file.name, size = file.facts.size, modified = file.facts.modified)
+}
+
+/**
+ * The chosen folder in what is said of it. One that was deleted has to be told from an empty one: Android 10's own
+ * storage lists nothing for both, but says of the deleted one that it is a file.
+ */
+internal fun folderIn(answer: List<Listed>): Listed = answer.firstOrNull { it.kind == Listed.Kind.FOLDER }
+    ?: throw IOException("listing a chosen folder: it is gone")
 
 /** What the first `most` rows of the answer to a question for files and folders say. */
 internal fun listedIn(answer: Cursor, most: Int): List<Listed> = buildList {

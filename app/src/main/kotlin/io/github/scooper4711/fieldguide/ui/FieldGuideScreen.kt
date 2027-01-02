@@ -18,6 +18,7 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.scooper4711.fieldguide.CatalogViewModel
 import io.github.scooper4711.tabletopkit.skins.SkinSlot
@@ -30,7 +31,7 @@ import io.github.scooper4711.tabletopkit.skins.compose.skinFace
 
 @Composable
 fun FieldGuideScreen(holder: CatalogViewModel = viewModel()) {
-    val model = rememberScreenModel(holder.browser)
+    val model = rememberScreenModel(holder.browser, holder.sourcebooks)
     val system = model.browse.system
     val moreContrast = asksForMoreContrast()
     val skin = remember(holder.style, system, moreContrast) {
@@ -68,12 +69,14 @@ fun Background(skin: Skin, content: @Composable () -> Unit) {
 
 /** Dark icons in the system's bars over a light background, light ones over a dark; null follows the device. */
 @Composable
-private fun SystemBarIcons(isLight: Boolean?) {
+fun SystemBarIcons(isLight: Boolean?) {
     val view = LocalView.current
     val isDeviceLight = !isSystemInDarkTheme()
     if (view.isInEditMode) return
     SideEffect {
-        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        // A dialog has a window of its own, with its own bars.
+        val dialog = (view.parent as? DialogWindowProvider)?.window
+        val window = dialog ?: (view.context as? Activity)?.window ?: return@SideEffect
         val bars = WindowCompat.getInsetsController(window, view)
         bars.isAppearanceLightStatusBars = isLight ?: isDeviceLight
         bars.isAppearanceLightNavigationBars = isLight ?: isDeviceLight

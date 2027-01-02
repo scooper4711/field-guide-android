@@ -2,6 +2,7 @@ package io.github.scooper4711.fieldguide.pdf
 
 import android.content.ContentResolver
 import android.provider.DocumentsContract.Document
+import io.github.scooper4711.fieldguide.books.BookFile
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,6 +46,23 @@ class ResolverFoldersTest {
         assertEquals(expected, listedIn(rows, most = 9))
         val nothing = answer(listOf("else"), listOf("a"))
         assertEquals(listOf(Listed("", "", Listed.Kind.OTHER, FileFacts(0, 0))), listedIn(nothing, most = 9))
+    }
+
+    @Test
+    fun aPickedPdfKeepsItsAddressAndIsRefusedWhenItIsGone() {
+        val listed = listedIn(answer(columns, listOf(8L, "application/pdf", "1", "Kettle Book.pdf", 7L)), most = 1)
+        val book = BookFile("content://kettle", "Kettle Book.pdf", size = 7, modified = 8)
+        assertEquals(book, pickedIn(listed, "content://kettle"))
+        assertFailsWith<IOException> { folders.file("content://gone") }
+    }
+
+    @Test
+    fun aDeletedFolderIsNotAnEmptyOne() {
+        val folder = Listed("1", "Books", Listed.Kind.FOLDER, FileFacts(0, 8))
+        assertEquals(folder, folderIn(listOf(folder)))
+        for (gone in listOf(emptyList(), listOf(folder.copy(kind = Listed.Kind.OTHER)))) {
+            assertFailsWith<IOException> { folderIn(gone) }
+        }
     }
 
     @Test

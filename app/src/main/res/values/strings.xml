@@ -5,6 +5,7 @@
     <string name="categories">Categories</string>
     <string name="back">Back</string>
     <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
     <string name="open">Open</string>
     <string name="remove">Remove</string>
     <!-- Read by a screen reader at the mark beside what is chosen in a menu. -->
@@ -60,6 +61,80 @@
     <!-- Over the number on a painted page's level badge. -->
     <string name="level_badge">LEVEL</string>
     <string name="level_badge_description">Level %1$d</string>
+
+    <!-- The user's own books. -->
+    <!-- The kind of notification, as Android's settings list it. -->
+    <string name="reading_channel">Reading books</string>
+    <string name="reading_looking">Looking for new sourcebooks…</string>
+    <!-- With the book's title. -->
+    <string name="reading_book">Processing %1$s</string>
+    <string name="reading_place">Page %1$d of %2$d · Book %3$d of %4$d</string>
+    <string name="reading_place_book">Book %1$d of %2$d</string>
+
+    <!-- The Sourcebooks screen. -->
+    <string name="books_title">Sourcebooks</string>
+    <string name="books_intro">Lore for deities, creatures, ancestries and classes comes from your own Paizo sourcebooks. Choose the folder Scrollkeeper keeps them in, or add PDFs. Field Guide reads them on this device and changes nothing in them. A large book can take several minutes, and longer on an older phone. You can use other apps meanwhile.</string>
+    <!-- Android calls that folder "Download". -->
+    <string name="books_download_folder">Android doesn’t let you choose the Download folder itself. Choose a folder inside it, or add the PDFs one by one.</string>
+    <string name="books_choose_folder">Choose Folder…</string>
+    <string name="books_add">Add PDFs…</string>
+    <string name="books_check">Check Again</string>
+    <!-- With the folder's name. -->
+    <string name="books_folder">Your books folder: %1$s</string>
+    <string name="books_stop">Stop Reading This Folder</string>
+    <string name="books_stop_note">The lore already found stays. To delete it, use Remove Lore from Books.</string>
+    <string name="books_folder_gone">Field Guide can’t open this folder anymore. Choose it again</string>
+    <string name="books_all">All</string>
+    <string name="books_processed">Processed</string>
+    <string name="books_not_processed">Not Processed</string>
+    <string name="books_none_processed">No processed sourcebooks yet.</string>
+    <string name="books_all_processed">Every sourcebook has been processed.</string>
+    <!-- With what was searched for. -->
+    <string name="books_no_match">No sourcebooks match “%1$s”.</string>
+    <string name="books_remove">Remove Lore from Books</string>
+    <string name="books_remove_question">Remove the lore from all books on this device? Your PDFs stay as they are. To get the lore back, Field Guide has to read the books again.</string>
+    <string name="books_list_broken">The list of sourcebooks can’t be read, so pages show no lore from your books. Updating Field Guide may help.</string>
+
+    <!-- What a run came to. -->
+    <plurals name="run_processed">
+        <item quantity="one">Processed %1$d sourcebook.</item>
+        <item quantity="other">Processed %1$d sourcebooks.</item>
+    </plurals>
+    <plurals name="run_without_lore">
+        <item quantity="one">No lore found in %1$d new book. The list below says why.</item>
+        <item quantity="other">No lore found in %1$d new books. The list below says why.</item>
+    </plurals>
+    <string name="run_nothing_new">No new sourcebooks found.</string>
+    <string name="run_time_up">Android stopped the reading because it took hours. The books already read are kept. To go on, tap Check Again or add the PDFs again.</string>
+    <string name="run_not_saved">The lore couldn’t be saved. Free some space, then tap Check Again.</string>
+
+    <!-- A book: what it may hold, and how it stands. -->
+    <string name="book_sample">Placeholder lore for trying Field Guide</string>
+    <plurals name="book_deities">
+        <item quantity="one">Deity lore: %1$d deity</item>
+        <item quantity="other">Deity lore: %1$d deities</item>
+    </plurals>
+    <plurals name="book_creatures">
+        <item quantity="one">Creature lore: %1$d creature</item>
+        <item quantity="other">Creature lore: %1$d creatures</item>
+    </plurals>
+    <plurals name="book_details">
+        <item quantity="one">Ancestry and class lore: %1$d entry</item>
+        <item quantity="other">Ancestry and class lore: %1$d entries</item>
+    </plurals>
+    <string name="book_not_processed">Not processed</string>
+    <string name="book_being_read">Processing…</string>
+    <string name="book_no_lore">No lore found in this book</string>
+    <string name="book_protected">This PDF is protected</string>
+    <string name="book_unreadable">This book can’t be read</string>
+    <string name="book_failed">Couldn’t be read this time.</string>
+    <string name="book_parked">Field Guide didn’t get to the end of this book, so it skips it for now. Tap Try Again to read it</string>
+    <!-- With a size, such as "310 MB". -->
+    <string name="book_needs_room">Needs %1$s of free space to be read</string>
+    <string name="book_unreachable">Field Guide can’t open this book anymore. Choose its folder or PDF again</string>
+    <string name="book_unknown">Field Guide doesn’t know this book</string>
+    <string name="book_already">Already processed</string>
+    <string name="try_again">Try Again</string>
 
     <!-- The look. -->
     <string name="style_button">Style: %1$s</string>

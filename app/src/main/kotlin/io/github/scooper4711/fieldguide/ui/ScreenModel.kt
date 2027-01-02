@@ -7,6 +7,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import io.github.scooper4711.fieldguide.SourcebooksModel
 import io.github.scooper4711.fieldguide.browser.BrowseState
 import io.github.scooper4711.fieldguide.browser.Browser
 import io.github.scooper4711.fieldguide.browser.OpenPage
@@ -15,7 +16,7 @@ import io.github.scooper4711.fieldguide.browser.SearchState
 
 /** The browser as the screens read it: its state as Compose state, so a screen redraws when what it reads changes. */
 @Stable
-class ScreenModel(val browser: Browser, states: States) {
+class ScreenModel(val browser: Browser, val books: SourcebooksModel, states: States) {
     val browse by states.browse
     val page by states.page
     val canGoBack by states.canGoBack
@@ -48,7 +49,7 @@ class ScreenModel(val browser: Browser, states: States) {
 }
 
 @Composable
-fun rememberScreenModel(browser: Browser): ScreenModel {
+fun rememberScreenModel(browser: Browser, books: SourcebooksModel): ScreenModel {
     val states = ScreenModel.States(
         browse = browser.browse.collectAsState(),
         page = browser.page.collectAsState(),
@@ -57,5 +58,5 @@ fun rememberScreenModel(browser: Browser): ScreenModel {
         search = browser.search.collectAsState(),
         failure = browser.failure.collectAsState(),
     )
-    return remember(browser) { ScreenModel(browser, states) }
+    return remember(browser, books) { ScreenModel(browser, books, states) }
 }

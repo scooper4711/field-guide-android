@@ -35,6 +35,12 @@ class BookListCheckTest {
     }
 
     @Test
+    fun twoBooksWithOneTitleStopTheBuild() {
+        val twice = list("deityLore", "creatureLore", "detailsLore").replace("\"Sample\"", "\"Lamps\"")
+        assertContains(report(twice).last(), "More than one book on the list is called Lamps")
+    }
+
+    @Test
     fun aListThatCannotBeReadSaysWhereItIs() {
         for (text in listOf("not JSON", "[]", "{}")) {
             assertContains(report(text).single(), "isn't one the app can read")

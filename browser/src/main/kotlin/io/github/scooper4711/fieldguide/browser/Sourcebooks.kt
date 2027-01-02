@@ -59,6 +59,8 @@ class Sourcebooks(private val tools: BookTools) {
         val folder = lore.notes().folder
         if (!storing { lore.chooseFolder("") }) return
         letGo(folder)
+        // What the last run found was about this folder.
+        mutableState.update { it.copy(message = null) }
         refresh()
     }
 
@@ -70,6 +72,12 @@ class Sourcebooks(private val tools: BookTools) {
 
     /** Stops the reading, and forgets what waits. What was read stays. */
     fun cancel() = orders.cancel()
+
+    /** Stops the reading because Android's time for it is up, and says so: the user didn't ask for it. */
+    fun stopForTime() {
+        mutableState.update { if (it.progress == null) it else it.copy(message = RunMessage.TimeUp) }
+        orders.cancel()
+    }
 
     /**
      * Removes the lore of every book. Not while books are read, which would bring some of it back. Nor would it stay
@@ -125,7 +133,9 @@ class Sourcebooks(private val tools: BookTools) {
             val read = result.books.map { it.file }.toSet()
             results = results.filterNot { it.file in read } + result.books
         }
-        mutableState.update { it.copy(message = RunMessage.of(result) ?: it.message) }
+        // That Android stopped it matters more than how many books it was.
+        val message = RunMessage.of(result)
+        mutableState.update { if (it.message == RunMessage.TimeUp) it else it.copy(message = message ?: it.message) }
         // The next one would end in the same way.
         if (result.end == RunResult.End.StorageFailed || result.end == RunResult.End.Interrupted) orders.forget()
     }

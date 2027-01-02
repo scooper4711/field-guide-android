@@ -186,10 +186,10 @@ private fun FacetTitle(title: String) {
     Text(title, Modifier.padding(top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
 }
 
-/** The mark beside what is chosen in a menu. */
+/** The mark beside what is chosen in a menu, or beside what is done; a screen reader says `description`. */
 @Composable
-fun Check() {
-    Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.chosen))
+fun Check(description: String = stringResource(R.string.chosen)) {
+    Icon(painterResource(R.drawable.ic_check), contentDescription = description)
 }
 
 /** The arrow at the end of a button that opens a menu. A screen reader hears the button's own words. */

@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -63,6 +65,39 @@ abstract class CatalogAssets : DefaultTask() {
         output.file("catalog.version").get().asFile.writeText("${catalog.length()}-${catalog.lastModified()}")
     }
 }
+
+/**
+ * Stops a build that asks Android for another permission than these, also when a library brought it. A new one goes
+ * here with its reason, and into PRIVACY.md where it matters to the user. INTERNET is missing on purpose.
+ */
+abstract class CheckPermissions : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifest: RegularFileProperty
+
+    @get:Input
+    abstract val allowed: SetProperty<String>
+
+    @TaskAction
+    fun check() {
+        val tag = Regex("""<uses-permission[^>]*?android:name="([^"]+)"""")
+        val asked = tag.findAll(manifest.get().asFile.readText()).map { it.groupValues[1] }.toSet()
+        val wanted = allowed.get()
+        check(asked == wanted) { "Permissions not agreed on: ${asked - wanted}; no longer asked for: ${wanted - asked}" }
+    }
+}
+
+val permissions = setOf(
+    // Reading books goes on while another app is in front: a service that says so, of the kind for files.
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+    // Its notification, which Android asks the user about from version 13 on.
+    "android.permission.POST_NOTIFICATIONS",
+    // The processor stays awake while a book is read with the screen off, never longer than BooksOfTheUser.kt says.
+    "android.permission.WAKE_LOCK",
+    // AndroidX's own, by which the app keeps its broadcasts to itself. It gives access to nothing.
+    "io.github.scooper4711.fieldguide.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+)
 
 /**
  * The Field Guide checkout whose import is shipped: beside this one, or where `-PfieldGuide=<path>` says.
@@ -167,11 +202,19 @@ android {
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(catalogAssets, CatalogAssets::output)
+        val name = variant.name.replaceFirstChar(Char::uppercase)
+        val checked = tasks.register<CheckPermissions>("check${name}Permissions") {
+            manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+            allowed = permissions
+        }
+        // The APK, and the bundle that Google Play takes.
+        tasks.matching { it.name in setOf("assemble$name", "bundle$name") }.configureEach { dependsOn(checked) }
     }
 }
 
 dependencies {
     implementation(project(":browser"))
+    implementation(project(":pdf"))
     implementation(project(":skins"))
     implementation(project(":kit-skin-compose"))
     implementation(project(":kit-about-compose"))

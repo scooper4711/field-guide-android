@@ -4,7 +4,7 @@ import io.github.scooper4711.fieldguide.books.EntryReference
 import io.github.scooper4711.fieldguide.books.LoreShelf
 import io.github.scooper4711.fieldguide.catalog.EntryCategory
 import io.github.scooper4711.fieldguide.catalog.EntryPage
-import io.github.scooper4711.fieldguide.lore.ShownLore
+import io.github.scooper4711.fieldguide.lore.HtmlText
 
 /** What the user's own books add to an entry's page. */
 fun interface PageLore {
@@ -33,20 +33,27 @@ class ShelvedLore(private val report: (String) -> Unit, private val open: () -> 
     @Suppress("TooGenericExceptionCaught")
     override fun adding(to: EntryPage): EntryPage = try {
         val lore = shelf?.let { found(to, it) }
-        if (lore == null) to else to.copy(bookLore = lore.html)
+        if (lore == null) to else to.copy(bookLore = lore)
     } catch (failure: Exception) {
         report(failure.traceWithoutMessages())
         to
     }
 
-    private fun found(page: EntryPage, shelf: LoreShelf): ShownLore? {
+    private fun found(page: EntryPage, shelf: LoreShelf): String? {
         val entry = EntryReference(page.id, page.name, page.source)
         return when {
-            page.category == EntryCategory.DEITIES -> shelf.deity(page.id)
-            page.category == EntryCategory.BESTIARY -> shelf.creature(entry)
-            EntryPage.LORE_MARKER in page.details -> shelf.details(entry)
+            page.category == EntryCategory.DEITIES -> shelf.deity(page.id)?.html
+            page.category == EntryCategory.BESTIARY -> shelf.creature(entry)?.html
+            EntryPage.LORE_MARKER in page.details -> shelf.details(entry)?.html ?: missing(entry)
             else -> null
         }
+    }
+
+    /** Where the Details have a gap, which book fills it, as Field Guide says it; null when no book is credited. */
+    private fun missing(entry: EntryReference): String? {
+        if (entry.credited.isEmpty()) return null
+        val note = "Add your copy of ${entry.credited} in Sourcebooks to read the lore for ${entry.name}."
+        return "<p class=\"note\"><em>${HtmlText.escape(note)}</em></p>"
     }
 
     /** Whatever fails, no shelf is the answer for good: else every page would try again. */

@@ -10,22 +10,30 @@ import io.github.scooper4711.fieldguide.books.Verdict
 sealed interface RunMessage {
     data class Processed(val count: Int) : RunMessage
 
+    /** Books were tried, and none gave lore. Their rows say why, but nobody finds those among hundreds unasked. */
+    data class WithoutLore(val count: Int) : RunMessage
+
     data object NothingNew : RunMessage
 
     /** The device couldn't write the lore. */
     data object NotSaved : RunMessage
 
+    /** Android ended the reading: it gives an app that isn't on screen only some hours for this. */
+    data object TimeUp : RunMessage
+
     /** The folder with the books can't be opened anymore. */
     data object FolderGone : RunMessage
 
     companion object {
-        /** Null when the rows say it all: no book gave lore, but some were tried, or the user canceled. */
+        /** Null when there is nothing to add: the user canceled, or chose only PDFs that were read before. */
         fun of(result: RunResult): RunMessage? {
             val processed = result.books.count { it.gaveLore }
             return when {
                 result.end == RunResult.End.StorageFailed -> NotSaved
                 processed > 0 -> Processed(processed)
-                result.end == RunResult.End.Done && (result.books + result.known).isEmpty() -> NothingNew
+                result.end != RunResult.End.Done -> null
+                result.books.isNotEmpty() -> WithoutLore(result.books.size)
+                result.known.isEmpty() -> NothingNew
                 else -> null
             }
         }

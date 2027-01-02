@@ -148,10 +148,26 @@ class SourcebooksTest {
         books.chooseFolder("More")
         books.work()
         assertEquals(listOf("Books"), made.letGo)
+        assertEquals(RunMessage.NothingNew, shown.message)
         books.stopReadingFolder()
         assertEquals(listOf("Books", "More"), made.letGo)
+        assertNull(shown.message)
         assertNull(shown.folder)
         assertEquals(BookState.Processed, states()["Teapot Core"])
+    }
+
+    @Test
+    fun aReadingThatAndroidEndsSaysSoUntilTheNextOne() {
+        books.stopForTime()
+        assertNull(shown.message)
+        made.reading[kettle.name] = {
+            books.stopForTime()
+            PagesRead.Failed
+        }
+        readFolder()
+        assertEquals(null to RunMessage.TimeUp, shown.progress to shown.message)
+        books.checkAgain()
+        assertNull(shown.message)
     }
 
     @Test
