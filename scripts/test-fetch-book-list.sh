@@ -27,10 +27,16 @@ CURL
 chmod +x "$WORK/bin/curl"
 export PATH="$WORK/bin:$PATH" CALLS="$WORK/calls" SERVED="$WORK/served.json" STUB=works
 
-digest() { { sha256sum "$1" 2>/dev/null || shasum -a 256 "$1"; } | cut -d' ' -f1; }
+digest() {
+    local file="$1"
+    { sha256sum "$file" 2>/dev/null || shasum -a 256 "$file"; } | cut -d' ' -f1
+}
 
 # pin <missing>: a right pin for the list that is served
-pin() { printf 'commit=%s\nsha256=%s\nmissing=%s\n' "$COMMIT" "$(digest "$SERVED")" "$1" > "$PIN"; }
+pin() {
+    local missing="$1"
+    printf 'commit=%s\nsha256=%s\nmissing=%s\n' "$COMMIT" "$(digest "$SERVED")" "$missing" > "$PIN"
+}
 
 # new_case: a list of three entries, a catalog that has two of them, a right pin, and no calls
 new_case() {
@@ -58,7 +64,10 @@ check() {
 }
 
 # refused <words>: it stopped with these words, and added no list
-refused() { [[ $STATUS -ne 0 && "$SAID" == *"$1"* && ! -e "$ADDED" ]]; }
+refused() {
+    local words="$1"
+    [[ $STATUS -ne 0 && "$SAID" == *"$words"* && ! -e "$ADDED" ]]
+}
 no_download() { [[ ! -s "$CALLS" ]]; }
 
 new_case; fetch

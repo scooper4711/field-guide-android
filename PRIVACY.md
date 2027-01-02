@@ -1,6 +1,6 @@
 # Field Guide for Android Privacy Policy
 
-Effective December 9, 2026. This policy covers Field Guide for Android phones and tablets.
+Effective January 2, 2027. This policy covers Field Guide for Android phones and tablets.
 
 **Field Guide collects no data.** It has no account, no analytics, no advertising, no tracking and no
 third-party code that reports anything. Nothing you do in the app is sent to the developer or anyone else.
