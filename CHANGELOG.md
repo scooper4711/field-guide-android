@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Sourcebooks, under Search Everything: choose the folder with your own Paizo PDFs, or add PDFs one by one, and their
   lore for deities, creatures, ancestries and classes shows on the pages. The books are read on your device
+- Your settings, such as the game system you last chose, are in Android's own backup when it is on, and come along to a
+  new device. The lore from your books stays out of it
 - About Field Guide shows the app's version and build, and its text can be selected and copied
 
 ### Changed
