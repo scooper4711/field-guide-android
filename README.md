@@ -26,7 +26,7 @@ the pages match the Apple apps, and an update to the rules is a new import, not 
 - Light and dark, a three-column layout on a tablet in landscape, and one screen at a time on a phone.
 - The painted look, as on the iPad, or Flat.
 - Sourcebooks reads your own Paizo PDFs on the device, and shows their lore for deities, creatures, ancestries and
-  classes on the pages. The PDFs stay as they are, and nothing leaves the device.
+  classes on the pages. The PDFs stay as they are, and nothing of them leaves the device.
 
 ## What it leaves out
 
