@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Nothing goes over a network. What is backed up, the app says. -->
-    <application android:usesCleartextTraffic="false">
+    <!-- By itself nothing of this module's is backed up, and nothing goes over a network. The app says what is. -->
+    <application
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
         <!-- No permissions, no network and none of the app's files: a PDF from anywhere is opened in here. -->
         <service
             android:name=".ReaderService"
