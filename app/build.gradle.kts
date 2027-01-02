@@ -212,6 +212,12 @@ androidComponents {
     }
 }
 
+// BackupRulesTest reads these as files. Gradle has to know, or it takes an old result for a changed rule.
+tasks.withType<Test>().configureEach {
+    inputs.files("src/main/AndroidManifest.xml", fileTree("src/main/res/xml"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(project(":browser"))
     implementation(project(":pdf"))
@@ -226,4 +232,5 @@ dependencies {
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.coroutines.android)
+    testImplementation(libs.kotlin.test.junit)
 }
